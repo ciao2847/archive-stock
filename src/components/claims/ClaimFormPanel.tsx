@@ -1,7 +1,19 @@
 "use client";
-import { buildPaidProcurementCsv } from "@/lib/claim-procurement";
+
+import { useDeadlineClock } from "@/hooks/useDeadlineClock";
+import {
+  hasClaimFormDeadlinePassed,
+  isClaimFormAcceptingOrders,
+} from "@/lib/claim-form-availability";
+import { getOrderSourceFilter } from "@/lib/order-source";
+import {
+  filterClaimOrders,
+  filterClaimProductOrders,
+} from "@/lib/order-search";
+import type { CustomerListEntry } from "@/components/order-management/CustomerList";
 
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
+import { TypedDeleteDialog } from "@/components/ui/TypedDeleteDialog";
 import { Spinner } from "@/components/ui/Spinner";
 
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -44,7 +56,6 @@ import {
   recordClaimSubmissionPayment,
   removeClaimFormBanner,
   saveClaimForm,
-  updateClaimSubmissionPaymentStatus,
   uploadClaimFormBanner,
 } from "@/lib/api/claims";
 import {
@@ -58,11 +69,7 @@ import {
   type ClaimFormBannerPosition,
   type ClaimFormTheme,
 } from "@/lib/claim-form-theme";
-import {
-  type ClaimFormManagement,
-  type ClaimPaymentStatus,
-  type ClaimSubmission,
-} from "@/lib/claims";
+import { type ClaimFormManagement, type ClaimSubmission } from "@/lib/claims";
 import type { Order, Product } from "@/lib/types";
 import { FulfillmentActions } from "@/components/orders/FulfillmentActions";
 import { ClaimCustomersView } from "./ClaimCustomersView";
@@ -92,6 +99,7 @@ export function ClaimFormPanel({
   initialTab = "submissions",
   reconciliationOnly = false,
   managementSubmissions,
+  managementEntries = [],
   managementQuery = "",
   onManagementReload,
   onPackOrder,
@@ -104,6 +112,7 @@ export function ClaimFormPanel({
   initialTab?: ClaimTab;
   reconciliationOnly?: boolean;
   managementSubmissions?: ClaimSubmission[];
+  managementEntries?: CustomerListEntry[];
   managementQuery?: string;
   onManagementReload?: () => Promise<void>;
   onPackOrder?: (order: Order) => void;
@@ -116,13 +125,27 @@ export function ClaimFormPanel({
   );
   const managementTotalPages = Math.max(
     1,
-    Math.ceil((managementSubmissions?.length ?? 0) / 10),
+    Math.ceil(
+      ((managementSubmissions?.length ?? 0) + managementEntries.length) / 10,
+    ),
   );
   const managementPage = Math.min(
     managementTotalPages,
     managementPagination.scope === managementScope
       ? managementPagination.page
       : 1,
+  );
+
+  const combinedManagementEntries = [
+    ...managementEntries.map((entry) => ({ kind: "extra" as const, entry })),
+    ...(managementSubmissions ?? []).map((submission) => ({
+      kind: "claim" as const,
+      submission,
+    })),
+  ];
+  const managementPageEntries = combinedManagementEntries.slice(
+    (managementPage - 1) * 10,
+    managementPage * 10,
   );
 
   const [activeTab, setActiveTab] = useNavigationState<ClaimTab>(
@@ -137,6 +160,13 @@ export function ClaimFormPanel({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingForm, setDeletingForm] = useState(false);
+  const [exportingProcurement, setExportingProcurement] = useState(false);
+  const [formToDelete, setFormToDelete] = useState<{
+    id: number;
+    title: string;
+  } | null>(null);
+  const [deleteFormError, setDeleteFormError] = useState("");
+
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
   const [customerPhone, setCustomerPhone] = useNavigationState(
@@ -163,8 +193,22 @@ export function ClaimFormPanel({
   const loadSequence = useRef(0);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
+  const [storedIsOpen, setIsOpen] = useState(false);
   const [closesAt, setClosesAt] = useState("");
+  const availabilityNow = useDeadlineClock([
+    closesAt,
+    ...(data?.forms.map((form) => form.closesAt) ?? []),
+  ]);
+  const isOpen = isClaimFormAcceptingOrders(
+    storedIsOpen,
+    closesAt,
+    availabilityNow,
+  );
+  useEffect(() => {
+    if (storedIsOpen && hasClaimFormDeadlinePassed(closesAt, availabilityNow))
+      setIsOpen(false);
+  }, [storedIsOpen, closesAt, availabilityNow]);
+
   const [bannerImagePath, setBannerImagePath] = useState("");
   const [bannerImageUrl, setBannerImageUrl] = useState("");
   const [bannerImageFile, setBannerImageFile] = useState<File | null>(null);
@@ -216,36 +260,57 @@ export function ClaimFormPanel({
     },
   });
 
-  const loadAllSubmissions = useCallback(
-    async (force = false) => {
-      if (!ownerId) return;
-      if (!force && allSubmissions.length > 0) return;
-      setAllSubmissionsLoading(true);
-      try {
-        const res = await fetchAllClaimSubmissions(ownerId);
-        setAllSubmissions(res.submissions ?? []);
-      } catch (error) {
+  const reconciliationLoadSequence = useRef(0);
+  const invalidateReconciliationRequests = useCallback(() => {
+    ++reconciliationLoadSequence.current;
+  }, []);
+  const loadAllSubmissions = useCallback(async () => {
+    if (!ownerId) return;
+    const sequence = ++reconciliationLoadSequence.current;
+    setAllSubmissionsLoading(true);
+    try {
+      const result = await fetchAllClaimSubmissions(ownerId);
+      if (sequence === reconciliationLoadSequence.current) {
+        setAllSubmissions(result.submissions ?? []);
+        setError("");
+      }
+    } catch (error) {
+      if (sequence === reconciliationLoadSequence.current) {
         setError(
           error instanceof Error
             ? error.message
             : "顧客對帳資料讀取失敗，請重試。",
         );
-      } finally {
-        setAllSubmissionsLoading(false);
       }
-    },
-    [allSubmissions.length, ownerId],
-  );
-
-  useEffect(() => {
-    if (activeTab === "checkout") {
-      void loadAllSubmissions();
+      throw error;
+    } finally {
+      if (sequence === reconciliationLoadSequence.current)
+        setAllSubmissionsLoading(false);
     }
-  }, [activeTab, loadAllSubmissions]);
+  }, [ownerId]);
 
   useEffect(() => {
-    void loadAllSubmissions();
-  }, [loadAllSubmissions]);
+    if (!reconciliationOnly && activeTab !== "checkout") return;
+    const refresh = () => {
+      void loadAllSubmissions().catch(() => undefined);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      invalidateReconciliationRequests();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [
+    activeTab,
+    reconciliationOnly,
+    loadAllSubmissions,
+    invalidateReconciliationRequests,
+  ]);
 
   const load = useCallback(
     async (
@@ -305,7 +370,6 @@ export function ClaimFormPanel({
               (next.form?.products ?? []).map((product) => [
                 product.productId,
                 {
-                  name: product.name,
                   price: String(product.price),
                   maxQuantity: String(product.maxQuantity),
                   isEnabled: product.isEnabled,
@@ -357,11 +421,11 @@ export function ClaimFormPanel({
         const draft =
           productDrafts[productId] ??
           (product ? defaultProductDraft(product) : undefined);
-        if (!draft) return [];
+        if (!draft || !product) return [];
         return [
           {
             productId,
-            name: draft.name.trim(),
+            name: product.name.trim(),
             price: draft.price.trim() === "" ? Number.NaN : Number(draft.price),
             maxQuantity:
               draft.maxQuantity.trim() === ""
@@ -420,20 +484,6 @@ export function ClaimFormPanel({
     if (currentForm) {
       await load(1, false, currentForm.id, customerPhone || undefined);
     }
-  }
-
-  async function updateSubmissionPaymentStatus(
-    submissionId: number,
-    formId: number,
-    paymentStatus: ClaimPaymentStatus,
-  ) {
-    await updateClaimSubmissionPaymentStatus({
-      ownerId,
-      formId,
-      submissionId,
-      paymentStatus,
-    });
-    void loadAllSubmissions(true);
   }
 
   async function recordCustomerPayment(input: {
@@ -571,25 +621,28 @@ export function ClaimFormPanel({
     }
   }
 
-  async function removeForm() {
-    if (!currentForm) return;
-    const formTitle = currentForm.title;
-    const confirmed = window.confirm(
-      `確定要移除「${formTitle}」IP 訂購頁嗎？\n此 IP 的商品設定、公開連結與全部顧客訂購紀錄都將被刪除，且無法復原。`,
-    );
-    if (!confirmed) return;
+  function requestFormDeletion() {
+    if (!currentForm || loading || saving || deletingForm) return;
+    setDeleteFormError("");
+    setFormToDelete({ id: currentForm.id, title: currentForm.title });
+  }
 
+  async function removeForm() {
+    if (!formToDelete || deletingForm) return;
+    const { id: formId, title: formTitle } = formToDelete;
+    setDeleteFormError("");
     setDeletingForm(true);
     setError("");
     setSavedMessage("");
     try {
       await deleteClaimForm({
         ownerId,
-        formId: currentForm.id,
+        formId,
       });
 
+      setFormToDelete(null);
       const remainingForms =
-        data?.forms.filter((form) => form.id !== currentForm.id) ?? [];
+        data?.forms.filter((form) => form.id !== formId) ?? [];
       const nextFormId = remainingForms[0]?.id;
 
       if (nextFormId) {
@@ -601,7 +654,7 @@ export function ClaimFormPanel({
       }
       setSavedMessage(`已成功移除「${formTitle}」IP 訂購頁。`);
     } catch (removeError) {
-      setError(
+      setDeleteFormError(
         removeError instanceof Error
           ? removeError.message
           : "移除 IP 訂購失敗，請稍後再試。",
@@ -674,7 +727,7 @@ export function ClaimFormPanel({
           ? `「${trimmedTitle}」IP 訂購頁已成功建立！`
           : savedArea === "appearance"
             ? "表單外觀已儲存，並套用至此庫藏所有 IP 訂購頁。"
-            : nextIsOpen
+            : nextIsOpen && !hasClaimFormDeadlinePassed(closesAt)
               ? "設定已儲存，公開頁目前可接受訂購。"
               : "設定已儲存。",
       );
@@ -695,17 +748,36 @@ export function ClaimFormPanel({
     await save(nextState);
   }
 
-  function downloadSummary() {
-    if (!data) return;
-    const csv = buildPaidProcurementCsv(data.productTotals);
-    const url = URL.createObjectURL(
-      new Blob([csv], { type: "text/csv;charset=utf-8" }),
-    );
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `${currentForm?.title || "訂購"}-採購統計-${new Date().toISOString().slice(0, 10)}.csv`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+  async function downloadSummary() {
+    if (!data || exportingProcurement) return;
+    const exportTitle = currentForm?.title || "訂購";
+    const totals = data.productTotals;
+    setExportingProcurement(true);
+    setError("");
+    try {
+      const { buildPaidProcurementExcel } = await import(
+        "@/lib/procurement-excel"
+      );
+      const { buffer } = await buildPaidProcurementExcel(totals, products);
+      const url = URL.createObjectURL(
+        new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+      );
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${exportTitle.replace(/[/\\?%*:|"<>]/g, "_").slice(0, 100)}-採購統計-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "採購檔案下載失敗，請重試。",
+      );
+    } finally {
+      setExportingProcurement(false);
+    }
   }
 
   if (managementSubmissions && data) {
@@ -713,6 +785,9 @@ export function ClaimFormPanel({
       <ClaimSubmissionsView
         ownerId={ownerId}
         fixedView="customers"
+        additionalEntries={managementPageEntries.flatMap((entry) =>
+          entry.kind === "extra" ? [entry.entry] : [],
+        )}
         products={products}
         renderFulfillment={(submission) => (
           <FulfillmentActions
@@ -734,14 +809,13 @@ export function ClaimFormPanel({
         data={{
           ...data,
           form: null,
-          submissions: managementSubmissions.slice(
-            (managementPage - 1) * 10,
-            managementPage * 10,
+          submissions: managementPageEntries.flatMap((entry) =>
+            entry.kind === "claim" ? [entry.submission] : [],
           ),
           pagination: {
             page: managementPage,
             pageSize: 10,
-            total: managementSubmissions.length,
+            total: combinedManagementEntries.length,
             totalPages: managementTotalPages,
           },
         }}
@@ -759,26 +833,49 @@ export function ClaimFormPanel({
           if (nextPage === managementPage) await onManagementReload?.();
         }}
         onDeleteSubmission={removeCustomerSubmission}
-        onUpdatePaymentStatus={updateSubmissionPaymentStatus}
-        onDownloadSummary={downloadSummary}
+        onDownloadSummary={() => void downloadSummary()}
+        downloadingSummary={exportingProcurement}
         onRecordPayment={recordCustomerPayment}
         onNavigateToCustomerCheckout={(phone) =>
-          pushDashboardPath(
-            `/orders?tab=customers&customer=${encodeURIComponent(phone)}`,
-          )
+          pushDashboardPath(`/orders?customer=${encodeURIComponent(phone)}`)
         }
       />
     );
   }
 
+  const reconciliationSource = getOrderSourceFilter(searchParams.get("source"));
+  const reconciliationRows = filterClaimOrders(
+    searchParams.has("claimForm")
+      ? filterClaimProductOrders(allSubmissions, {
+          formId: searchParams.get("claimForm") ?? "",
+          productId: searchParams.get("productId") ?? "",
+          sku: searchParams.get("sku") ?? "",
+          name: searchParams.get("productName") ?? "",
+          payment: searchParams.get("payment") ?? "all",
+        })
+      : allSubmissions,
+    reconciliationSource === "general" ? "all" : reconciliationSource,
+    "",
+  );
   if (reconciliationOnly) {
     return (
       <>
         {error && <ErrorMessage className="text-danger">{error}</ErrorMessage>}
         <ClaimCustomersView
           ownerId={ownerId}
+          products={products}
+          orders={orders}
+          onPackOrder={onPackOrder}
+          onReloadFulfillment={async () => {
+            await onReloadProducts?.();
+            await loadAllSubmissions();
+          }}
           key={searchParams.get("customer") ?? ""}
-          submissions={allSubmissions}
+          submissions={reconciliationRows}
+          additionalEntries={managementEntries}
+          onFindCustomer={(phone) =>
+            pushDashboardPath(`/orders?customer=${encodeURIComponent(phone)}`)
+          }
           loading={allSubmissionsLoading || (loading && !data)}
           inventoryName={inventoryName}
           officialLineId={data?.officialLineId}
@@ -786,8 +883,10 @@ export function ClaimFormPanel({
           onRecordPayment={recordCustomerPayment}
           onDeletePayment={removeCustomerPayment}
           onDeleteSubmission={removeCustomerSubmission}
-          onReload={() => loadAllSubmissions(true)}
-          initialSearchQuery={searchParams.get("customer") ?? ""}
+          onReload={() => loadAllSubmissions()}
+          initialSearchQuery={
+            searchParams.get("customer") ?? searchParams.get("order") ?? ""
+          }
         />
       </>
     );
@@ -866,7 +965,14 @@ export function ClaimFormPanel({
               {creatingForm && <option value="new">新增 IP（尚未發佈）</option>}
               {data?.forms.map((form) => (
                 <option key={form.id} value={form.id}>
-                  {form.title} · {form.isOpen ? "接單中" : "已暫停"}
+                  {form.title} ·{" "}
+                  {isClaimFormAcceptingOrders(
+                    form.isOpen,
+                    form.closesAt,
+                    availabilityNow,
+                  )
+                    ? "接單中"
+                    : "已暫停"}
                 </option>
               ))}
             </select>
@@ -898,7 +1004,7 @@ export function ClaimFormPanel({
               <button
                 type="button"
                 className="outline min-h-11 w-full min-w-0 justify-center whitespace-nowrap text-[13px] text-danger hover:border-danger hover:bg-danger-soft sm:w-auto"
-                onClick={() => void removeForm()}
+                onClick={requestFormDeletion}
                 disabled={saving || loading || deletingForm}
                 title={`移除「${currentForm.title}」IP 訂購頁`}
               >
@@ -1036,11 +1142,11 @@ export function ClaimFormPanel({
               );
             }}
             onDeleteSubmission={removeCustomerSubmission}
-            onUpdatePaymentStatus={updateSubmissionPaymentStatus}
-            onDownloadSummary={downloadSummary}
+            onDownloadSummary={() => void downloadSummary()}
+            downloadingSummary={exportingProcurement}
             onNavigateToCustomerCheckout={(phone) => {
               pushDashboardPath(
-                `/orders?tab=customers&customer=${encodeURIComponent(phone)}`,
+                `/orders?customer=${encodeURIComponent(phone)}`,
               );
             }}
             onRecordPayment={recordCustomerPayment}
@@ -1050,6 +1156,13 @@ export function ClaimFormPanel({
         {activeTab === "checkout" && (
           <ClaimCustomersView
             ownerId={ownerId}
+            products={products}
+            orders={orders}
+            onPackOrder={onPackOrder}
+            onReloadFulfillment={async () => {
+              await onReloadProducts?.();
+              await loadAllSubmissions();
+            }}
             submissions={allSubmissions}
             loading={allSubmissionsLoading}
             inventoryName={inventoryName}
@@ -1058,7 +1171,7 @@ export function ClaimFormPanel({
             onRecordPayment={recordCustomerPayment}
             onDeletePayment={removeCustomerPayment}
             onDeleteSubmission={removeCustomerSubmission}
-            onReload={() => loadAllSubmissions(true)}
+            onReload={() => loadAllSubmissions()}
             initialSearchQuery={customerFilterPhone}
           />
         )}
@@ -1101,7 +1214,7 @@ export function ClaimFormPanel({
               currentForm ? () => setActiveTab("submissions") : undefined
             }
             onDeleteForm={
-              currentForm && !creatingForm ? () => void removeForm() : undefined
+              currentForm && !creatingForm ? requestFormDeletion : undefined
             }
             deletingForm={deletingForm}
             onCancelNew={
@@ -1190,6 +1303,24 @@ export function ClaimFormPanel({
           </div>
         )}
       </div>
+      {formToDelete && (
+        <TypedDeleteDialog
+          title="移除 IP 訂購頁"
+          busy={deletingForm}
+          error={deleteFormError}
+          onClose={() => {
+            if (!deletingForm) setFormToDelete(null);
+          }}
+          onConfirm={() => void removeForm()}
+        >
+          <p>
+            即將永久刪除「<strong>{formToDelete.title}</strong>」IP 訂購頁。
+          </p>
+          <p>
+            此 IP 的商品設定、公開連結與全部顧客訂購紀錄將一併刪除，且無法復原。
+          </p>
+        </TypedDeleteDialog>
+      )}
     </>
   );
 }

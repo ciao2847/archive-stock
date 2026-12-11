@@ -65,7 +65,7 @@ export function ClaimOrderResults({
                 className="outline"
                 onClick={() =>
                   pushDashboardPath(
-                    `/orders?tab=customers&customer=${encodeURIComponent(row.phone || row.confirmationCode)}`,
+                    `/orders?customer=${encodeURIComponent(row.phone || row.confirmationCode)}`,
                   )
                 }
               >

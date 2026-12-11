@@ -25,11 +25,11 @@ import {
   type OrderSourceFilter,
 } from "@/lib/order-source";
 import type { Order } from "@/lib/types";
+import type { CustomerListEntry } from "@/components/order-management/CustomerList";
 import { OrderTable } from "./OrderTable";
 
 const sources: Array<{ value: OrderSourceFilter; label: string }> = [
   { value: "all", label: "全部訂單" },
-  { value: "general", label: "一般訂單" },
   { value: "stall", label: "攤位訂單" },
   { value: "claim", label: "預售訂購" },
   { value: "bundle", label: "配單" },
@@ -46,12 +46,15 @@ export function OrdersWorkspace({
   onDelete,
   onPack,
   customerReconciliation,
+  renderCustomerReconciliation,
   renderClaimManagement,
 }: {
   customerReconciliation?: ReactNode;
+  renderCustomerReconciliation?: (entries: CustomerListEntry[]) => ReactNode;
   renderClaimManagement?: (
     rows: ClaimSubmission[],
     onReload: () => Promise<void>,
+    entries: CustomerListEntry[],
   ) => ReactNode;
   ownerId: string;
   orders: Order[];
@@ -66,10 +69,14 @@ export function OrdersWorkspace({
   const params = useSearchParams();
   const reconciliation = params.get("tab") === "customers";
   useBackAction({
-    enabled: reconciliation && Boolean(customerReconciliation),
+    enabled:
+      !renderCustomerReconciliation &&
+      reconciliation &&
+      Boolean(customerReconciliation),
     onBack: () => pushDashboardPath("/orders"),
   });
-  const source = getOrderSourceFilter(params.get("source"));
+  const requestedSource = getOrderSourceFilter(params.get("source"));
+  const source = requestedSource === "general" ? "all" : requestedSource;
   const initialQuery = (params.get("order") ?? "").slice(0, 100);
   const [claimData, setClaimData] = useState<{
     ownerId: string;
@@ -78,7 +85,9 @@ export function OrdersWorkspace({
   const [claimsLoading, setClaimsLoading] = useState(true);
   const [claimsError, setClaimsError] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const hasCustomerWorkspace = Boolean(renderCustomerReconciliation);
   useEffect(() => {
+    if (hasCustomerWorkspace) return;
     let active = true;
     setClaimsLoading(true);
     setClaimsError("");
@@ -98,7 +107,7 @@ export function OrdersWorkspace({
     return () => {
       active = false;
     };
-  }, [ownerId, refresh]);
+  }, [ownerId, refresh, reconciliation, hasCustomerWorkspace]);
   const productFilter = params.has("claimForm")
     ? {
         formId: params.get("claimForm") ?? "",
@@ -119,13 +128,53 @@ export function OrdersWorkspace({
   );
   const showClaims =
     source === "all" || source === "claim" || source === "bundle";
-  const showRegular = source === "all" || source === "general";
+  const showRegular = source === "all";
   const filtered = orders.filter(
     (order) =>
       !order.claimSubmissionId &&
       !order.bundleClaimOrderId &&
-      (source !== "general" || order.source !== "stall"),
+      (order.source !== "stall" ||
+        (!renderClaimManagement && !renderCustomerReconciliation)),
   );
+  const stallEntries: CustomerListEntry[] =
+    source === "all"
+      ? orders
+          .filter(
+            (order) =>
+              order.source === "stall" &&
+              !order.claimSubmissionId &&
+              !order.bundleClaimOrderId,
+          )
+          .map((order) => ({
+            searchText: [
+              order.id,
+              order.customer,
+              order.customerContact,
+              ...order.items.flatMap((item) => [item.name, item.sku]),
+            ].join(" "),
+            row: {
+              key: `stall:${order.dbId}`,
+              name: order.customer || "攤位現場客人",
+              amount: `$${(order.total ?? order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)).toLocaleString("zh-TW")}`,
+              status: order.status === "已取消" ? "已撤銷" : "已結帳",
+              statusClassName:
+                order.status === "已取消"
+                  ? "bg-light text-muted"
+                  : "bg-success-soft text-success",
+              description: `攤位訂單 · ${order.id} · ${order.createdAt}`,
+            },
+            detail: (
+              <StallOrderHistory
+                key={order.dbId}
+                ownerId={ownerId}
+                initialQuery={order.id}
+                refreshKey={refresh}
+                onChanged={onChanged}
+                detailOnly
+              />
+            ),
+          }))
+      : [];
   function selectSource(next: OrderSourceFilter, orderNo?: string) {
     const path = getOrdersPath(next, orderNo);
     if (window.location.pathname + window.location.search !== path)
@@ -153,7 +202,12 @@ export function OrdersWorkspace({
   }
   return (
     <section aria-label="訂單來源與管理">
-      {reconciliation && customerReconciliation ? (
+      {renderCustomerReconciliation && source !== "stall" ? (
+        <>
+          {renderToolbar(null)}
+          {renderCustomerReconciliation(stallEntries)}
+        </>
+      ) : reconciliation && customerReconciliation ? (
         customerReconciliation
       ) : source === "stall" ? (
         <StallOrderHistory
@@ -212,7 +266,8 @@ export function OrdersWorkspace({
             loading={loading || (showClaims && claimsLoading)}
             isEmpty={
               (!showRegular || filtered.length === 0) &&
-              (!showClaims || claimRows.length === 0) &&
+              (!showClaims ||
+                (claimRows.length === 0 && stallEntries.length === 0)) &&
               !claimsError
             }
             loadingText="正在讀取訂單…"
@@ -234,11 +289,15 @@ export function OrdersWorkspace({
             )}
             {showClaims &&
               (renderClaimManagement ? (
-                renderClaimManagement(claimRows, async () => {
-                  const result = await fetchAllClaimSubmissions(ownerId);
-                  setClaimData({ ownerId, rows: result.submissions });
-                  onChanged();
-                })
+                renderClaimManagement(
+                  claimRows,
+                  async () => {
+                    const result = await fetchAllClaimSubmissions(ownerId);
+                    setClaimData({ ownerId, rows: result.submissions });
+                    onChanged();
+                  },
+                  stallEntries,
+                )
               ) : (
                 <ClaimOrderResults submissions={claimRows} />
               ))}

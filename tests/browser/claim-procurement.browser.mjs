@@ -431,7 +431,7 @@ try {
     );
     assert.equal(
       await page
-        .getByRole("button", { name: "下載採購 CSV", exact: true })
+        .getByRole("button", { name: "下載採購 Excel（含圖片）", exact: true })
         .isEnabled(),
       true,
     );

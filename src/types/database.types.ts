@@ -302,6 +302,7 @@ export type Database = {
           display_name: string
           form_id: number
           is_enabled: boolean
+          legacy_display_name: string | null
           max_quantity_per_customer: number
           product_id: string
           published_at: string
@@ -312,6 +313,7 @@ export type Database = {
           display_name: string
           form_id: number
           is_enabled?: boolean
+          legacy_display_name?: string | null
           max_quantity_per_customer?: number
           product_id: string
           published_at?: string
@@ -322,6 +324,7 @@ export type Database = {
           display_name?: string
           form_id?: number
           is_enabled?: boolean
+          legacy_display_name?: string | null
           max_quantity_per_customer?: number
           product_id?: string
           published_at?: string

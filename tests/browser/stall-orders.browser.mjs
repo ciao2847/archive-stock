@@ -181,6 +181,9 @@ try {
       });
     });
     await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page
+      .getByRole("button", { name: "查看 STALL-000041 的明細", exact: true })
+      .click();
     const row = page.getByRole("article", { name: "攤位訂單 STALL-000041" });
     await row.getByRole("button", { name: "編輯訂單" }).waitFor();
     const search = page.getByRole("searchbox", { name: "訂單或商品" });

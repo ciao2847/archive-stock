@@ -33,7 +33,6 @@ import { LocationManager } from "@/components/locations/LocationManager";
 import { SystemSettings } from "@/components/settings/SystemSettings";
 import { StallSalesSummary } from "@/components/checkout/StallSalesSummary";
 import { StallCheckout } from "@/components/checkout/StallCheckout";
-import { NewOrder } from "@/components/orders/NewOrder";
 import { SettlementPanel } from "@/components/settlement/SettlementPanel";
 import { EditOrderAmount } from "@/components/orders/EditOrderAmount";
 import { DataState } from "@/components/ui/DataState";
@@ -169,7 +168,6 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
   >({});
   const [selected, setSelected] = useState<Product | null>(null);
   const [creating, setCreating] = useState(false);
-  const [creatingOrder, setCreatingOrder] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [selectedCustomer, setSelectedCustomer] =
     useState<PackingCustomer | null>(null);
@@ -318,24 +316,6 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
           ]),
         ),
     [query, scopedProducts],
-  );
-  const filteredOrders = useMemo(
-    () =>
-      scopedOrders.filter((order) =>
-        matchesSearch(query, [
-          order.id,
-          order.customer,
-          order.customerNickname,
-          order.customerContact,
-          order.createdAt,
-          order.status,
-          order.payment,
-          order.itemIds,
-          order.total,
-          order.items.flatMap((item) => [item.sku, item.name]),
-        ]),
-      ),
-    [query, scopedOrders],
   );
   const packingCount = groupOrdersByCustomer(scopedOrders).length;
   const selectCustomerForOrder = useCallback(
@@ -546,7 +526,7 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
                             : view === "bundle-claims"
                               ? "整理每位客人的商品與金額，分享共同連結讓客人確認配單。"
                               : view === "orders"
-                                ? "統一查找一般與攤位訂單，查看明細或管理交易。"
+                                ? "依客人查找配單、訂購與攤位訂單，查看明細與付款紀錄。"
                                 : view === "locations"
                                   ? "建立並查看收藏品的實際存放位置。"
                                   : view === "settlement"
@@ -556,15 +536,7 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
                                       : "快速找到每一件收藏品，減少人工核對。"}
                     </p>
                   </div>
-                  {view === "orders" ? (
-                    <button
-                      className="primary"
-                      onClick={() => setCreatingOrder(true)}
-                    >
-                      <Plus size={18} />
-                      新增訂單
-                    </button>
-                  ) : view === "products" ? (
+                  {view === "products" ? (
                     <div className={styles.actions}>
                       <button
                         type="button"
@@ -863,20 +835,8 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
                 <OrdersWorkspace
                   key={selectedOwnerId}
                   ownerId={selectedOwnerId}
-                  orders={filteredOrders}
-                  renderClaimManagement={(submissions, onReload) => (
-                    <ClaimFormPanel
-                      ownerId={selectedOwnerId}
-                      inventoryName={activeInventoryName}
-                      products={scopedProducts}
-                      orders={scopedOrders}
-                      managementSubmissions={submissions}
-                      managementQuery={query}
-                      onManagementReload={onReload}
-                      onPackOrder={selectCustomerForOrder}
-                    />
-                  )}
-                  customerReconciliation={
+                  orders={scopedOrders}
+                  renderCustomerReconciliation={(entries) => (
                     <ClaimFormPanel
                       key={`customer-accounts:${selectedOwnerId}`}
                       ownerId={selectedOwnerId}
@@ -885,8 +845,11 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
                       orders={scopedOrders}
                       initialTab="checkout"
                       reconciliationOnly
+                      managementEntries={entries}
+                      onReloadProducts={loadAllData}
+                      onPackOrder={selectCustomerForOrder}
                     />
-                  }
+                  )}
                   loading={ordersLoading}
                   query={query}
                   onQueryChange={(value) =>
@@ -1015,16 +978,6 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
           ownerId={selectedOwnerId}
           onClose={() => setCreating(false)}
           onCreated={loadProducts}
-        />
-      )}{" "}
-      {creatingOrder && (
-        <NewOrder
-          products={scopedProducts.filter((p) => p.inventoryKind !== "fanmade")}
-          productsLoading={loading}
-          onClose={() => setCreatingOrder(false)}
-          onCreated={() => {
-            void loadAllData();
-          }}
         />
       )}{" "}
       {editingOrder && (

@@ -79,7 +79,7 @@ begin
   if (select name from public.products where id=saved)<>'🇭🇰 預購命名測試作品 A款' then raise exception 'Legacy edits must keep canonical name'; end if;
   update public.claim_form_products set display_name='自訂公開商品名稱' where form_id=c.form_id and product_id=saved;
   update public.products set country='日本' where id=saved;
-  if (select display_name from public.claim_form_products where form_id=c.form_id and product_id=saved)<>'自訂公開商品名稱' then raise exception 'Inventory edits must preserve custom public names'; end if;
+  if (select display_name from public.claim_form_products where form_id=c.form_id and product_id=saved)<>'🇯🇵 預購命名測試作品 A款' then raise exception 'Inventory edits must synchronize all public names'; end if;
 end;
 $$;
 reset role;

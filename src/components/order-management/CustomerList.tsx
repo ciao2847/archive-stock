@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useOpenCustomerDetails } from "./CustomerDetailsLayout";
 
 export type CustomerListRow = {
@@ -9,6 +10,12 @@ export type CustomerListRow = {
   status: string;
   statusClassName?: string;
   description?: string;
+};
+
+export type CustomerListEntry = {
+  row: CustomerListRow;
+  detail: ReactNode;
+  searchText?: string;
 };
 
 export function CustomerList({

@@ -223,16 +223,33 @@ try {
       [],
     );
     await page.goto(url + "/management");
-    const publicName = page.getByLabel("🇰🇷 蜘蛛人 全員款公開商品名稱", {
+    const formSwitch = page.getByRole("switch", {
+      name: "接受消費者訂購",
       exact: true,
     });
-    assert.equal(await publicName.isEditable(), true);
-    await publicName.fill("測試自訂公開商品名稱");
-    assert.equal(await publicName.inputValue(), "測試自訂公開商品名稱");
-    await publicName.fill("🇰🇷 蜘蛛人 全員款");
+    const productSwitch = page.getByRole("switch", {
+      name: "🇰🇷 蜘蛛人 全員款開放訂購",
+      exact: true,
+    });
+    await formSwitch.waitFor();
+    const trackColor = (control) =>
+      control
+        .locator("span")
+        .first()
+        .evaluate((element) => getComputedStyle(element).backgroundColor);
+    assert.equal(await trackColor(formSwitch), await trackColor(productSwitch));
+    await productSwitch.click();
+    assert.equal(await productSwitch.getAttribute("aria-checked"), "false");
+    await productSwitch.click();
+    assert.equal(await productSwitch.getAttribute("aria-checked"), "true");
+
+    assert.equal(
+      await page.getByRole("textbox", { name: /公開商品名稱/ }).count(),
+      0,
+    );
     await page
       .getByRole("button", {
-        name: "編輯 🇰🇷 蜘蛛人 全員款 的品項與國家",
+        name: "修改 🇰🇷 蜘蛛人 全員款 的商品名稱",
         exact: true,
       })
       .click();
@@ -242,7 +259,10 @@ try {
       .selectOption("日本");
     await page.getByRole("button", { name: "儲存修改", exact: false }).click();
     await page
-      .getByLabel("🇯🇵 蜘蛛人 A款公開商品名稱", { exact: true })
+      .getByRole("button", {
+        name: "修改 🇯🇵 蜘蛛人 A款 的商品名稱",
+        exact: true,
+      })
       .waitFor();
     await page.screenshot({
       path: `/tmp/poster-preorder-management-${width}.png`,

@@ -48,7 +48,7 @@ const bundle = await build({
 const item={orderItemId:'item-1',productId:'00000000-0000-4000-8000-000000000031',sku:'A000038',name:'測試海報',quantity:1,unitPrice:350,packedQuantity:1,scannedQuantity:0};
 const common={ownerId:'${ownerId}',customer:'測試客人',customerKey:'test',customerNickname:'',customerContact:'',createdAt:'2026/10/16',payment:'已付款',items:[item],itemIds:['A000038'],packedIds:[]};
 const rows=[{...common,dbId:'general-id',id:'ORDER-GENERAL',status:'待包貨',source:'general'},{...common,dbId:'00000000-0000-4000-8000-000000000041',id:'STALL-000041',status:'已包裝',source:'stall'},{...common,dbId:'cancelled-id',id:'STALL-CANCELLED',status:'已取消',source:'stall'}];
-function Harness(){const [query,setQuery]=useState('');const [fulfillmentOrders,setFulfillmentOrders]=useState(()=>location.search.includes('fixture=management') ? [{...common,dbId:'00000000-0000-4000-8000-000000000080',id:'PREORDER-0001',claimSubmissionId:1,source:'claim',status:'待包貨',items:[{...item,quantity:2,unitPrice:300,packedQuantity:0}]}] : []);const orders=rows.filter(row=>JSON.stringify(row).toLowerCase().includes(query.toLowerCase()));return <OrdersWorkspace renderClaimManagement={location.search.includes('management') ? (submissions,onReload)=><ClaimFormPanel ownerId='${ownerId}' inventoryName='測試庫藏' products={products} orders={fulfillmentOrders} onPackOrder={order=>{window.packingOrder=order;}} managementSubmissions={submissions} onManagementReload={onReload}/> : undefined} customerReconciliation={<section aria-label='顧客對帳測試'>跨活動顧客帳務</section>} ownerId='${ownerId}' orders={orders} query={query} onQueryChange={setQuery} loading={false} onChanged={()=>{window.changed=(window.changed??0)+1;if(window.fulfillmentOrders)setFulfillmentOrders(window.fulfillmentOrders);}} onEditAmount={()=>{window.generalEdit=true;}} onDelete={()=>{window.generalDelete=true;}} onPack={()=>{window.generalPack=true;}}/>};
+function Harness(){const [query,setQuery]=useState('');const [fulfillmentOrders,setFulfillmentOrders]=useState(()=>location.search.includes('fixture=management') ? [{...common,dbId:'00000000-0000-4000-8000-000000000080',id:'PREORDER-0001',claimSubmissionId:1,source:'claim',status:'待包貨',items:[{...item,quantity:2,unitPrice:300,packedQuantity:0}]}] : []);const orders=rows.filter(row=>JSON.stringify(row).toLowerCase().includes(query.toLowerCase()));return <OrdersWorkspace renderClaimManagement={location.search.includes('management') ? (submissions,onReload,entries)=><ClaimFormPanel ownerId='${ownerId}' inventoryName='測試庫藏' products={products} orders={fulfillmentOrders} onPackOrder={order=>{window.packingOrder=order;}} managementSubmissions={submissions} managementEntries={entries} onManagementReload={onReload}/> : undefined} customerReconciliation={<section aria-label='顧客對帳測試'>跨活動顧客帳務</section>} ownerId='${ownerId}' orders={orders} query={query} onQueryChange={setQuery} loading={false} onChanged={()=>{window.changed=(window.changed??0)+1;if(window.fulfillmentOrders)setFulfillmentOrders(window.fulfillmentOrders);}} onEditAmount={()=>{window.generalEdit=true;}} onDelete={()=>{window.generalDelete=true;}} onPack={()=>{window.generalPack=true;}}/>};
 const original=history.pushState.bind(history);history.pushState=(...args)=>{original(...args);dispatchEvent(new PopStateEvent('popstate'));};const products=[{ownerId:'${ownerId}',dbId:'00000000-0000-4000-8000-000000000031',id:'A000038',name:'測試海報',image:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',work:'天空之城',price:350,stock:2,status:'在庫',location:'A-01-01',accent:'#f3f7fb'}];createRoot(document.getElementById('root')).render(location.pathname==='/claims' ? <ClaimFormPanel ownerId='${ownerId}' inventoryName='測試庫藏' products={[]} orders={[]}/> : location.pathname==='/new-order' ? <NewOrder products={products} onCreated={()=>{window.orderCreated=true;}} onClose={()=>{window.orderClosed=true;}}/> : <Harness/>);`,
   },
 });
@@ -189,9 +189,7 @@ try {
       .first()
       .click();
     await page.getByRole("region", { name: "顧客對帳測試" }).waitFor();
-    await page
-      .getByRole("button", { name: "返回訂單管理", exact: true })
-      .click();
+    await page.goBack();
     await page.getByRole("group", { name: "訂單來源", exact: true }).waitFor();
 
     const group = page.getByRole("group", { name: "訂單來源" });
@@ -231,9 +229,13 @@ try {
       .getByRole("button", { name: "編輯訂單", exact: true })
       .click();
     assert.equal(await page.evaluate(() => window.generalEdit), true);
-    await group.getByRole("button", { name: "一般訂單", exact: true }).click();
-    assert.equal(new URL(page.url()).searchParams.get("source"), "general");
-    assert.equal(await page.locator("tbody tr").count(), 1);
+    assert.equal(
+      await group
+        .getByRole("button", { name: "一般訂單", exact: true })
+        .count(),
+      0,
+    );
+    assert.equal(await page.locator("tbody tr").count(), 3);
     await page.getByLabel("搜尋訂單").fill("不存在的商品");
     await page
       .getByText("找不到符合「不存在的商品」的訂單", { exact: true })
@@ -246,7 +248,7 @@ try {
       await search.evaluate((input) => input === document.activeElement),
       true,
     );
-    assert.equal(await page.locator("tbody tr").count(), 1);
+    assert.equal(await page.locator("tbody tr").count(), 3);
     await search.fill("ORDER-GENERAL");
     await search.press("Escape");
     assert.equal(await search.inputValue(), "");
@@ -281,6 +283,9 @@ try {
     );
     await stall
       .getByRole("button", { name: "查看與管理攤位訂單", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "查看 STALL-000041 的明細", exact: true })
       .click();
     await page
       .getByRole("region", { name: "攤位訂單查找與管理" })
@@ -342,9 +347,7 @@ try {
     await page.getByLabel("訂單狀態").selectOption("completed");
     await page.getByRole("button", { name: "查找訂單" }).click();
     await page.getByText("找不到符合條件的攤位訂單", { exact: true }).waitFor();
-    await page
-      .getByText("請調整搜尋條件、日期或訂單狀態後再試一次", { exact: true })
-      .waitFor();
+
     await page.screenshot({
       path: `/tmp/poster-order-sources-${width}.png`,
       fullPage: true,

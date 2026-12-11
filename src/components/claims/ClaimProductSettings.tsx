@@ -1,5 +1,8 @@
 "use client";
 
+import { useDeadlineClock } from "@/hooks/useDeadlineClock";
+import { hasClaimFormDeadlinePassed } from "@/lib/claim-form-availability";
+import { AvailabilitySwitch } from "@/components/order-management/AvailabilitySwitch";
 import { Spinner } from "@/components/ui/Spinner";
 
 import { SearchField } from "@/components/ui/SearchField";
@@ -41,7 +44,6 @@ const currency = new Intl.NumberFormat("zh-TW", {
 });
 
 export type ProductDraft = {
-  name: string;
   price: string;
   maxQuantity: string;
   isEnabled: boolean;
@@ -49,7 +51,6 @@ export type ProductDraft = {
 
 export function defaultProductDraft(product: Product): ProductDraft {
   return {
-    name: product.name,
     price: String(product.price),
     maxQuantity: "20",
     isEnabled: true,
@@ -117,6 +118,9 @@ export function ClaimProductSettings({
   deletingForm = false,
   onCancelNew,
 }: ClaimProductSettingsProps) {
+  const deadlineNow = useDeadlineClock([closesAt]);
+  const deadlinePassed = hasClaimFormDeadlinePassed(closesAt, deadlineNow);
+  const acceptingOrders = isOpen && !deadlinePassed;
   const [showBasicSettings, setShowBasicSettings] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("全部");
@@ -138,8 +142,7 @@ export function ClaimProductSettings({
       return (
         !selectedIds.has(listing.productId) ||
         (draft &&
-          (draft.name !== listing.name ||
-            Number(draft.price) !== listing.price ||
+          (Number(draft.price) !== listing.price ||
             Number(draft.maxQuantity) !== listing.maxQuantity ||
             draft.isEnabled !== listing.isEnabled))
       );
@@ -158,7 +161,6 @@ export function ClaimProductSettings({
       delete next[result.source.id];
       if (listing)
         next[result.target.id] = {
-          name: listing.name,
           price: String(listing.price),
           maxQuantity: String(listing.maxQuantity),
           isEnabled: listing.isEnabled,
@@ -236,7 +238,7 @@ export function ClaimProductSettings({
         product.preorderItemName !== undefined &&
         !product.preorderItemName.trim();
       const nameValid =
-        draft.name.trim().length > 0 && draft.name.length <= 300;
+        product.name.trim().length > 0 && product.name.length <= 300;
       const priceNum =
         draft.price.trim() === "" ? Number.NaN : Number(draft.price);
       const priceValid =
@@ -271,7 +273,6 @@ export function ClaimProductSettings({
         (product
           ? defaultProductDraft(product)
           : {
-              name: "",
               price: "0",
               maxQuantity: "20",
               isEnabled: true,
@@ -294,7 +295,6 @@ export function ClaimProductSettings({
         (product
           ? defaultProductDraft(product)
           : {
-              name: "",
               price: "0",
               maxQuantity: "20",
               isEnabled: true,
@@ -588,42 +588,21 @@ export function ClaimProductSettings({
                 onChange={(e) => setClosesAt(e.target.value)}
               />
               <small className="mt-1 block text-[11px] text-muted">
-                到達指定時間後前台將自動停止接收訂購。
+                {deadlinePassed
+                  ? "已到截止時間，請延後或清除截止時間後再開放訂購。"
+                  : "到達指定時間後自動關閉訂購，開關也會同步關閉。"}
               </small>
             </label>
 
-            <div className="flex items-center">
-              <label className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-[8px] bg-light px-4 py-3.5">
-                <div>
-                  <b className="block text-[13px] text-dark">接受消費者訂購</b>
-                  <small className="mt-1 block text-[12px] text-muted">
-                    {isOpen
-                      ? "公開頁目前正常接收訂購。"
-                      : "暫停訂購，前台將顯示截止。"}
-                  </small>
-                </div>
-                <input
-                  className="peer sr-only"
-                  type="checkbox"
-                  role="switch"
-                  checked={isOpen}
-                  aria-label="接受消費者訂購"
-                  onChange={(e) => setIsOpen(e.target.checked)}
-                />
-                <span
-                  className={`relative h-6 w-11 shrink-0 rounded-full transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${
-                    isOpen ? "bg-success" : "bg-slate-300"
-                  }`}
-                  aria-hidden="true"
-                >
-                  <span
-                    className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow-sm transition-transform ${
-                      isOpen ? "translate-x-5" : "translate-x-0"
-                    }`}
-                  />
-                </span>
-              </label>
-            </div>
+            <AvailabilitySwitch
+              label="接受消費者訂購"
+              enabled={acceptingOrders}
+              busy={saving}
+              disabled={deadlinePassed}
+              enabledText="接收中"
+              disabledText={deadlinePassed ? "已截止" : "已暫停"}
+              onToggle={() => setIsOpen(!acceptingOrders)}
+            />
 
             {onDeleteForm && form && (
               <div className="flex flex-col gap-2 rounded-[8px] border border-danger/25 bg-danger-soft/40 p-4 sm:flex-row sm:items-center sm:justify-between md:col-span-2">
@@ -745,7 +724,6 @@ export function ClaimProductSettings({
             {selectedProductList.map(({ product, draft }) => {
               const id = product.dbId!;
               const isModified =
-                draft.name !== product.name ||
                 draft.price !== String(product.price) ||
                 draft.maxQuantity !== "20" ||
                 !draft.isEnabled;
@@ -785,39 +763,17 @@ export function ClaimProductSettings({
                         >
                           {product.name}
                         </h4>
-                        <label className="mt-1 inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full bg-light px-2 py-1">
-                          <span
-                            className={`truncate text-[10px] font-bold ${
-                              draft.isEnabled
-                                ? "text-success"
-                                : "text-slate-600"
-                            }`}
-                          >
-                            {draft.isEnabled ? "開放訂購" : "暫停訂購"}
-                          </span>
-                          <input
-                            className="peer sr-only"
-                            type="checkbox"
-                            role="switch"
-                            checked={draft.isEnabled}
-                            aria-label={`${product.name}開放訂購`}
-                            onChange={() => toggleProductAvailability(id)}
-                          />
-                          <span
-                            className={`relative h-5 w-9 shrink-0 rounded-full transition-colors peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${
-                              draft.isEnabled ? "bg-success" : "bg-slate-300"
-                            }`}
-                            aria-hidden="true"
-                          >
-                            <span
-                              className={`absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${
-                                draft.isEnabled
-                                  ? "translate-x-4"
-                                  : "translate-x-0"
-                              }`}
-                            />
-                          </span>
-                        </label>
+                        <AvailabilitySwitch
+                          inline
+                          hideLabel
+                          label={`${product.name}開放訂購`}
+                          enabled={draft.isEnabled}
+                          busy={false}
+                          disabled={saving}
+                          enabledText="開放訂購"
+                          disabledText="暫停訂購"
+                          onToggle={() => toggleProductAvailability(id)}
+                        />
                         <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-muted sm:mt-1 sm:gap-2 sm:text-[12px]">
                           <span className="shrink-0">
                             原價 {currency.format(product.price)}
@@ -847,18 +803,17 @@ export function ClaimProductSettings({
 
                     {/* Actions stay beside the product summary on narrow screens. */}
                     <div className="flex shrink-0 items-center gap-1.5 lg:order-3 lg:gap-2">
-                      {product.preorderItemName !== undefined &&
-                        onReloadProducts && (
-                          <button
-                            type="button"
-                            className="outline size-9 p-0"
-                            aria-label={`編輯 ${product.name} 的品項與國家`}
-                            title="編輯品項與國家"
-                            onClick={() => setEditingProduct(product)}
-                          >
-                            <Pencil size={15} />
-                          </button>
-                        )}
+                      {onReloadProducts && (
+                        <button
+                          type="button"
+                          className="outline size-9 p-0"
+                          aria-label={`編輯 ${product.name} 的商品資訊`}
+                          title="編輯商品資訊"
+                          onClick={() => setEditingProduct(product)}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                      )}
                       {product.stock === 0 &&
                         !product.hasInventoryHistory &&
                         !product.primaryLocationCode &&
@@ -903,28 +858,30 @@ export function ClaimProductSettings({
 
                     {/* Claim Specific Form Fields */}
                     <div className="col-span-2 grid min-w-0 grid-cols-2 gap-2.5 lg:order-2 lg:w-1/2 lg:flex-1 lg:grid-cols-3 lg:gap-3">
-                      <label className="col-span-2 block lg:col-span-1">
+                      <div className="col-span-2 min-w-0 lg:col-span-1">
                         <span className="mb-1 block text-[11px] font-bold text-dark">
-                          公開商品名稱
+                          商品名稱
                         </span>
-                        <input
-                          className="h-10 w-full min-w-0 rounded-[8px] border border-line bg-white px-3 text-[16px] font-medium lg:text-[13px]"
-                          value={draft.name}
-                          maxLength={300}
-                          onChange={(e) =>
-                            updateDraft(id, "name", e.target.value)
-                          }
-                          placeholder="前台顯示名稱"
-                          aria-label={`${product.name}公開商品名稱`}
-                        />
-
+                        <button
+                          type="button"
+                          className="outline min-h-10 w-full justify-start text-left text-[13px]"
+                          onClick={() => setEditingProduct(product)}
+                          disabled={saving || !onReloadProducts}
+                          aria-label={`修改 ${product.name} 的商品名稱`}
+                        >
+                          <Pencil size={14} className="shrink-0" />
+                          <span className="break-words">{product.name}</span>
+                        </button>
+                        <small className="mt-1 block text-[11px] text-muted">
+                          與商品資訊共用，修改後同步所有訂購頁。
+                        </small>
                         {selectedProductList.length > 1 &&
                           product.preorderItemName === "" && (
                             <small className="mt-1 block text-[11px] text-danger">
                               缺少品項名稱
                             </small>
                           )}
-                      </label>
+                      </div>
 
                       <label className="block">
                         <span className="mb-1 block text-[11px] font-bold text-dark">

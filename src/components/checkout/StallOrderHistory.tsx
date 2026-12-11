@@ -15,6 +15,9 @@ import { SearchField } from "@/components/ui/SearchField";
 import { readApiResponse } from "@/lib/api/http-client";
 import type { StallOrder, StallOrderPage } from "@/lib/stall-orders";
 import { formatTaipeiDateTime } from "@/lib/claims";
+import { CustomerList } from "@/components/order-management/CustomerList";
+import { CustomerDetailsLayout } from "@/components/order-management/CustomerDetailsLayout";
+import { OrderItems } from "@/components/order-management/OrderItems";
 import { StallOrderEditor } from "./StallOrderEditor";
 import styles from "../../../styles/components/checkout/StallOrderHistory.module.scss";
 
@@ -25,12 +28,14 @@ export function StallOrderHistory({
   onChanged,
   initialQuery = "",
   renderToolbar,
+  detailOnly = false,
 }: {
   ownerId: string;
   refreshKey: number;
   onChanged: () => void;
   initialQuery?: string;
   renderToolbar?: (search: ReactNode) => ReactNode;
+  detailOnly?: boolean;
 }) {
   const [query, setQuery] = useNavigationState(
     `stall-history:${ownerId}:${initialQuery}:query`,
@@ -68,6 +73,7 @@ export function StallOrderHistory({
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string>();
   const [editing, setEditing] = useState<StallOrder | null>(null);
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -139,6 +145,87 @@ export function StallOrderHistory({
       setVersion((value) => value + 1);
     }
   }
+  const selected =
+    data?.orders.find((order) => order.id === selectedId) ?? data?.orders[0];
+  const detail = selected && (
+    <article
+      key={selected.id}
+      className={styles.order}
+      aria-label={`攤位訂單 ${selected.orderNo}`}
+    >
+      <div className={styles.head}>
+        <div>
+          <b>{selected.orderNo}</b>
+          <p suppressHydrationWarning>
+            {formatTaipeiDateTime(selected.createdAt)}
+          </p>
+        </div>
+        <span
+          className={
+            selected.status === "cancelled" ? "pill amber" : "pill green"
+          }
+        >
+          {selected.status === "cancelled" ? "已撤銷" : "已結帳"}
+        </span>
+      </div>
+      <details>
+        <summary>
+          共 {selected.items.reduce((sum, item) => sum + item.quantity, 0)} 件 ·
+          查看商品明細
+        </summary>
+        <OrderItems
+          items={selected.items.map((item) => ({
+            key: item.id,
+            name: item.name,
+            quantity: item.quantity,
+            amount: money(item.unitPrice * item.quantity),
+            description: item.sku,
+          }))}
+          total={money(selected.total)}
+        />
+      </details>
+      <p className={styles.text}>
+        收款方式：{stallPaymentLabel(selected.paymentMethod)} · 折抵：
+        {money(selected.discount ?? 0)}
+      </p>
+      {selected.note && <p className={styles.text}>備註：{selected.note}</p>}
+      <div className={styles.head}>
+        <strong className={styles.amount}>
+          {selected.status === "cancelled" ? "原訂單金額 " : "訂單金額 "}
+          {money(selected.total)}
+        </strong>
+        <div className={styles.actions}>
+          {selected.settled && <span className="pill">已納入結算</span>}
+          {selected.status === "packed" && !selected.settled && (
+            <>
+              <button
+                type="button"
+                className="outline"
+                disabled={loading || Boolean(busyId)}
+                onClick={() => {
+                  setEditing(selected);
+                  setNotice("");
+                  setActionError("");
+                }}
+              >
+                <Pencil size={15} />
+                編輯訂單
+              </button>
+              <button
+                type="button"
+                className="outline"
+                disabled={loading || Boolean(busyId)}
+                onClick={() => void cancel(selected)}
+              >
+                <RotateCcw size={15} />
+                {busyId === selected.id ? "復原中…" : "撤銷並復原"}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </article>
+  );
   const search = (
     <SearchField
       shortcut
@@ -155,72 +242,81 @@ export function StallOrderHistory({
   );
   return (
     <>
-      {renderToolbar ? (
-        renderToolbar(search)
-      ) : (
-        <div className={styles.search}>{search}</div>
-      )}
+      {!detailOnly &&
+        (renderToolbar ? (
+          renderToolbar(search)
+        ) : (
+          <div className={styles.search}>{search}</div>
+        ))}
       <section
         id="stall-order-history"
-        className={styles.card}
+        className={detailOnly ? styles.inlineDetails : styles.card}
         aria-label="攤位訂單查找與管理"
         aria-busy={loading}
       >
-        <div className={styles.historyHeader}>
-          <form
-            className={styles.filters}
-            onSubmit={(event) => {
-              event.preventDefault();
-              setFilters({ query: query.trim(), start, end, status, page: 1 });
-            }}
-          >
-            <label className="field">
-              <span>開始日期</span>
-              <input
-                type="date"
-                value={start}
-                max={end || undefined}
-                onChange={(event) => setStart(event.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>結束日期</span>
-              <input
-                type="date"
-                value={end}
-                min={start || undefined}
-                onChange={(event) => setEnd(event.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>訂單狀態</span>
-              <select
-                value={status}
-                onChange={(event) => setStatus(event.target.value)}
-              >
-                <option value="all">全部訂單</option>
-                <option value="completed">已結帳</option>
-                <option value="cancelled">已撤銷</option>
-              </select>
-            </label>
-            <div className={styles.filterActions}>
-              <button
-                type="submit"
-                className="primary"
-                disabled={Boolean(busyId)}
-              >
-                <Search size={16} />
-                查找訂單
-              </button>
-              <RefreshButton
-                label="重新載入攤位訂單"
-                loading={loading}
-                onClick={() => setVersion((value) => value + 1)}
-                disabled={Boolean(busyId)}
-              />
-            </div>
-          </form>
-        </div>
+        {!detailOnly && (
+          <div className={styles.historyHeader}>
+            <form
+              className={styles.filters}
+              onSubmit={(event) => {
+                event.preventDefault();
+                setFilters({
+                  query: query.trim(),
+                  start,
+                  end,
+                  status,
+                  page: 1,
+                });
+              }}
+            >
+              <label className="field">
+                <span>開始日期</span>
+                <input
+                  type="date"
+                  value={start}
+                  max={end || undefined}
+                  onChange={(event) => setStart(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>結束日期</span>
+                <input
+                  type="date"
+                  value={end}
+                  min={start || undefined}
+                  onChange={(event) => setEnd(event.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>訂單狀態</span>
+                <select
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value)}
+                >
+                  <option value="all">全部訂單</option>
+                  <option value="completed">已結帳</option>
+                  <option value="cancelled">已撤銷</option>
+                </select>
+              </label>
+              <div className={styles.filterActions}>
+                <button
+                  type="submit"
+                  className="primary"
+                  disabled={Boolean(busyId)}
+                >
+                  <Search size={16} />
+                  查找訂單
+                </button>
+                <RefreshButton
+                  label="重新載入攤位訂單"
+                  loading={loading}
+                  onClick={() => setVersion((value) => value + 1)}
+                  disabled={Boolean(busyId)}
+                />
+              </div>
+            </form>
+          </div>
+        )}
         <div className={styles.results}>
           {notice && (
             <p role="status" className={styles.notice}>
@@ -238,92 +334,42 @@ export function StallOrderHistory({
               <strong>找不到符合條件的攤位訂單</strong>
             </div>
           )}
-          <div className={styles.list}>
-            {data?.orders.map((order) => (
-              <article
-                key={order.id}
-                className={styles.order}
-                aria-label={`攤位訂單 ${order.orderNo}`}
-              >
-                <div className={styles.head}>
-                  <div>
-                    <b>{order.orderNo}</b>
-                    <p suppressHydrationWarning>
-                      {formatTaipeiDateTime(order.createdAt)}
-                    </p>
-                  </div>
-                  <span
-                    className={
-                      order.status === "cancelled" ? "pill amber" : "pill green"
-                    }
-                  >
-                    {order.status === "cancelled" ? "已撤銷" : "已結帳"}
-                  </span>
-                </div>
-                <details>
-                  <summary>
-                    共{" "}
-                    {order.items.reduce((sum, item) => sum + item.quantity, 0)}{" "}
-                    件 · 查看商品明細
-                  </summary>
-                  <ul className={styles.items}>
-                    {order.items.map((item) => (
-                      <li key={item.id}>
-                        <span>
-                          <code>{item.sku}</code> {item.name} × {item.quantity}
-                        </span>
-                        <b>{money(item.unitPrice * item.quantity)}</b>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-                <p className={styles.text}>
-                  收款方式：{stallPaymentLabel(order.paymentMethod)} · 折抵：
-                  {money(order.discount ?? 0)}
-                </p>
-                {order.note && (
-                  <p className={styles.text}>備註：{order.note}</p>
-                )}
-                <div className={styles.head}>
-                  <strong className={styles.amount}>
-                    {order.status === "cancelled" ? "原訂單金額 " : "訂單金額 "}
-                    {money(order.total)}
-                  </strong>
-                  <div className={styles.actions}>
-                    {order.settled && <span className="pill">已納入結算</span>}
-                    {order.status === "packed" && !order.settled && (
-                      <>
-                        <button
-                          type="button"
-                          className="outline"
-                          disabled={loading || Boolean(busyId)}
-                          onClick={() => {
-                            setEditing(order);
-                            setNotice("");
-                            setActionError("");
-                          }}
-                        >
-                          <Pencil size={15} />
-                          編輯訂單
-                        </button>
-                        <button
-                          type="button"
-                          className="outline"
-                          disabled={loading || Boolean(busyId)}
-                          onClick={() => void cancel(order)}
-                        >
-                          <RotateCcw size={15} />
-                          {busyId === order.id ? "復原中…" : "撤銷並復原"}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
+          {detailOnly ? (
+            detail
+          ) : (
+            <CustomerDetailsLayout
+              selectedKey={selected?.id}
+              disabled={loading || Boolean(busyId)}
+              list={
+                <section aria-label="攤位訂單清單" className="min-w-0">
+                  <h3 className="mb-3 mt-0 text-[16px] text-dark">
+                    攤位訂單 · {data?.total ?? 0} 筆
+                  </h3>
+                  <CustomerList
+                    rows={(data?.orders ?? []).map((order) => ({
+                      key: order.id,
+                      name: order.orderNo,
+                      amount: money(order.total),
+                      status:
+                        order.status === "cancelled" ? "已撤銷" : "已結帳",
+                      statusClassName:
+                        order.status === "cancelled"
+                          ? "bg-light text-muted"
+                          : "bg-success-soft text-success",
+                      description: `${formatTaipeiDateTime(order.createdAt)} · ${order.items.reduce((sum, item) => sum + item.quantity, 0)} 件 · ${stallPaymentLabel(order.paymentMethod)}`,
+                    }))}
+                    selectedKey={selected?.id}
+                    onSelect={setSelectedId}
+                    disabled={loading || Boolean(busyId)}
+                  />
+                </section>
+              }
+            >
+              {detail}
+            </CustomerDetailsLayout>
+          )}
         </div>
-        {data && (
+        {!detailOnly && data && (
           <Pagination
             page={data.page}
             pageSize={data.pageSize}

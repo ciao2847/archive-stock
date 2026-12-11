@@ -1,3 +1,4 @@
+import { isClaimFormAcceptingOrders } from "@/lib/claim-form-availability";
 import { z } from "zod";
 
 import {
@@ -305,7 +306,10 @@ export async function GET(request: Request) {
         id: candidate.id,
         publicToken: candidate.public_token,
         title: candidate.title,
-        isOpen: candidate.is_open,
+        isOpen: isClaimFormAcceptingOrders(
+          candidate.is_open,
+          candidate.closes_at,
+        ),
         closesAt: candidate.closes_at || undefined,
       }),
     );
@@ -557,7 +561,7 @@ export async function GET(request: Request) {
         publicToken: form.public_token,
         title: form.title,
         description: form.description || "",
-        isOpen: form.is_open,
+        isOpen: isClaimFormAcceptingOrders(form.is_open, form.closes_at),
         closesAt: form.closes_at || undefined,
         bannerImagePath: unifiedAppearance.bannerImagePath,
         bannerImageUrl: unifiedAppearance.bannerImageUrl,
@@ -606,6 +610,7 @@ export async function PUT(request: Request) {
       return apiFailure("橫幅圖片不屬於這個庫藏", 400);
     }
 
+    const productNames = new Map<string, string>();
     if (input.products.length > 0) {
       const { data: selected, error: productsError } = await auth.supabase
         .from("products")
@@ -618,6 +623,8 @@ export async function PUT(request: Request) {
       if (productsError) return apiFailure("商品資料讀取失敗，請重新載入", 503);
       if (!selected || selected.length !== input.products.length)
         return apiFailure("商品不屬於這個庫藏或已移除", 400);
+      for (const product of selected)
+        productNames.set(product.id, product.name);
       if (
         input.products.length > 1 &&
         selected.some((product) => product.preorder_item_name === "")
@@ -635,7 +642,7 @@ export async function PUT(request: Request) {
       p_owner_id: input.ownerId,
       p_title: input.title,
       p_description: input.description,
-      p_is_open: input.isOpen,
+      p_is_open: isClaimFormAcceptingOrders(input.isOpen, input.closesAt),
       p_closes_at: input.closesAt ?? (null as never),
       p_banner_image_path: input.bannerImagePath,
       p_banner_position_x: input.bannerPosition.x,
@@ -646,7 +653,7 @@ export async function PUT(request: Request) {
       p_theme_header_text_color: input.theme.headerTextColor,
       p_products: input.products.map((product) => ({
         product_id: product.productId,
-        name: product.name,
+        name: productNames.get(product.productId)!,
         price: product.price,
         max_quantity: product.maxQuantity,
         is_enabled: product.isEnabled,

@@ -1,4 +1,15 @@
 "use client";
+import type { Order, Product } from "@/lib/types";
+import { OrderContactDetails } from "@/components/order-management/OrderContactDetails";
+import { OrderItems } from "@/components/order-management/OrderItems";
+import { PaymentSection } from "@/components/order-management/PaymentSection";
+import { PaymentHistory } from "@/components/order-management/PaymentHistory";
+import { FulfillmentActions } from "@/components/orders/FulfillmentActions";
+import {
+  CustomerList,
+  type CustomerListEntry,
+} from "@/components/order-management/CustomerList";
+import { CustomerDetailsLayout } from "@/components/order-management/CustomerDetailsLayout";
 import { CustomerNameEditor } from "@/components/order-management/CustomerNameEditor";
 
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
@@ -10,17 +21,7 @@ import { SearchField } from "@/components/ui/SearchField";
 import { useMemo, useState } from "react";
 import { RemoveRecordButton } from "@/components/order-management/RemoveRecordButton";
 import { PaymentRecordEditor } from "@/components/order-management/PaymentRecordEditor";
-import {
-  Banknote,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Clock3,
-  Copy,
-  Phone,
-  Trash2,
-  Users,
-} from "lucide-react";
+import { Check, Copy, Trash2, Users } from "lucide-react";
 
 import {
   CLAIM_PAYMENT_STATUS_LABELS,
@@ -37,6 +38,12 @@ import {
 
 export interface ClaimCustomersViewProps {
   ownerId: string;
+  additionalEntries?: CustomerListEntry[];
+  onFindCustomer?: (phone: string) => void;
+  products?: Product[];
+  orders?: Order[];
+  onPackOrder?: (order: Order) => void;
+  onReloadFulfillment?: () => Promise<void>;
   submissions: ClaimSubmission[];
   loading: boolean;
   inventoryName: string;
@@ -71,6 +78,12 @@ function localDateTimeInputValue(date = new Date()) {
 
 export function ClaimCustomersView({
   ownerId,
+  additionalEntries = [],
+  onFindCustomer,
+  products = [],
+  orders = [],
+  onPackOrder,
+  onReloadFulfillment,
   submissions,
   loading,
   inventoryName,
@@ -85,7 +98,7 @@ export function ClaimCustomersView({
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [statusFilter, setStatusFilter] = useState<
     "unsettled" | "paid" | "all"
-  >(initialSearchQuery ? "all" : "unsettled");
+  >("all");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [deletingSubmissionKey, setDeletingSubmissionKey] = useState<
     string | null
@@ -103,7 +116,7 @@ export function ClaimCustomersView({
   const [deletingPaymentId, setDeletingPaymentId] = useState<number | null>(
     null,
   );
-  const [collapsedKeys, setCollapsedKeys] = useState<Set<string>>(new Set());
+  const [selectedCustomerKey, setSelectedCustomerKey] = useState<string>();
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
 
@@ -132,13 +145,16 @@ export function ClaimCustomersView({
     }
 
     return {
-      totalCustomers: allGroups.length,
+      totalCustomers: allGroups.length + additionalEntries.length,
       unsettledCustomerCount,
       unsettledAmount,
-      paidCustomerCount,
+      paidCustomerCount:
+        paidCustomerCount +
+        additionalEntries.filter((entry) => entry.row.status !== "已撤銷")
+          .length,
       totalItems,
     };
-  }, [allGroups]);
+  }, [allGroups, additionalEntries]);
 
   const filteredGroups = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -164,14 +180,35 @@ export function ClaimCustomersView({
     });
   }, [allGroups, searchQuery, statusFilter]);
 
-  function toggleCollapse(key: string) {
-    setCollapsedKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }
+  const filteredAdditionalEntries = additionalEntries.filter((entry) => {
+    if (statusFilter === "unsettled") return false;
+    if (statusFilter === "paid" && entry.row.status === "已撤銷") return false;
+    const query = searchQuery.trim().toLocaleLowerCase();
+    return (
+      !query ||
+      [entry.row.name, entry.row.description, entry.searchText].some((text) =>
+        text?.toLocaleLowerCase().includes(query),
+      )
+    );
+  });
+  const activeCustomerKey =
+    selectedCustomerKey ??
+    filteredAdditionalEntries[0]?.row.key ??
+    filteredGroups[0]?.customerKey;
+  const selectedExtra = filteredAdditionalEntries.find(
+    (entry) => entry.row.key === activeCustomerKey,
+  );
+  const selectedGroup = selectedExtra
+    ? undefined
+    : (filteredGroups.find(
+        (group) => group.customerKey === activeCustomerKey,
+      ) ?? filteredGroups[0]);
+  const activeKey = selectedExtra?.row.key ?? selectedGroup?.customerKey;
+  const busy =
+    loading ||
+    savingPayment ||
+    deletingPaymentId !== null ||
+    deletingSubmissionKey !== null;
 
   async function handleCopyLineSummary(group: CustomerClaimGroup) {
     const text = formatCustomerClaimLineSummary({
@@ -331,7 +368,15 @@ export function ClaimCustomersView({
           <RefreshButton
             label="重新整理顧客對帳資料"
             loading={loading}
-            onClick={() => void onReload()}
+            onClick={() =>
+              void onReload().catch((error: unknown) =>
+                setActionError(
+                  error instanceof Error
+                    ? error.message
+                    : "顧客對帳資料讀取失敗，請重試。",
+                ),
+              )
+            }
             disabled={loading || savingPayment || deletingPaymentId !== null}
           />
         </div>
@@ -439,74 +484,53 @@ export function ClaimCustomersView({
       )}
 
       {/* Customer Groups List */}
-      {filteredGroups.length > 0 ? (
-        <div className="space-y-4">
-          {filteredGroups.map((group) => {
-            const isCollapsed = collapsedKeys.has(group.customerKey);
-            const isCopied = copiedKey === group.customerKey;
-            const isPaid = group.status === "paid";
-            const isHalf = group.status === "half_paid";
+      {filteredGroups.length > 0 || filteredAdditionalEntries.length > 0 ? (
+        <CustomerDetailsLayout
+          selectedKey={activeKey}
+          disabled={busy}
+          list={
+            <section aria-label="跨表單對帳清單" className="min-w-0">
+              <h3 className="mb-3 mt-0 text-[16px] text-dark">
+                顧客清單 ·{" "}
+                {filteredGroups.length + filteredAdditionalEntries.length} 位
+              </h3>
+              <CustomerList
+                rows={[
+                  ...filteredAdditionalEntries.map((entry) => entry.row),
+                  ...filteredGroups.map((group) => ({
+                    key: group.customerKey,
+                    name: group.nickname,
+                    amount: `$${(group.status === "paid" ? group.totalAmount : group.unsettledAmount).toLocaleString()}`,
+                    status: CLAIM_PAYMENT_STATUS_LABELS[group.status],
+                    statusClassName:
+                      group.status === "paid"
+                        ? "bg-success-soft text-success"
+                        : group.status === "half_paid"
+                          ? "bg-accent-soft text-accent-strong"
+                          : "bg-light text-muted",
+                    description: `${group.phone} · ${group.submissions.length} 筆訂購 · ${group.totalQuantity} 件 · ${group.status === "paid" ? "總額" : "待付款"}`,
+                  })),
+                ]}
+                selectedKey={activeKey}
+                disabled={busy}
+                onSelect={setSelectedCustomerKey}
+              />
+            </section>
+          }
+        >
+          {selectedExtra && (
+            <section className="min-w-0 rounded-[8px] border border-line bg-white p-5 md:p-6">
+              {selectedExtra.detail}
+            </section>
+          )}
+          {filteredGroups
+            .filter((group) => group.customerKey === selectedGroup?.customerKey)
+            .map((group) => {
+              const isCopied = copiedKey === group.customerKey;
 
-            return (
-              <article
-                key={group.customerKey}
-                className="overflow-hidden rounded-[8px] border border-line bg-white shadow-sm transition hover:border-primary/40"
-              >
-                {/* Customer Card Header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 bg-light/35 p-4 sm:px-5">
-                  <div className="flex min-w-0 flex-wrap items-center gap-2.5 sm:gap-3">
-                    <strong className="text-[16px] text-dark">
-                      {group.nickname}
-                    </strong>
-                    <a
-                      className="inline-flex items-center gap-1 rounded-[6px] bg-white px-2 py-0.5 font-mono text-[12px] font-semibold text-primary no-underline border border-line/70 hover:underline"
-                      href={`tel:${group.phone}`}
-                      title="撥打電話"
-                    >
-                      <Phone size={11} aria-hidden="true" />
-                      {group.phone}
-                    </a>
-                    <span
-                      className={`rounded-[6px] px-2 py-0.5 text-[11px] font-bold ${
-                        isPaid
-                          ? "bg-success-soft text-success"
-                          : isHalf
-                            ? "bg-accent-soft text-accent-strong"
-                            : "bg-light border border-line text-muted"
-                      }`}
-                    >
-                      {CLAIM_PAYMENT_STATUS_LABELS[group.status]}
-                    </span>
-                  </div>
-
-                  {/* Summary figures */}
-                  <div className="flex flex-wrap items-center gap-3 text-[13px]">
-                    <span className="text-muted">
-                      共 {group.submissions.length} 筆訂購 ·{" "}
-                      {group.totalQuantity} 件
-                    </span>
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-[11px] text-muted">
-                        {isPaid ? "總額" : "待付款"}：
-                      </span>
-                      <strong
-                        className={`text-[17px] font-bold ${
-                          isPaid ? "text-dark" : "text-accent-strong"
-                        }`}
-                      >
-                        $
-                        {(isPaid
-                          ? group.totalAmount
-                          : group.unsettledAmount
-                        ).toLocaleString()}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Submissions Detail List */}
-                {!isCollapsed && (
-                  <div className="p-4 sm:p-5 space-y-3">
+              return (
+                <article key={group.customerKey} className="min-w-0">
+                  <div className="min-w-0 space-y-4">
                     {group.submissions.map((sub) => {
                       const subKey = submissionKey(sub);
                       const isSubDeleting = deletingSubmissionKey === subKey;
@@ -520,306 +544,243 @@ export function ClaimCustomersView({
                       return (
                         <div
                           key={subKey}
-                          className="rounded-[8px] border border-line/70 bg-light/20 p-3.5 transition-colors"
+                          className="min-w-0 rounded-[8px] border border-line bg-white p-5 md:p-6"
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex min-w-0 items-center gap-2">
-                              <span className="rounded-[6px] bg-primary-soft px-2 py-0.5 text-[11px] font-bold text-primary-strong">
-                                {sub.formTitle}
-                              </span>
-                              <span className="rounded-[6px] border border-line bg-white px-2 py-0.5 text-[10px] font-bold text-muted">
-                                {sub.source === "bundle" ? "配單" : "商品訂購"}
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-dark">
-                                {sub.nickname}
-                                <CustomerNameEditor
-                                  key={`name:${sub.source}:${sub.id}:${sub.nickname}`}
-                                  ownerId={ownerId}
-                                  source={sub.source}
-                                  recordId={sub.id}
-                                  name={sub.nickname}
-                                  disabled={loading}
-                                  onSaved={onReload}
-                                />
-                              </span>
-                              <span className="font-mono text-[10px] text-muted">
-                                #{sub.confirmationCode}
-                              </span>
-                              <span className="text-[11px] font-bold text-dark">
-                                ${subTotal.toLocaleString()}
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-[10px] text-muted">
-                                <Clock3 size={11} aria-hidden="true" />
-                                {formatTaipeiDateTime(sub.createdAt)}
-                              </span>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className={`rounded-[6px] px-2 py-1 text-[10px] font-bold ${
-                                  subOutstanding === 0
-                                    ? "bg-success-soft text-success"
-                                    : subPaid > 0
-                                      ? "bg-accent-soft text-accent-strong"
-                                      : "border border-line bg-white text-muted"
-                                }`}
-                              >
+                          <OrderContactDetails
+                            name={sub.nickname}
+                            phone={group.phone}
+                            notes={sub.notes}
+                            badge={
+                              <span className="rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-bold text-primary">
                                 {subOutstanding === 0
                                   ? "已付全額"
                                   : subPaid > 0
                                     ? "部分匯款"
                                     : "未匯款"}
                               </span>
-                              {subOutstanding > 0 && (
+                            }
+                            nameActions={
+                              <CustomerNameEditor
+                                key={`name:${sub.source}:${sub.id}:${sub.nickname}`}
+                                ownerId={ownerId}
+                                source={sub.source}
+                                recordId={sub.id}
+                                name={sub.nickname}
+                                disabled={busy}
+                                onSaved={onReload}
+                              />
+                            }
+                            actions={
+                              group.phone && (
                                 <button
                                   type="button"
-                                  className="inline-flex min-h-7 items-center gap-1 rounded-[6px] bg-primary px-2.5 py-1 text-[10px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-                                  disabled={
-                                    loading ||
-                                    savingPayment ||
-                                    deletingPaymentId !== null ||
-                                    deletingSubmissionKey !== null
-                                  }
+                                  className="outline min-h-9 text-[12px]"
+                                  onClick={() => {
+                                    setSearchQuery(group.phone);
+                                    setStatusFilter("all");
+                                    onFindCustomer?.(group.phone);
+                                  }}
+                                >
+                                  查看此客戶所有訂單
+                                </button>
+                              )
+                            }
+                            metadata={
+                              <>
+                                <p className="m-0">活動：{sub.formTitle}</p>
+                                <p className="m-0">
+                                  來源：
+                                  {sub.source === "bundle"
+                                    ? "配單"
+                                    : "預售訂購"}
+                                </p>
+                                <p className="m-0 font-mono">
+                                  確認編號：{sub.confirmationCode}
+                                </p>
+                                <p className="m-0">
+                                  確認時間：
+                                  {formatTaipeiDateTime(sub.createdAt)}
+                                </p>
+                              </>
+                            }
+                          />
+                          <FulfillmentActions
+                            ownerId={ownerId}
+                            submission={sub}
+                            products={products}
+                            order={orders.find((order) =>
+                              sub.source === "claim"
+                                ? order.claimSubmissionId === sub.id
+                                : order.bundleClaimOrderId === sub.id,
+                            )}
+                            onPack={onPackOrder}
+                            onReload={onReloadFulfillment ?? onReload}
+                          />
+                          <OrderItems
+                            items={sub.items.map((item) => {
+                              const product = products.find((product) =>
+                                item.productId
+                                  ? product.dbId === item.productId
+                                  : product.id === item.sku,
+                              );
+                              return {
+                                key: String(item.id),
+                                name: item.name,
+                                quantity: item.quantity,
+                                amount: `$${(item.unitPrice * item.quantity).toLocaleString()}`,
+                                imageUrl: product?.thumbnail || product?.image,
+                                previewImageUrl:
+                                  product?.image || product?.thumbnail,
+                              };
+                            })}
+                            total={`$${subTotal.toLocaleString()}`}
+                          />
+                          <PaymentSection
+                            simple
+                            actions={
+                              subOutstanding > 0 && (
+                                <button
+                                  type="button"
+                                  className="primary min-h-9 text-[12px]"
+                                  disabled={busy}
                                   onClick={() => openPaymentEditor(sub)}
                                 >
-                                  <Banknote size={12} aria-hidden="true" />
                                   登記匯款
                                 </button>
-                              )}
-                              <RemoveRecordButton
-                                ariaLabel={`移除 ${sub.nickname} 的${sub.source === "bundle" ? "配單" : "訂購明細"}`}
-                                busy={isSubDeleting}
-                                disabled={
-                                  loading ||
-                                  savingPayment ||
-                                  deletingPaymentId !== null ||
-                                  deletingSubmissionKey !== null ||
-                                  sub.payments.length > 0 ||
-                                  Boolean(
-                                    sub.receivingCheckedAt ||
-                                      sub.outboundCheckedAt,
-                                  )
-                                }
-                                reason={
-                                  sub.payments.length > 0
-                                    ? "請先撤銷匯款紀錄再移除。"
-                                    : sub.receivingCheckedAt ||
-                                        sub.outboundCheckedAt
-                                      ? "請先至配單管理撤銷入出庫核對，再移除。"
-                                      : undefined
-                                }
-                                onClick={() => void handleDeleteSubmission(sub)}
-                              />
-                            </div>
-                          </div>
-
-                          {/* Items breakdown */}
-                          <div className="mt-2.5 space-y-1.5 border-t border-line/50 pt-2.5">
-                            {sub.items.map((item) => (
-                              <div
-                                key={item.id}
-                                className="flex items-center justify-between text-[12px]"
-                              >
-                                <span className="text-dark">
-                                  {item.name} × {item.quantity}
-                                </span>
-                                <span className="font-mono font-medium text-muted">
-                                  $
-                                  {(
-                                    item.unitPrice * item.quantity
-                                  ).toLocaleString()}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-
-                          {sub.notes && (
-                            <p className="mb-0 mt-2 rounded-[6px] bg-white px-2.5 py-1 text-[11px] text-muted">
-                              備註：{sub.notes}
-                            </p>
-                          )}
-
-                          <div className="mt-3 grid grid-cols-3 gap-2 rounded-[6px] border border-line/60 bg-white p-2.5 text-center">
-                            <div>
-                              <span className="block text-[10px] text-muted">
-                                訂單金額
-                              </span>
-                              <b className="mt-0.5 block text-[12px] text-dark">
-                                ${subTotal.toLocaleString()}
-                              </b>
-                            </div>
-                            <div>
-                              <span className="block text-[10px] text-muted">
-                                已收金額
-                              </span>
-                              <b className="mt-0.5 block text-[12px] text-success">
-                                ${subPaid.toLocaleString()}
-                              </b>
-                            </div>
-                            <div>
-                              <span className="block text-[10px] text-muted">
-                                待付餘額
-                              </span>
-                              <b className="mt-0.5 block text-[12px] text-accent-strong">
-                                ${subOutstanding.toLocaleString()}
-                              </b>
-                            </div>
-                          </div>
-
-                          {sub.payments.length > 0 && (
-                            <div className="mt-3">
-                              <h5 className="m-0 text-[11px] font-bold text-dark">
-                                匯款紀錄（{sub.payments.length}）
-                              </h5>
-                              <div className="mt-2 space-y-1.5">
-                                {sub.payments.map((payment) => (
-                                  <div
-                                    key={payment.id}
-                                    className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-success/20 bg-success-soft/40 px-2.5 py-2"
+                              )
+                            }
+                          >
+                            <PaymentHistory
+                              simple
+                              records={sub.payments.map((payment) => ({
+                                key: String(payment.id),
+                                amount: `$${payment.amount.toLocaleString()}`,
+                                transferredAt: formatTaipeiDateTime(
+                                  payment.transferredAt,
+                                ),
+                                lastFive: payment.payerAccountLastFive,
+                                actions: (
+                                  <button
+                                    type="button"
+                                    className="outline min-h-9 text-[12px] text-danger"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleDeletePayment(
+                                        sub,
+                                        payment.id,
+                                        payment.amount,
+                                      )
+                                    }
+                                    aria-label="刪除匯款紀錄"
                                   >
-                                    <div className="min-w-0 text-[11px]">
-                                      <b className="mr-2 text-success">
-                                        ${payment.amount.toLocaleString()}
-                                      </b>
-                                      <span className="text-muted">
-                                        {formatTaipeiDateTime(
-                                          payment.transferredAt,
-                                        )}
-                                      </span>
-                                      {payment.payerAccountLastFive && (
-                                        <span className="ml-2 text-dark">
-                                          末五碼 {payment.payerAccountLastFive}
-                                        </span>
-                                      )}
-                                      {payment.note && (
-                                        <span className="mt-1 block break-words text-muted">
-                                          {payment.note}
-                                        </span>
-                                      )}
-                                    </div>
-                                    <button
-                                      type="button"
-                                      className="icon-btn size-7 shrink-0 text-danger"
-                                      disabled={
-                                        deletingPaymentId !== null ||
-                                        savingPayment
-                                      }
-                                      onClick={() =>
-                                        void handleDeletePayment(
-                                          sub,
-                                          payment.id,
-                                          payment.amount,
-                                        )
-                                      }
-                                      aria-label="刪除匯款紀錄"
-                                      title="刪除匯款紀錄"
-                                    >
-                                      {deletingPaymentId === payment.id ? (
-                                        <Spinner size={12} />
-                                      ) : (
-                                        <Trash2 size={12} />
-                                      )}
-                                    </button>
-                                  </div>
-                                ))}
+                                    {deletingPaymentId === payment.id ? (
+                                      <Spinner size={14} />
+                                    ) : (
+                                      <Trash2 size={14} />
+                                    )}
+                                    撤銷匯款
+                                  </button>
+                                ),
+                              }))}
+                            />
+                            {isPaymentEditorOpen && (
+                              <div className="mt-3">
+                                <PaymentRecordEditor
+                                  values={{
+                                    amount: paymentAmount,
+                                    transferredAt: paymentTransferredAt,
+                                    lastFive: paymentLastFive,
+                                    note: paymentNote,
+                                  }}
+                                  onChange={(values) => {
+                                    setPaymentAmount(values.amount);
+                                    setPaymentTransferredAt(
+                                      values.transferredAt,
+                                    );
+                                    setPaymentLastFive(values.lastFive);
+                                    setPaymentNote(values.note);
+                                  }}
+                                  amountReadOnly={sub.source === "bundle"}
+                                  maximumAmount={subOutstanding}
+                                  presets={[
+                                    {
+                                      label: "剩餘全額",
+                                      amount: subOutstanding,
+                                    },
+                                    ...(sub.source === "claim"
+                                      ? [
+                                          {
+                                            label: "剩餘一半",
+                                            amount:
+                                              Math.round(subOutstanding * 50) /
+                                              100,
+                                          },
+                                        ]
+                                      : []),
+                                  ]}
+                                  saving={savingPayment}
+                                  onSubmit={() => void handleRecordPayment(sub)}
+                                  onCancel={() =>
+                                    setPaymentEditorSubmissionKey(null)
+                                  }
+                                />
                               </div>
-                            </div>
-                          )}
-
-                          {sub.payments.length === 0 && subPaid > 0 && (
-                            <p className="mb-0 mt-2 text-[10px] leading-4 text-muted">
-                              此筆為舊版快速付款狀態，尚無逐筆匯款日期與末五碼紀錄。
-                            </p>
-                          )}
-
-                          {isPaymentEditorOpen && (
-                            <div className="mt-3">
-                              <PaymentRecordEditor
-                                values={{
-                                  amount: paymentAmount,
-                                  transferredAt: paymentTransferredAt,
-                                  lastFive: paymentLastFive,
-                                  note: paymentNote,
-                                }}
-                                onChange={(values) => {
-                                  setPaymentAmount(values.amount);
-                                  setPaymentTransferredAt(values.transferredAt);
-                                  setPaymentLastFive(values.lastFive);
-                                  setPaymentNote(values.note);
-                                }}
-                                amountReadOnly={sub.source === "bundle"}
-                                maximumAmount={subOutstanding}
-                                presets={[
-                                  { label: "剩餘全額", amount: subOutstanding },
-                                  ...(sub.source === "claim"
-                                    ? [
-                                        {
-                                          label: "剩餘一半",
-                                          amount:
-                                            Math.round(subOutstanding * 50) /
-                                            100,
-                                        },
-                                      ]
-                                    : []),
-                                ]}
-                                saving={savingPayment}
-                                onSubmit={() => void handleRecordPayment(sub)}
-                                onCancel={() =>
-                                  setPaymentEditorSubmissionKey(null)
-                                }
-                              />
-                            </div>
-                          )}
+                            )}
+                          </PaymentSection>
+                          <div className="mt-4">
+                            <RemoveRecordButton
+                              ariaLabel={`移除 ${sub.nickname} 的${sub.source === "bundle" ? "配單" : "訂購明細"}`}
+                              busy={isSubDeleting}
+                              disabled={
+                                busy ||
+                                sub.payments.length > 0 ||
+                                Boolean(
+                                  sub.receivingCheckedAt ||
+                                    sub.outboundCheckedAt,
+                                )
+                              }
+                              reason={
+                                sub.payments.length > 0
+                                  ? "請先撤銷匯款紀錄再移除。"
+                                  : sub.receivingCheckedAt ||
+                                      sub.outboundCheckedAt
+                                    ? "請先至配單管理撤銷入出庫核對，再移除。"
+                                    : undefined
+                              }
+                              onClick={() => void handleDeleteSubmission(sub)}
+                            />
+                          </div>
                         </div>
                       );
                     })}
                   </div>
-                )}
 
-                {/* Card Actions Footer */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 sm:px-5">
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1 text-[12px] font-medium text-muted hover:text-dark"
-                    onClick={() => toggleCollapse(group.customerKey)}
-                  >
-                    {isCollapsed ? (
-                      <>
-                        <ChevronDown size={14} />
-                        展開訂購明細 ({group.submissions.length})
-                      </>
-                    ) : (
-                      <>
-                        <ChevronUp size={14} />
-                        收起明細
-                      </>
-                    )}
-                  </button>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      className="outline min-h-8 text-[12px]"
-                      onClick={() => void handleCopyLineSummary(group)}
-                    >
-                      {isCopied ? (
-                        <>
-                          <Check size={14} className="text-success" />
-                          已複製對帳單
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={14} />
-                          複製 LINE 對帳單
-                        </>
-                      )}
-                    </button>
+                  {/* Card Actions Footer */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 sm:px-5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        className="outline min-h-8 text-[12px]"
+                        onClick={() => void handleCopyLineSummary(group)}
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check size={14} className="text-success" />
+                            已複製對帳單
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={14} />
+                            複製 LINE 對帳單
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                </article>
+              );
+            })}
+        </CustomerDetailsLayout>
       ) : (
         <div className="rounded-[8px] border border-line bg-white px-4 py-12 text-center shadow-sm">
           <div className="mx-auto grid size-12 place-items-center rounded-full bg-light text-muted">

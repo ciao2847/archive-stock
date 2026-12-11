@@ -2,6 +2,7 @@
 
 import { pushDashboardPath } from "@/lib/dashboard-navigation";
 import type { ReactNode } from "react";
+import { Spinner } from "@/components/ui/Spinner";
 import { Download, Info, ShoppingCart } from "lucide-react";
 import type { ClaimProductTotal } from "@/lib/claims";
 
@@ -20,6 +21,7 @@ export type ClaimProductTotalsProps = {
   downloadLabel?: string;
   onDownload?: () => void;
   loading?: boolean;
+  downloading?: boolean;
   getOrdersPath?: (
     product: ClaimProductTotalsProduct,
     payment: "all" | "unpaid" | "paid",
@@ -30,11 +32,12 @@ export function ClaimProductTotals({
   products,
   heading = "各商品訂購合計",
   description = "總訂購數量供掌握需求，實際叫貨以已全額付款數量為準。",
-  hint = "已付款數量僅計入全額付款；未付款與付一半皆列入未結清。採購 CSV 僅匯出已付款商品與數量。",
+  hint = "已付款數量僅計入全額付款；未付款與付一半皆列入未結清。採購 Excel 僅匯出已付款商品、數量與商品圖片。",
   emptyMessage = "目前尚無預購訂購。",
-  downloadLabel = "下載採購 CSV",
+  downloadLabel = "下載採購 Excel（含圖片）",
   onDownload,
   loading = false,
+  downloading = false,
   getOrdersPath,
 }: ClaimProductTotalsProps) {
   function metric(
@@ -92,12 +95,14 @@ export function ClaimProductTotals({
             type="button"
             className="outline min-h-10 w-full whitespace-nowrap px-4 text-[12px] lg:w-auto"
             disabled={
-              loading || !products.some((product) => product.paidQuantity > 0)
+              loading ||
+              downloading ||
+              !products.some((product) => product.paidQuantity > 0)
             }
             onClick={onDownload}
           >
-            <Download size={15} />
-            {downloadLabel}
+            {downloading ? <Spinner size={15} /> : <Download size={15} />}
+            {downloading ? "正在準備圖片與檔案…" : downloadLabel}
           </button>
         )}
       </div>

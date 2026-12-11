@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Keyboard,
+  ImageIcon,
   PackageCheck,
   ScanLine,
   XCircle,
@@ -23,6 +24,7 @@ import {
   type PackingPackage,
 } from "@/lib/api/packing";
 import type { PackingCustomer } from "./PackingQueue";
+import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { DataState } from "@/components/ui/DataState";
 
 type Feedback = "ok" | "bad" | null;
@@ -41,6 +43,10 @@ export function PackingPanel({
 }) {
   const [packageData, setPackageData] = useState<PackingPackage | null>(null);
   const [completion, setCompletion] = useState<PackingCompletion | null>(null);
+  const [previewImage, setPreviewImage] = useState<{
+    src: string;
+    name: string;
+  } | null>(null);
   const [input, setInput] = useState("");
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [feedbackMessage, setFeedbackMessage] = useState("");
@@ -415,6 +421,8 @@ export function PackingPanel({
                 </div>
                 {order.items.map((item) => {
                   const product = productById.get(item.productId);
+                  const name = item.name || product?.name || "商品";
+                  const image = product?.thumbnail || product?.image;
                   const outstanding = Math.max(
                     item.quantity - item.packedQuantity,
                     0,
@@ -428,18 +436,38 @@ export function PackingPanel({
                       <span className="check">
                         {checked ? <Check /> : null}
                       </span>
-                      <span
-                        className="thumb"
-                        style={{
-                          background:
-                            product?.accent || "var(--color-primary-soft)",
-                        }}
-                      >
-                        {product?.work?.[0] || item.name?.[0] || "品"}
-                      </span>
-                      <div>
+                      {image ? (
+                        <button
+                          type="button"
+                          className="packing-product-image"
+                          aria-label={`查看 ${name} 的商品圖片`}
+                          onClick={() =>
+                            setPreviewImage({
+                              src: product?.image || image,
+                              name,
+                            })
+                          }
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={image}
+                            alt={name}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </button>
+                      ) : (
+                        <span
+                          className="packing-product-image packing-product-placeholder"
+                          role="img"
+                          aria-label={`${name} 尚無圖片`}
+                        >
+                          <ImageIcon aria-hidden="true" />
+                        </span>
+                      )}
+                      <div className="packing-product-info">
                         <code>{item.sku}</code>
-                        <b>{item.name || product?.work || "商品"}</b>
+                        <b>{name}</b>
                         <small>
                           已出貨 {item.packedQuantity} · 本次{" "}
                           {item.packageQuantity} · 尚缺{" "}
@@ -447,13 +475,17 @@ export function PackingPanel({
                         </small>
                       </div>
                       {item.packageQuantity > 0 ? (
-                        <span className="done-label">
+                        <span className="done-label packing-product-status">
                           本次 {item.packageQuantity}
                         </span>
                       ) : item.packedQuantity >= item.quantity ? (
-                        <span className="done-label">已完成</span>
+                        <span className="done-label packing-product-status">
+                          已完成
+                        </span>
                       ) : (
-                        <span className="wait-label">等待到貨</span>
+                        <span className="wait-label packing-product-status">
+                          等待到貨
+                        </span>
                       )}
                     </div>
                   );
@@ -471,6 +503,14 @@ export function PackingPanel({
           </button>
         </section>
       </div>
+      {previewImage && (
+        <ImageLightbox
+          src={previewImage.src}
+          alt={previewImage.name}
+          label={previewImage.name}
+          onClose={() => setPreviewImage(null)}
+        />
+      )}
     </div>
   );
 }

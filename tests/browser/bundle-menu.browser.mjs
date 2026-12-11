@@ -655,7 +655,7 @@ try {
     await detail.getByText("天空之城", { exact: true }).waitFor();
     await page.getByRole("tab", { name: "採購統計" }).click();
     await page.getByRole("heading", { name: "各商品訂購合計" }).waitFor();
-    await page.getByRole("button", { name: "下載採購 CSV" }).click();
+    await page.getByRole("button", { name: "下載採購 Excel（含圖片）" }).click();
     assert.equal(await page.evaluate(() => window.testDownload), true);
     await page.getByRole("tab", { name: "顧客清單" }).click();
     assert.equal(

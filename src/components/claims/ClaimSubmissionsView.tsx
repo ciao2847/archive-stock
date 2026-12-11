@@ -1,4 +1,6 @@
 "use client";
+import { useDeadlineClock } from "@/hooks/useDeadlineClock";
+import { hasClaimFormDeadlinePassed } from "@/lib/claim-form-availability";
 import { CustomerNameEditor } from "@/components/order-management/CustomerNameEditor";
 import {
   ClaimProductTotals,
@@ -22,11 +24,9 @@ import {
 
 import {
   CLAIM_PAYMENT_STATUS_LABELS,
-  CLAIM_PAYMENT_STATUSES,
   formatTaipeiDateTime,
   type ClaimFormManagement,
   getClaimSubmissionTotal,
-  getClaimSubmissionPaidAmount,
   getClaimSubmissionOutstandingAmount,
   type ClaimSubmission,
   type ClaimPaymentStatus,
@@ -35,7 +35,10 @@ import { AvailabilitySwitch } from "@/components/order-management/AvailabilitySw
 import { RemoveRecordButton } from "@/components/order-management/RemoveRecordButton";
 import { CustomerDetailsLayout } from "@/components/order-management/CustomerDetailsLayout";
 import { Pagination } from "@/components/ui/Pagination";
-import { CustomerList } from "@/components/order-management/CustomerList";
+import {
+  CustomerList,
+  type CustomerListEntry,
+} from "@/components/order-management/CustomerList";
 import { OrderContactDetails } from "@/components/order-management/OrderContactDetails";
 import { OrderItems } from "@/components/order-management/OrderItems";
 import { PaymentHistory } from "@/components/order-management/PaymentHistory";
@@ -47,6 +50,7 @@ import {
 import type { Order, Product } from "@/lib/types";
 
 export interface ClaimSubmissionsViewProps {
+  additionalEntries?: CustomerListEntry[];
   procurementContent?: ReactNode;
   ownerId: string;
   fixedView?: "customers" | "procurement";
@@ -69,12 +73,8 @@ export interface ClaimSubmissionsViewProps {
     source: ClaimSubmission["source"],
     expectedUpdatedAt?: string,
   ) => Promise<void>;
-  onUpdatePaymentStatus: (
-    submissionId: number,
-    formId: number,
-    paymentStatus: ClaimPaymentStatus,
-  ) => Promise<void>;
   onDownloadSummary: () => void;
+  downloadingSummary?: boolean;
   onRecordPayment: (input: {
     source: ClaimSubmission["source"];
     submissionId: number;
@@ -110,6 +110,7 @@ const PAYMENT_STATUS_ACTIVE_STYLES: Record<ClaimPaymentStatus, string> = {
 
 export function ClaimSubmissionsView({
   procurementContent,
+  additionalEntries = [],
   ownerId,
   data,
   fixedView,
@@ -126,11 +127,16 @@ export function ClaimSubmissionsView({
   searchControls,
   onReload,
   onDeleteSubmission,
-  onUpdatePaymentStatus,
   onDownloadSummary,
+  downloadingSummary = false,
   onRecordPayment,
   onNavigateToCustomerCheckout,
 }: ClaimSubmissionsViewProps) {
+  const deadlineNow = useDeadlineClock([data.form?.closesAt]);
+  const deadlinePassed = hasClaimFormDeadlinePassed(
+    data.form?.closesAt,
+    deadlineNow,
+  );
   const [selectedView, setView] = useState<"customers" | "procurement">(
     "customers",
   );
@@ -142,14 +148,20 @@ export function ClaimSubmissionsView({
   const selectionScope = `${data.form?.id}:${customerPhone}:${data.pagination.page}`;
   const recordKey = (record: ClaimSubmission) =>
     `${record.source}:${record.id}`;
+  const selectedKey =
+    selection?.scope === selectionScope
+      ? selection.key
+      : (additionalEntries[0]?.row.key ??
+        (data.submissions[0] && recordKey(data.submissions[0])));
+  const selectedExtra = additionalEntries.find(
+    (entry) => entry.row.key === selectedKey,
+  );
   const selected =
-    selection?.scope === selectionScope && selection.key === ""
+    selectedExtra || selectedKey === ""
       ? undefined
-      : (data.submissions.find(
-          (record) =>
-            selection?.scope === selectionScope &&
-            recordKey(record) === selection.key,
-        ) ?? data.submissions[0]);
+      : (data.submissions.find((record) => recordKey(record) === selectedKey) ??
+        data.submissions[0]);
+  const activeKey = selectedExtra?.row.key ?? (selected && recordKey(selected));
   const fulfillmentOrder =
     selected &&
     orders.find((order) =>
@@ -180,7 +192,7 @@ export function ClaimSubmissionsView({
   } | null>(null);
   const [savingPayment, setSavingPayment] = useState(false);
   useBackAction({
-    enabled: view === "customers" && Boolean(selected),
+    enabled: view === "customers" && Boolean(activeKey),
     priority: 40,
     onBack: () => setSelection({ scope: selectionScope, key: "" }),
   });
@@ -253,9 +265,6 @@ export function ClaimSubmissionsView({
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [deleteMessage, setDeleteMessage] = useState("");
-  const [updatingPaymentId, setUpdatingPaymentId] = useState<number | null>(
-    null,
-  );
   const [paymentError, setPaymentError] = useState("");
   const [paymentMessage, setPaymentMessage] = useState("");
 
@@ -302,7 +311,6 @@ export function ClaimSubmissionsView({
       loading ||
       savingPayment ||
       deletingId !== null ||
-      updatingPaymentId !== null ||
       submission.payments.length > 0 ||
       submission.receivingCheckedAt ||
       submission.outboundCheckedAt ||
@@ -349,54 +357,34 @@ export function ClaimSubmissionsView({
     }
   }
 
-  async function handlePaymentStatusChange(
-    submission: ClaimFormManagement["submissions"][number],
-    paymentStatus: ClaimPaymentStatus,
-  ) {
-    if (submission.paymentStatus === paymentStatus) return;
-
-    setUpdatingPaymentId(submission.id);
-    setPaymentError("");
-    setPaymentMessage("");
-    try {
-      await onUpdatePaymentStatus(
-        submission.id,
-        submission.formId,
-        paymentStatus,
-      );
-      await onReload(data.pagination.page);
-      setPaymentMessage(
-        `已將「${submission.nickname}」標記為${CLAIM_PAYMENT_STATUS_LABELS[paymentStatus]}。`,
-      );
-    } catch (updatePaymentError) {
-      setPaymentError(
-        updatePaymentError instanceof Error
-          ? updatePaymentError.message
-          : "付款狀態更新失敗，請稍後再試。",
-      );
-    } finally {
-      setUpdatingPaymentId(null);
-    }
-  }
-
   return (
     <div className="min-w-0 space-y-6">
       {/* Share and Quick Action Banner */}
       {fixedView !== "customers" && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-line bg-white p-5 shadow-sm">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-3 rounded-[8px] border border-line bg-white p-4 shadow-sm sm:p-5">
           <div className="min-w-0">
             <span className="eyebrow">前台連結與狀態</span>
-            <h3 className="mb-0 mt-0.5 text-[17px] font-bold text-dark">
+            <h3 className="mb-0 mt-0.5 break-words text-[17px] font-bold text-dark">
               {data.form?.title || "未命名訂購頁"}
             </h3>
-            {publicPath && (
-              <p className="mb-0 mt-1 truncate font-mono text-[12px] text-muted">
-                {publicPath}
-              </p>
-            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <AvailabilitySwitch
+            compact
+            label="接收訂購"
+            enabled={isOpen && !deadlinePassed}
+            busy={toggling}
+            disabled={loading || deadlinePassed}
+            enabledText="接收中"
+            disabledText={deadlinePassed ? "已截止" : "已暫停"}
+            onToggle={() => void handleToggle()}
+          />
+          {publicPath && (
+            <p className="col-span-2 m-0 break-all font-mono text-[12px] text-muted">
+              {publicPath}
+            </p>
+          )}
+          <div className="col-span-2 flex flex-wrap items-center gap-2">
             {publicPath && (
               <>
                 <button
@@ -422,16 +410,6 @@ export function ClaimSubmissionsView({
                 </a>
               </>
             )}
-
-            <AvailabilitySwitch
-              label="接收訂購"
-              enabled={isOpen}
-              busy={toggling}
-              disabled={loading}
-              enabledText="接收中"
-              description="暫停後不接受新訂購，既有訂購紀錄會保留。"
-              onToggle={() => void handleToggle()}
-            />
 
             <button
               type="button"
@@ -554,6 +532,7 @@ export function ClaimSubmissionsView({
             products={data.productTotals}
             loading={loading}
             onDownload={onDownloadSummary}
+            downloading={downloadingSummary}
             getOrdersPath={(product, payment) =>
               productOrdersPath(data.form?.id, product, payment)
             }
@@ -562,13 +541,8 @@ export function ClaimSubmissionsView({
         </>
       ) : (
         <CustomerDetailsLayout
-          selectedKey={selected && recordKey(selected)}
-          disabled={
-            loading ||
-            savingPayment ||
-            updatingPaymentId !== null ||
-            deletingId !== null
-          }
+          selectedKey={activeKey}
+          disabled={loading || savingPayment || deletingId !== null}
           list={
             <section aria-label="訂購顧客清單" className="min-w-0">
               <div className="mb-3 flex items-center justify-between gap-3">
@@ -584,31 +558,29 @@ export function ClaimSubmissionsView({
                 />
               </div>
               <CustomerList
-                rows={data.submissions.map((record) => ({
-                  key: recordKey(record),
-                  name: record.nickname,
-                  amount: money(getClaimSubmissionTotal(record)),
-                  status:
-                    record.payments.length > 0 &&
-                    getClaimSubmissionOutstandingAmount(record) > 0
-                      ? "部分付款"
-                      : CLAIM_PAYMENT_STATUS_LABELS[record.paymentStatus],
-                  statusClassName:
-                    PAYMENT_STATUS_ACTIVE_STYLES[record.paymentStatus],
-                  description:
-                    fixedView === "customers"
-                      ? `${record.source === "bundle" ? "配單" : "預售訂購"} · ${record.confirmationCode} · ${record.formTitle}`
-                      : customerPhone
-                        ? record.formTitle
-                        : undefined,
-                }))}
-                selectedKey={selected && recordKey(selected)}
-                disabled={
-                  loading ||
-                  savingPayment ||
-                  updatingPaymentId !== null ||
-                  deletingId !== null
-                }
+                rows={[
+                  ...additionalEntries.map((entry) => entry.row),
+                  ...data.submissions.map((record) => ({
+                    key: recordKey(record),
+                    name: record.nickname,
+                    amount: money(getClaimSubmissionTotal(record)),
+                    status:
+                      record.payments.length > 0 &&
+                      getClaimSubmissionOutstandingAmount(record) > 0
+                        ? "部分付款"
+                        : CLAIM_PAYMENT_STATUS_LABELS[record.paymentStatus],
+                    statusClassName:
+                      PAYMENT_STATUS_ACTIVE_STYLES[record.paymentStatus],
+                    description:
+                      fixedView === "customers"
+                        ? `${record.source === "bundle" ? "配單" : "預售訂購"} · ${record.confirmationCode} · ${record.formTitle}`
+                        : customerPhone
+                          ? record.formTitle
+                          : undefined,
+                  })),
+                ]}
+                selectedKey={activeKey}
+                disabled={loading || savingPayment || deletingId !== null}
                 onSelect={(key) => {
                   setSelection({ scope: selectionScope, key });
                   setPaymentEditor(null);
@@ -616,7 +588,7 @@ export function ClaimSubmissionsView({
                   setPaymentMessage("");
                 }}
               />
-              {!data.submissions.length && (
+              {!data.submissions.length && !additionalEntries.length && (
                 <p className="py-8 text-center text-[13px] text-muted">
                   目前沒有符合條件的訂購紀錄。
                 </p>
@@ -626,12 +598,7 @@ export function ClaimSubmissionsView({
                   page={data.pagination.page}
                   pageSize={data.pagination.pageSize}
                   total={data.pagination.total}
-                  disabled={
-                    loading ||
-                    savingPayment ||
-                    updatingPaymentId !== null ||
-                    deletingId !== null
-                  }
+                  disabled={loading || savingPayment || deletingId !== null}
                   onPageChange={onReload}
                 />
               )}
@@ -642,7 +609,9 @@ export function ClaimSubmissionsView({
             aria-label="訂購明細"
             className="min-w-0 rounded-[8px] border border-line bg-white p-5 lg:sticky lg:top-4 md:p-6"
           >
-            {!selected ? (
+            {selectedExtra ? (
+              selectedExtra.detail
+            ) : !selected ? (
               <p className="py-12 text-center text-[13px] text-muted">
                 尚未選擇顧客
               </p>
@@ -720,21 +689,13 @@ export function ClaimSubmissionsView({
                   total={money(getClaimSubmissionTotal(selected))}
                 />
                 <PaymentSection
-                  summary={
-                    <>
-                      已付 {money(getClaimSubmissionPaidAmount(selected))} ·
-                      待付{" "}
-                      {money(getClaimSubmissionOutstandingAmount(selected))}
-                    </>
-                  }
+                  simple
                   actions={
                     getClaimSubmissionOutstandingAmount(selected) > 0 && (
                       <button
                         type="button"
                         className="primary min-h-9 text-[12px]"
-                        disabled={
-                          loading || savingPayment || updatingPaymentId !== null
-                        }
+                        disabled={loading || savingPayment}
                         onClick={() => {
                           const date = new Date();
                           setPaymentEditor({
@@ -762,38 +723,8 @@ export function ClaimSubmissionsView({
                     )
                   }
                 >
-                  {selected.source === "claim" &&
-                    selected.payments.length === 0 && (
-                      <fieldset
-                        disabled={
-                          loading ||
-                          savingPayment ||
-                          updatingPaymentId !== null ||
-                          selected.payments.length > 0
-                        }
-                        className="m-0 min-w-0 border-0 p-0"
-                      >
-                        <legend className="mb-2 text-[11px] text-muted">
-                          快速付款狀態
-                        </legend>
-                        <div className="grid grid-cols-3 gap-2">
-                          {CLAIM_PAYMENT_STATUSES.map((status) => (
-                            <button
-                              key={status}
-                              type="button"
-                              className={`min-h-9 min-w-0 rounded-[8px] border px-1 text-[11px] ${selected.paymentStatus === status ? PAYMENT_STATUS_ACTIVE_STYLES[status] : "border-line text-muted"}`}
-                              aria-pressed={selected.paymentStatus === status}
-                              onClick={() =>
-                                void handlePaymentStatusChange(selected, status)
-                              }
-                            >
-                              {CLAIM_PAYMENT_STATUS_LABELS[status]}
-                            </button>
-                          ))}
-                        </div>
-                      </fieldset>
-                    )}
                   <PaymentHistory
+                    simple
                     records={selected.payments.map((payment) => ({
                       key: String(payment.id),
                       amount: money(payment.amount),
@@ -801,15 +732,8 @@ export function ClaimSubmissionsView({
                         payment.transferredAt,
                       ),
                       lastFive: payment.payerAccountLastFive,
-                      note: payment.note,
                     }))}
                   />
-                  {selected.payments.length > 0 && (
-                    <p className="mb-0 mt-2 text-[11px] text-muted">
-                      已登記 {selected.payments.length}{" "}
-                      筆匯款；付款狀態依紀錄計算。可至跨表單對帳查看或撤銷紀錄。
-                    </p>
-                  )}
                   {paymentEditor?.key === recordKey(selected) &&
                     paymentEditor.scope === selectionScope && (
                       <div className="mt-3">
@@ -859,7 +783,6 @@ export function ClaimSubmissionsView({
                       loading ||
                       savingPayment ||
                       deletingId !== null ||
-                      updatingPaymentId !== null ||
                       selected.payments.length > 0 ||
                       fulfillmentStarted ||
                       Boolean(

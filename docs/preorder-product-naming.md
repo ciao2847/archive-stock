@@ -6,12 +6,12 @@
 
 新增預購維持庫存 0。到貨後編輯同一筆商品的庫存數量，沿用商品編號與預購關聯；不會因為加入訂購表單而占用現貨。
 
-新制商品可從訂購商品清單的鉛筆入口或庫存商品編輯視窗修改作品、品項與國家。名稱由系統組合，訂購清單沿用庫存名稱。修改會更新尚未送出的訂購頁，已送出訂單的商品名稱快照維持原樣。修改表單標題不會改名商品。
+訂購商品清單的名稱按鈕與鉛筆入口共用庫存商品編輯視窗。新制商品可修改作品、品項與國家，名稱由系統組合；舊制商品直接修改商品名稱。訂購管理不再另存可獨立編輯的公開名稱，同一商品在所有訂購頁都沿用商品主檔名稱。修改會更新尚未送出的訂購頁，已送出訂單的商品名稱快照維持原樣。修改表單標題不會改名商品。
 
-資料庫 `products.preorder_item_name` 為 NULL 時沿用舊制公開名稱；空字串代表新制單品，不進行舊資料改名或自動合併商品。`save_named_inventory_product` 使用現有 RLS 與庫存函式，在同一交易完成商品、品項資料、入庫及 QR 調整。匿名不可呼叫，庫藏使用者不可管理其他庫藏。
+資料庫 `products.preorder_item_name` 為 NULL 時沿用舊制商品主檔名稱；空字串代表新制單品，不進行舊資料改名或自動合併商品。`save_named_inventory_product` 使用現有 RLS 與庫存函式，在同一交易完成商品、品項資料、入庫及 QR 調整。匿名不可呼叫，庫藏使用者不可管理其他庫藏。
 
-先套用 `20261019003454_add_preorder_product_naming.sql`，再部署應用程式。驗證包括：
+先依序套用 migration，包含 `20261211080908_unify_claim_product_names.sql`，再部署應用程式。此 migration 將既有訂購頁名稱統一為商品主檔名稱，原本不同的公開名稱保留在 `claim_form_products.legacy_display_name` 備查。名稱同步使用 SECURITY INVOKER trigger，沿用 RLS，在同一筆交易更新所有關聯訂購頁；訂購金額、限購數量與開放狀態仍由各表單設定。驗證包括：
 
 - `supabase/tests/preorder_product_naming.test.sql`：在交易內驗證命名、庫藏權限、入庫、訂購名稱同步與訂單快照，最後回滾測試資料。
-- `node --experimental-strip-types --test tests/preorder-product-name.test.mts`
+- `node --experimental-strip-types --test tests/preorder-product-name.test.mts tests/custom-preorder-listing-name.test.mts`
 - `npm run build` 後執行 `node tests/browser/preorder-naming.browser.mjs`

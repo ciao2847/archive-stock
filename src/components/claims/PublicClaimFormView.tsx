@@ -12,10 +12,12 @@ import { ClaimFormHeader } from "./public-form/ClaimFormHeader";
 import { ClaimProductSelection } from "./public-form/ClaimProductSelection";
 import { ClaimContactForm } from "./public-form/ClaimContactForm";
 import { ClaimOrderConfirmation } from "./public-form/ClaimOrderConfirmation";
+import { useDeadlineClock } from "@/hooks/useDeadlineClock";
+import { isClaimFormAcceptingOrders } from "@/lib/claim-form-availability";
 import { useClaimReceipt } from "./public-form/useClaimReceipt";
 
 export function PublicClaimFormView({
-  form,
+  form: initialForm,
   token,
   turnstileSiteKey,
 }: {
@@ -23,6 +25,15 @@ export function PublicClaimFormView({
   token: string;
   turnstileSiteKey: string | null;
 }) {
+  const now = useDeadlineClock([initialForm.closesAt]);
+  const form = {
+    ...initialForm,
+    isOpen: isClaimFormAcceptingOrders(
+      initialForm.isOpen,
+      initialForm.closesAt,
+      now,
+    ),
+  };
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [submitting, setSubmitting] = useState(false);
   const { ready, receipt, saved, remember, clear } = useClaimReceipt(token);

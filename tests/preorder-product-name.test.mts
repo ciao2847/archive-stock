@@ -246,7 +246,7 @@ const claimInput = {
     },
   ],
 };
-test("claim settings preserve custom public names for named and legacy products and reject missing multi-item names", async () => {
+test("claim settings use master names for named and legacy products and reject missing multi-item names", async () => {
   fixture();
   globals.namingRows = [{ id, name: input.name, preorder_item_name: "全員款" }];
   assert.equal(
@@ -255,7 +255,7 @@ test("claim settings preserve custom public names for named and legacy products 
   );
   assert.equal(
     (globals.namingCalls[0].args.p_products as Array<{ name: string }>)[0].name,
-    "arbitrary customer name",
+    input.name,
   );
   fixture();
   globals.namingRows = [{ id, name: "🇰🇷 蜘蛛人", preorder_item_name: "" }];
@@ -291,7 +291,7 @@ test("claim settings preserve custom public names for named and legacy products 
   );
   assert.equal(
     (globals.namingCalls[0].args.p_products as Array<{ name: string }>)[0].name,
-    "arbitrary customer name",
+    "legacy",
   );
   fixture();
   assert.equal(
@@ -299,6 +299,28 @@ test("claim settings preserve custom public names for named and legacy products 
     400,
   );
   assert.equal(globals.namingCalls.length, 0);
+});
+
+test("claim settings cannot reopen a form whose deadline has passed", async () => {
+  for (const [closesAt, expected] of [
+    ["2020-01-01T00:00:00Z", false],
+    ["2099-01-01T00:00:00Z", true],
+    [undefined, true],
+  ] as const) {
+    fixture();
+    globals.namingRows = [
+      { id, name: input.name, preorder_item_name: "全員款" },
+    ];
+    const response = await claims.PUT(
+      request("/api/claim-forms", "PUT", {
+        ...claimInput,
+        isOpen: true,
+        closesAt,
+      }),
+    );
+    assert.equal(response.status, 200);
+    assert.equal(globals.namingCalls[0].args.p_is_open, expected);
+  }
 });
 
 test("inventory adapters preserve named single items and variants from the API", () => {
