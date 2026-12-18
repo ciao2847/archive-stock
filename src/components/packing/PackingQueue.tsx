@@ -2,7 +2,7 @@
 
 import { ChevronRight, PackageCheck, QrCode } from "lucide-react";
 import type { Order } from "@/lib/types";
-import { isOrderPackable } from "@/constants";
+import { isOrderPackable, PAYMENT_STATUS_LABELS } from "@/constants";
 
 export type PackingCustomer = {
   key: string;
@@ -21,6 +21,7 @@ export function groupOrdersByCustomer(orders: Order[]): PackingCustomer[] {
   orders
     .filter(
       (order) =>
+        order.payment === PAYMENT_STATUS_LABELS.paid &&
         isOrderPackable(order.status) &&
         (!(order.claimSubmissionId || order.bundleClaimOrderId) ||
           order.items.length > 0),

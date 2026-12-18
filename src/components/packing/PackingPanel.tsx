@@ -25,6 +25,7 @@ import {
 } from "@/lib/api/packing";
 import type { PackingCustomer } from "./PackingQueue";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
+import { PackingAddonsPanel, type AddonScan } from "./PackingAddonsPanel";
 import { DataState } from "@/components/ui/DataState";
 
 type Feedback = "ok" | "bad" | null;
@@ -53,6 +54,10 @@ export function PackingPanel({
   const [isVerifying, setIsVerifying] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
   const [done, setDone] = useState(false);
+  const [addonMode, setAddonMode] = useState(false);
+  const [addonScan, setAddonScan] = useState<AddonScan | null>(null);
+  const [addonBlocked, setAddonBlocked] = useState(true);
+  const [addonBusy, setAddonBusy] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState("");
   const [cameraStarting, setCameraStarting] = useState(false);
@@ -107,13 +112,20 @@ export function PackingPanel({
 
   const scan = useCallback(
     async (raw: string) => {
-      if (verifyingRef.current || !packageData) return;
+      if (verifyingRef.current || !packageData || addonBusy || isCompleting)
+        return;
 
       const value = raw.trim();
       if (!value) {
         setFeedback("bad");
         setFeedbackMessage("請輸入商品 ID 或掃描 QR Code");
         navigator.vibrate?.([200, 100, 200]);
+        return;
+      }
+
+      if (addonMode) {
+        setInput("");
+        setAddonScan({ value, id: crypto.randomUUID() });
         return;
       }
 
@@ -140,6 +152,12 @@ export function PackingPanel({
           return;
         }
 
+        if (result.reason === "no_customer_item") {
+          setFeedback(null);
+          setAddonScan({ value, id: crypto.randomUUID() });
+          return;
+        }
+
         setFeedback("bad");
         setFeedbackMessage(
           PACKING_SCAN_ERROR_MESSAGES[result.reason] || "此商品無法核對",
@@ -156,11 +174,17 @@ export function PackingPanel({
         setIsVerifying(false);
       }
     },
-    [packageData, refreshPackage],
+    [packageData, refreshPackage, addonBusy, addonMode, isCompleting],
   );
 
   async function completePacking() {
-    if (!packageData || packageData.scannedCount < 1 || isCompleting) return;
+    if (
+      !packageData ||
+      packageData.scannedCount < 1 ||
+      isCompleting ||
+      addonBlocked
+    )
+      return;
     const confirmed = window.confirm(
       `確定要完成本次包裝嗎？\n\n將完成已掃描的 ${packageData.scannedCount} 件商品；尚未到貨的品項會保留在原訂單。`,
     );
@@ -241,6 +265,9 @@ export function PackingPanel({
     setPackageData(null);
     setCompletion(null);
     setDone(false);
+    setAddonMode(false);
+    setAddonScan(null);
+    setAddonBlocked(true);
     void loadPackage();
   }, [loadPackage]);
 
@@ -317,6 +344,36 @@ export function PackingPanel({
             </div>
           </div>
           <div
+            className="mb-3 flex flex-wrap gap-2"
+            role="group"
+            aria-label="掃碼模式"
+          >
+            <button
+              type="button"
+              className={addonMode ? "outline" : "primary"}
+              aria-pressed={!addonMode}
+              disabled={addonBusy || isCompleting}
+              onClick={() => {
+                stopCamera();
+                setAddonMode(false);
+              }}
+            >
+              核對原訂單
+            </button>
+            <button
+              type="button"
+              className={addonMode ? "primary" : "outline"}
+              aria-pressed={addonMode}
+              disabled={addonBusy || isCompleting}
+              onClick={() => {
+                stopCamera();
+                setAddonMode(true);
+              }}
+            >
+              追加商品
+            </button>
+          </div>
+          <div
             className={`scanner ${feedback || ""} ${cameraOpen ? "camera-active" : ""}`}
           >
             {cameraOpen && (
@@ -354,12 +411,18 @@ export function PackingPanel({
             ) : (
               <>
                 <Camera size={34} />
-                <h2>掃描已到貨商品</h2>
+                <h2>{addonMode ? "掃描要追加的商品" : "掃描已到貨商品"}</h2>
 
                 <button
                   className="scan-button"
                   onClick={startCamera}
-                  disabled={cameraStarting || progressLoading || !packageData}
+                  disabled={
+                    cameraStarting ||
+                    progressLoading ||
+                    !packageData ||
+                    addonBusy ||
+                    isCompleting
+                  }
                 >
                   <Camera />
                   {progressLoading ? "正在建立包貨工作…" : "開啟相機掃描"}
@@ -385,11 +448,22 @@ export function PackingPanel({
                   void scan(input);
                 }
               }}
-              disabled={isVerifying || progressLoading || !packageData}
+              disabled={
+                isVerifying ||
+                progressLoading ||
+                !packageData ||
+                addonBusy ||
+                isCompleting
+              }
             />
             <button
               disabled={
-                isVerifying || progressLoading || !input.trim() || !packageData
+                isVerifying ||
+                progressLoading ||
+                !input.trim() ||
+                !packageData ||
+                addonBusy ||
+                isCompleting
               }
               onClick={() => {
                 stopCamera();
@@ -399,6 +473,18 @@ export function PackingPanel({
               {isVerifying ? "核對中…" : "確認"}
             </button>
           </div>
+          {packageData && (
+            <PackingAddonsPanel
+              key={packageData.id}
+              packageId={packageData.id}
+              customerName={customerName}
+              products={products}
+              scan={addonScan}
+              onChanged={() => refreshPackage(packageData.id)}
+              onBlocked={setAddonBlocked}
+              onBusy={setAddonBusy}
+            />
+          )}
         </section>
         <section className="packing-items">
           <div className="card-head">
@@ -495,7 +581,12 @@ export function PackingPanel({
           </DataState>
           <button
             className="complete"
-            disabled={progressLoading || scannedCount < 1 || isCompleting}
+            disabled={
+              progressLoading ||
+              scannedCount < 1 ||
+              isCompleting ||
+              addonBlocked
+            }
             onClick={() => void completePacking()}
           >
             <PackageCheck />

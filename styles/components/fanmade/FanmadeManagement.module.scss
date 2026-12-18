@@ -1,13 +1,3 @@
-.managementHeader {
-  display: grid;
-  min-width: 0;
-  gap: 20px;
-  padding: 20px;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: var(--color-white);
-}
-
 .managementHeading {
   display: flex;
   align-items: flex-start;
@@ -40,34 +30,6 @@
   border-radius: 8px;
   background: var(--color-primary-soft);
   color: var(--color-primary);
-}
-
-.formPicker {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  min-width: 0;
-
-  select {
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-    padding: 10px 12px;
-    border: 1px solid var(--color-line);
-    border-radius: 8px;
-    background: var(--color-white);
-    color: var(--color-dark);
-    font-size: 14px;
-    font-weight: 600;
-    text-overflow: ellipsis;
-  }
-
-  button {
-    min-height: 44px;
-    justify-content: center;
-    white-space: nowrap;
-    font-size: 13px;
-  }
 }
 
 .navigation {
@@ -309,14 +271,6 @@
   line-height: 1.7;
 }
 
-@media (min-width: 1280px) {
-  .managementHeader {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    align-items: center;
-    padding: 24px;
-  }
-}
-
 @media (max-width: 767px) {
   .settingsGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -335,14 +289,9 @@
 }
 
 @media (max-width: 479px) {
-  .managementHeader,
   .formSummary,
   .workflow {
     padding: 16px;
-  }
-
-  .formPicker {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .tabs {

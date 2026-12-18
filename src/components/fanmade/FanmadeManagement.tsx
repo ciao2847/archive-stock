@@ -1,11 +1,15 @@
 "use client";
+import {
+  OrderLinkHeader,
+  OrderLinkSelector,
+  OrderLinkAction,
+} from "@/components/order-management/OrderLinkHeader";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   Clipboard,
   ClipboardList,
   ExternalLink,
-  Link2,
   ImagePlus,
   Plus,
   RefreshCw,
@@ -47,7 +51,6 @@ import { FanmadeBatchIpGroup } from "./FanmadeBatchIpGroup";
 import { FanmadeImageCrafts } from "./FanmadeImageCrafts";
 import styles from "../../../styles/components/fanmade/Fanmade.module.scss";
 import managementStyles from "../../../styles/components/fanmade/FanmadeManagement.module.scss";
-import formStyles from "../../../styles/components/claims/ClaimFormPanel.module.scss";
 
 type Pending = Extract<FanmadeAction, { action: "batch" }>;
 type Row = {
@@ -826,20 +829,13 @@ export function FanmadeManagement({
           {message}
         </p>
       )}
-      <div className={managementStyles.managementHeader}>
-        <div className={managementStyles.managementHeading}>
-          <span className={managementStyles.headingIcon}>
-            <Link2 size={19} aria-hidden="true" />
-          </span>
-          <div>
-            <span className="eyebrow">多個 IP，一份飯製訂購連結</span>
-            <h2>飯製訂購連結</h2>
-          </div>
-        </div>
-        <div className={managementStyles.formPicker}>
-          <select
-            className={formStyles.selector}
+      <OrderLinkHeader
+        title="飯製訂購連結"
+        eyebrow="多個 IP，一份飯製訂購連結"
+        selector={
+          <OrderLinkSelector
             aria-label="飯製訂購表單"
+            title="切換飯製訂購連結"
             value={isCreatingForm ? "new" : (formId ?? "")}
             disabled={busy || loading || isCreatingForm || !data?.forms.length}
             onChange={(event) => {
@@ -859,37 +855,36 @@ export function FanmadeManagement({
                 {form.title} · {form.isOpen ? "接單中" : "已暫停"}
               </option>
             ))}
-          </select>
-          {isCreatingForm ? (
-            !!data?.forms.length && (
-              <button
-                type="button"
-                className="outline"
-                disabled={busy}
-                onClick={() => setCreatingForm(false)}
-              >
-                <X size={16} />
-                取消新增
-              </button>
-            )
-          ) : (
-            <button
-              type="button"
-              className="primary"
-              disabled={busy || loading}
-              onClick={() => {
-                setCreatingForm(true);
-                setActiveTab("settings");
-                setError("");
-                setMessage("");
-              }}
+          </OrderLinkSelector>
+        }
+      >
+        {isCreatingForm ? (
+          !!data?.forms.length && (
+            <OrderLinkAction
+              disabled={busy}
+              onClick={() => setCreatingForm(false)}
             >
-              <Plus size={16} />
-              新增飯製表單
-            </button>
-          )}
-        </div>
-      </div>
+              <X size={16} />
+              取消新增
+            </OrderLinkAction>
+          )
+        ) : (
+          <OrderLinkAction
+            variant="primary"
+            disabled={busy || loading}
+            onClick={() => {
+              setCreatingForm(true);
+              setActiveTab("settings");
+              setError("");
+              setMessage("");
+            }}
+          >
+            <Plus size={16} />
+            新增飯製表單
+          </OrderLinkAction>
+        )}
+      </OrderLinkHeader>
+
       <div className={managementStyles.navigation}>
         <div
           className={managementStyles.tabs}
@@ -1041,6 +1036,14 @@ export function FanmadeManagement({
             formId={selectedForm.id}
             formTitle={selectedForm.title}
             showProductTotals
+            catalog={(data?.products ?? []).map((product) => ({
+              dbId: product.id,
+              id: product.sku,
+              image:
+                fanmadeMediaUrl("product-images", product.imagePaths[0]) || "",
+              thumbnail:
+                fanmadeMediaUrl("product-images", product.imagePaths[0]) || "",
+            }))}
             onClosed={async () => {
               await load();
             }}
@@ -1238,11 +1241,9 @@ export function FanmadeManagement({
                 已保留 {rows.length} 件商品草稿，可開啟批量上架視窗繼續編輯。
               </p>
             ) : null}
-            {isCreatingForm && (
+            {isCreatingForm && selectedForm && (
               <p className={styles.notice}>
-                {selectedForm
-                  ? "請先完成或取消新增表單，再將商品加入表單。"
-                  : "尚未建立表單，也可以先批量上架至飯製庫存，之後再加入表單。"}
+                請先完成或取消新增表單，再將商品加入表單。
               </p>
             )}
             {data?.products.some(

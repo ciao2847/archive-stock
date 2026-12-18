@@ -67,7 +67,11 @@ function rpcError(error: { code?: string; message: string }, fallback: string) {
     return apiFailure("包貨功能尚未安裝，請先執行最新資料庫 migration。", 503);
   }
   const messages: Record<string, string> = {
-    "customer has no pending items": "這位客人目前沒有待出貨商品。",
+    "unpaid additions remain in this package":
+      "還有未收款的追加商品，請先收齊款項或取消追加。",
+    "packing requires fully paid orders":
+      "此包裝包含未全額付款或已失效的訂單，請先確認付款與訂單狀態後再出貨。",
+    "customer has no pending items": "這位客人目前沒有已全額付款的待出貨商品。",
     "package has no scanned items": "請至少掃描一件已到貨商品後再完成包裝。",
     "not all items have been scanned": "仍有商品尚未核對。",
     "insufficient stock": "庫存數量不足，請先重新整理庫存。",

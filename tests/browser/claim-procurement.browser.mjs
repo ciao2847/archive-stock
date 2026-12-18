@@ -49,7 +49,7 @@ const fourCounts = (people, totalQuantity, unpaid, paid) => ({
   訂購人數: `${people} 人`,
   總訂購數量: `${totalQuantity} 件`,
   未結清數量: `${unpaid} 件`,
-  "已付款數量（叫貨依據）": `${paid} 件`,
+  "已付款數量": `${paid} 件`,
 });
 const snapshot = {
   id: first,
@@ -95,7 +95,7 @@ const bundle = await build({
   stdin: {
     resolveDir: process.cwd(),
     loader: "tsx",
-    contents: `import React,{useState}from'react';import{createRoot}from'react-dom/client';import{ClaimProcurementPanel}from'./src/components/claims/ClaimProcurementPanel';import{ClaimSubmissionsView}from'./src/components/claims/ClaimSubmissionsView';import{BackNavigationProvider}from'./src/components/navigation/BackNavigation';const noop=async()=>{};const management={forms:[],form:null,summary:{submissionCount:3,customerCount:3,itemCount:17,estimatedTotal:5950},productTotals:${JSON.stringify(initialTotals)},submissions:[],pagination:{page:1,pageSize:25,total:0,totalPages:0}};function App(){const[id,setId]=useState(1),[reload,setReload]=useState(0);return <div style={{maxWidth:1100,padding:16,margin:'auto'}}>{location.pathname==='/normal'?<BackNavigationProvider navigation={{view:"dashboard",setView:()=>{},goBack:()=>{}}}><ClaimSubmissionsView ownerId='${owner}' fixedView='procurement' data={management} loading={false} orders={[]} customerPhone='' publicPath='' isOpen={true} onToggleOpen={noop} onNavigateToSettings={()=>{}} onClearCustomerSearch={noop} onReload={noop} onDeleteSubmission={noop} onUpdatePaymentStatus={noop} onDownloadSummary={()=>{}} onRecordPayment={noop} procurementContent={<section aria-label='預購分批叫貨'>保留分批叫貨區</section>}/></BackNavigationProvider>:<><button onClick={()=>setId(id===1?2:1)}>切換表單</button><output aria-label='父層重新載入次數'>{reload}</output><ClaimProcurementPanel ownerId='${owner}' formId={id} formTitle={id===1?'飯製訂購':'另一份預購'} showProductTotals onClosed={()=>{setReload(n=>n+1)}}/></>}</div>}createRoot(document.getElementById('root')).render(<App/>);`,
+    contents: `import React,{useState}from'react';import{createRoot}from'react-dom/client';import{ClaimProcurementPanel}from'./src/components/claims/ClaimProcurementPanel';import{ClaimSubmissionsView}from'./src/components/claims/ClaimSubmissionsView';import{BackNavigationProvider}from'./src/components/navigation/BackNavigation';const noop=async()=>{};const management={forms:[],form:{id:1,title:"海報小天地"},summary:{submissionCount:3,customerCount:3,itemCount:17,estimatedTotal:5950},productTotals:${JSON.stringify(initialTotals)},submissions:[],pagination:{page:1,pageSize:25,total:0,totalPages:0}};function App(){const[id,setId]=useState(1),[reload,setReload]=useState(0);return <div style={{maxWidth:1100,padding:16,margin:'auto'}}>{location.pathname==='/normal'?<BackNavigationProvider navigation={{view:"dashboard",setView:()=>{},goBack:()=>{}}}><ClaimSubmissionsView ownerId='${owner}' fixedView='procurement' data={management} loading={false} orders={[]} customerPhone='' publicPath='' isOpen={true} onToggleOpen={noop} onNavigateToSettings={()=>{}} onClearCustomerSearch={noop} onReload={noop} onDeleteSubmission={noop} onUpdatePaymentStatus={noop} onDownloadSummary={()=>{}} onRecordPayment={noop} procurementContent={<section aria-label='預購分批叫貨'>保留分批叫貨區</section>}/></BackNavigationProvider>:<><button onClick={()=>setId(id===1?2:1)}>切換表單</button><output aria-label='父層重新載入次數'>{reload}</output><ClaimProcurementPanel ownerId='${owner}' formId={id} formTitle={id===1?'飯製訂購':'另一份預購'} showProductTotals onClosed={()=>{setReload(n=>n+1)}}/></>}</div>}createRoot(document.getElementById('root')).render(<App/>);`,
   },
 });
 const css =
@@ -247,19 +247,40 @@ try {
     const activeBatch = batchCards.getByRole("button", { name: /第 1 批/ });
     await activeBatch.waitFor();
     assert.equal(await activeBatch.getAttribute("aria-pressed"), "true");
+    for (const label of ["採購依據", "各商品訂購合計", "第 1 批的商品數量，依各工藝分開統計。"]) {
+      assert.equal(await page.getByText(label, { exact: true }).count(), 0);
+    }
+    const closeBox = await page.getByRole("button", { name: "結單並產生叫貨單", exact: true }).boundingBox();
+    const excelBox = await page.getByRole("button", { name: "下載採購 Excel", exact: true }).boundingBox();
+    assert.ok(closeBox.x < excelBox.x);
+    assert.equal(closeBox.y, excelBox.y);
     assert.equal(await page.getByRole("combobox", { name: "查看叫貨批次" }).count(), 0);
     assert.equal(await page.getByText("查看批次", { exact: true }).count(), 0);
-    const current = page.getByLabel("目前進行中的結單批次");
+
     const statistics = page.getByRole("region", {
       name: "本批商品統計",
       exact: true,
     });
-    assert.match(await current.innerText(), /第 1 批[\s\S]*5 件/);
+    for (const label of ["本次已付款", "本次叫貨數量", "未付或部分款，留待結單"]) {
+      assert.equal(await page.getByText(label, { exact: true }).count(), 0);
+    }
     await assertCounts(statistics, "亮銀龍", fourCounts(3, 12, 10, 2));
     await assertCounts(statistics, "水波紋", fourCounts(2, 5, 2, 3));
+    const batchSize = await activeBatch.boundingBox();
+    const metricSize = await statistics.getByText("訂購人數", { exact: true }).first().locator("..").boundingBox();
+    assert.ok(Math.abs(batchSize.width - metricSize.width) <= 1, "batch and metric widths match");
+    assert.ok(Math.abs(batchSize.height - metricSize.height) <= 1, "batch and metric heights match");
     await page
       .getByRole("button", { name: "結單並產生叫貨單", exact: true })
       .click();
+    const confirmation = page.getByRole("dialog", { name: "確認第 1 批結單" });
+    const confirmClose = confirmation.getByRole("button", { name: "確認結單並產生叫貨單", exact: true });
+    assert.equal(await confirmClose.isDisabled(), true);
+    assert.equal(posts.length, 0);
+    await confirmation.getByRole("textbox").fill("錯誤文字");
+    assert.equal(await confirmClose.isDisabled(), true);
+    await confirmation.getByRole("textbox").fill("結單");
+    await confirmClose.click();
     await page
       .getByRole("button", { name: "重試確認本次結單", exact: true })
       .waitFor();
@@ -287,7 +308,7 @@ try {
       .getByRole("button", { name: "重試確認本次結單", exact: true })
       .waitFor();
     assert.equal(reads.at(-1).roundId, first);
-    assert.match(await current.innerText(), /第 2 批[\s\S]*0 件/);
+    assert.match(await batchCards.innerText(), /第 2 批[\s\S]*0 件/);
     await page
       .getByRole("button", { name: "重試確認本次結單", exact: true })
       .click();
@@ -302,15 +323,15 @@ try {
       "true",
       "parent refresh must preserve closed selection",
     );
-    assert.match(
+    assert.doesNotMatch(
       await page.locator("body").innerText(),
-      /第 1 批 · 已結單叫貨明細/,
+      /結單時間/,
     );
     await assertCounts(statistics, "亮銀龍", fourCounts(1, 2, 0, 2));
     await assertCounts(statistics, "水波紋", fourCounts(1, 3, 0, 3));
     await batchCards.getByRole("button", { name: /第 2 批/ }).click();
     await page
-      .getByRole("heading", { name: "第 2 批 · 已付款叫貨預覽", exact: true })
+      .locator('button[aria-pressed="true"]').filter({ hasText: "第 2 批" })
       .waitFor();
     await assertCounts(statistics, "亮銀龍", fourCounts(2, 10, 10, 0));
     await assertCounts(statistics, "水波紋", fourCounts(1, 2, 2, 0));
@@ -322,20 +343,17 @@ try {
     );
     await batchCards.getByRole("button", { name: /第 1 批/ }).click();
     await page
-      .getByRole("heading", { name: "第 1 批 · 已結單叫貨明細", exact: true })
+      .locator('button[aria-pressed="true"]').filter({ hasText: "第 1 批" })
       .waitFor();
     newPaid = true;
     await page.getByRole("button", { name: "重新載入結單資料" }).click();
-    await page
-      .getByLabel("目前進行中的結單批次")
-      .getByText("10 件", { exact: true })
-      .waitFor();
+    await batchCards.getByRole("button", { name: /第 2 批/ }).getByText("進行中 · 10 件", { exact: true }).waitFor();
     assert.equal(await batchCards.getByRole("button", { name: /第 1 批/ }).getAttribute("aria-pressed"), "true");
     await assertCounts(statistics, "亮銀龍", fourCounts(1, 2, 0, 2));
     await assertCounts(statistics, "水波紋", fourCounts(1, 3, 0, 3));
     await batchCards.getByRole("button", { name: /第 2 批/ }).click();
     await page
-      .getByRole("heading", { name: "第 2 批 · 已付款叫貨預覽", exact: true })
+      .locator('button[aria-pressed="true"]').filter({ hasText: "第 2 批" })
       .waitFor();
     assert.equal(await statistics.getByRole("article").count(), 2);
     await assertCounts(statistics, "亮銀龍", fourCounts(2, 10, 0, 10));
@@ -347,16 +365,16 @@ try {
     );
     await batchCards.getByRole("button", { name: /第 1 批/ }).click();
     await page
-      .getByRole("heading", { name: "第 1 批 · 已結單叫貨明細", exact: true })
+      .locator('button[aria-pressed="true"]').filter({ hasText: "第 1 批" })
       .waitFor();
     assert.equal(await statistics.getByRole("article").count(), 2);
     const download = page.waitForEvent("download");
     await page
-      .getByRole("button", { name: "下載本批叫貨 CSV", exact: true })
+      .getByRole("button", { name: "下載採購 Excel", exact: true })
       .click();
     assert.match(
       (await download).suggestedFilename(),
-      /第1批-結單叫貨單\.csv$/,
+      /第1批-採購統計\.xlsx$/,
     );
     await page
       .getByRole("button", { name: "載入較早結單", exact: true })
@@ -365,12 +383,7 @@ try {
       .getByRole("button", { name: /第 0 批/ })
       .waitFor({ state: "attached" });
     assert.equal(reads.at(-1).historyPage, "2");
-    const description = await page
-      .getByText(
-        "結單只納入已付款訂單。每次結單保存明細，未付款或部分付款留到下一批，訂單與付款紀錄持續保留。",
-        { exact: true },
-      )
-      .boundingBox();
+    const description = await page.getByRole("heading", { name: "本次結單與叫貨", exact: true }).boundingBox();
     const notice = await page
       .getByRole("status")
       .filter({ hasText: "本次已結單並保存叫貨明細" })
@@ -406,23 +419,24 @@ try {
     );
     assert.equal(
       await page
-        .getByRole("button", { name: "下載本次叫貨預覽", exact: true })
+        .getByRole("button", { name: "下載本批叫貨 CSV", exact: true })
         .isEnabled(),
       true,
     );
     await batchCards.getByRole("button", { name: /第 1 批/ }).click();
     await page
-      .getByRole("heading", { name: "第 1 批 · 已結單叫貨明細", exact: true })
+      .locator('button[aria-pressed="true"]').filter({ hasText: "第 1 批" })
       .waitFor();
     await assertCounts(statistics, "亮銀龍", fourCounts(1, 2, 0, 2));
+    oldServer = false;
     await page.goto(`${base}/normal`);
     const cumulative = page.getByRole("region", {
       name: "各商品訂購合計",
       exact: true,
     });
     await cumulative.waitFor();
-    await assertCounts(cumulative, "亮銀龍", fourCounts(3, 12, 10, 2));
-    await assertCounts(cumulative, "水波紋", fourCounts(2, 5, 2, 3));
+    await assertCounts(cumulative, "亮銀龍", fourCounts(2, 10, 0, 10));
+    await assertCounts(cumulative, "水波紋", fourCounts(1, 2, 2, 0));
     assert.equal(
       await page
         .getByRole("region", { name: "預購分批叫貨", exact: true })
@@ -431,7 +445,7 @@ try {
     );
     assert.equal(
       await page
-        .getByRole("button", { name: "下載採購 Excel（含圖片）", exact: true })
+        .getByRole("button", { name: "下載採購 Excel", exact: true })
         .isEnabled(),
       true,
     );
@@ -441,10 +455,14 @@ try {
       ),
       true,
     );
+    const excelButton = cumulative.getByRole("button", { name: "下載採購 Excel", exact: true });
+    const metricsBottom = await cumulative.locator("dl").last().evaluate((element) => element.getBoundingClientRect().bottom);
+    const downloadTop = await excelButton.evaluate((element) => element.getBoundingClientRect().top);
+    assert.ok(downloadTop >= metricsBottom, "Excel download follows the four metrics");
     assert.deepEqual(errors, []);
     await page.close();
     console.log(
-      `結單 UI ${width}px：四項統計、工藝分開、未結清承接、付款後不重複叫貨、歷史快照、預購累計、舊版提示、固定批次重試及CSV通過`,
+      `結單 UI ${width}px：四項統計、工藝分開、未結清承接、付款後不重複叫貨、歷史快照、預購共用批次、舊版提示、固定批次重試及Excel通過`,
     );
   }
 } finally {

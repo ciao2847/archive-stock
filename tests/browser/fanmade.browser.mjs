@@ -677,7 +677,7 @@ try {
     await page.getByRole("tablist", { name: "飯製管理分頁" }).waitFor();
     await procurementPanel.waitFor();
     await procurementPanel
-      .getByText("第 1 批 · 進行中", { exact: true })
+      .getByRole("button", { name: /第 1 批/ })
       .waitFor();
     const batchStatistics = procurementPanel.getByRole("region", {
       name: "本批商品統計",
@@ -700,7 +700,7 @@ try {
         ["訂購人數", `${people} 人`],
         ["總訂購數量", `${quantity} 件`],
         ["未結清數量", `${unpaid} 件`],
-        ["已付款數量（叫貨依據）", `${paid} 件`],
+        ["已付款數量", `${paid} 件`],
       ]) {
         assert.equal(
           await product

@@ -126,6 +126,8 @@ export const QR_TOKEN_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export const PACKING_SCAN_ERROR_MESSAGES: Record<string, string> = {
+  addon_label_reserved:
+    "這張標籤已預留給追加訂單，請先完成追加收款或取消追加。",
   invalid_scan_value: "請輸入 A000004 格式的商品 ID 或掃描 QR Code",
   invalid_sku: "找不到這個商品 ID",
   invalid_token: "QR Code 無效",

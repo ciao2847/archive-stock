@@ -2,10 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ClipboardList, Download } from "lucide-react";
+import { TypedDeleteDialog } from "@/components/ui/TypedDeleteDialog";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
-import { ClaimProductTotals } from "./ClaimProductTotals";
-import { formatTaipeiDateTime } from "@/lib/claims";
+import type { ProcurementCatalogProduct } from "@/lib/procurement-excel";
+import {
+  ClaimProductTotals,
+  type ClaimProductTotalsProps,
+} from "./ClaimProductTotals";
 import {
   buildClaimProcurementCsv,
   ClaimProcurementError,
@@ -17,6 +21,8 @@ import {
 import styles from "../../../styles/components/claims/ClaimProcurementPanel.module.scss";
 
 type Props = {
+  catalog?: ProcurementCatalogProduct[];
+  getOrdersPath?: ClaimProductTotalsProps["getOrdersPath"];
   ownerId: string;
   formId: number;
   formTitle: string;
@@ -65,6 +71,8 @@ function ProcurementScope({
   ownerId,
   formId,
   formTitle,
+  catalog = [],
+  getOrdersPath,
   showProductTotals = false,
   previewData,
   onClosed,
@@ -72,6 +80,8 @@ function ProcurementScope({
   const [data, setData] = useState<ClaimProcurementData | null>(null),
     [loading, setLoading] = useState(true),
     [closing, setClosing] = useState(false),
+    [reviewRoundId, setReviewRoundId] = useState<string | null>(null),
+    [downloading, setDownloading] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
   const [pending, setPending] = useState<CloseClaimProcurementInput | null>(
@@ -131,7 +141,9 @@ function ProcurementScope({
   );
   useEffect(() => {
     mounted.current = true;
-    const restored = previewData ? null : readPending(storageKey, ownerId, formId);
+    const restored = previewData
+      ? null
+      : readPending(storageKey, ownerId, formId);
     setPending(restored);
     void load(restored?.roundId);
     return () => {
@@ -172,13 +184,9 @@ function ProcurementScope({
       roundId: data.current.id,
       requestId: crypto.randomUUID(),
     };
-    if (
-      !pending &&
-      !window.confirm(
-        `本次將結算第 ${data.current.number} 批的 ${data.current.paidSubmissionCount} 筆已付款訂單，共 ${data.current.itemCount} 件。未付款訂單留到下一批，不更動表單的開放狀態。確定結單並產生叫貨單？`,
-      )
-    )
+    if (!pending && (reviewRoundId !== data.current.id || selectedClosed))
       return;
+    setReviewRoundId(null);
     closingRef.current = true;
     setClosing(true);
     setError("");
@@ -221,6 +229,41 @@ function ProcurementScope({
       if (mounted.current) setClosing(false);
     }
   }
+  async function downloadExcel() {
+    if (!data || !productTotals || downloading) return;
+    setDownloading(true);
+    setError("");
+    try {
+      const { buildPaidProcurementExcel } = await import(
+        "@/lib/procurement-excel"
+      );
+      const { buffer, failedImageCount } = await buildPaidProcurementExcel(
+        productTotals.map((product) => ({
+          ...product,
+          productId: product.productId ?? undefined,
+        })),
+        catalog,
+      );
+      const url = URL.createObjectURL(
+        new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+      );
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${formTitle.replace(/[/\\?%*:|"<>]/g, "_").slice(0, 100)}-第${data.selected.number}批-採購統計.xlsx`;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (failedImageCount)
+        setMessage(
+          `${failedImageCount} 張圖片載入失敗，Excel 已保留原圖連結。`,
+        );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "採購檔案下載失敗");
+    } finally {
+      setDownloading(false);
+    }
+  }
   function download() {
     if (!data) return;
     const url = URL.createObjectURL(
@@ -234,7 +277,29 @@ function ProcurementScope({
     anchor.click();
     URL.revokeObjectURL(url);
   }
-  const disabled = loading || closing;
+  const disabled = loading || closing || downloading;
+  const closeAction =
+    data && (!selectedClosed || pending) ? (
+      <button
+        type="button"
+        className="primary min-h-10 min-w-0 px-2 text-[12px] sm:px-4"
+        disabled={
+          Boolean(previewData) ||
+          disabled ||
+          (!pending && data.current.itemCount === 0)
+        }
+        onClick={() =>
+          pending ? void closeRound() : setReviewRoundId(data.current.id)
+        }
+      >
+        {closing
+          ? "正在確認結單…"
+          : pending
+            ? "重試確認本次結單"
+            : "結單並產生叫貨單"}
+      </button>
+    ) : null;
+
   return (
     <section className={styles.panel} aria-label={`${formTitle}本次結單與叫貨`}>
       <div className={styles.header}>
@@ -243,18 +308,19 @@ function ProcurementScope({
             <ClipboardList size={14} /> 分批叫貨
           </span>
           <h2>本次結單與叫貨</h2>
-          <p>
-            結單只納入已付款訂單。每次結單保存明細，未付款或部分付款留到下一批，訂單與付款紀錄持續保留。
-          </p>
         </div>
         <RefreshButton
           label="重新載入結單資料"
           loading={loading}
-          disabled={closing}
+          disabled={closing || Boolean(reviewRoundId)}
           onClick={() => void load(selectedRound)}
         />
       </div>
-      {previewData && <p className={styles.notice} role="status">示範假資料：飯製海報訂購。僅供排版預覽，不會建立訂單、扣庫存或執行結單。</p>}
+      {previewData && (
+        <p className={styles.notice} role="status">
+          示範假資料：飯製海報訂購。僅供排版預覽，不會建立訂單、扣庫存或執行結單。
+        </p>
+      )}
       {error && <ErrorMessage className={styles.error}>{error}</ErrorMessage>}
       {message && (
         <p className={styles.notice} role="status">
@@ -268,6 +334,29 @@ function ProcurementScope({
         </p>
       )}
       {!data && loading && <p role="status">正在載入本次叫貨數量…</p>}
+      {reviewRoundId && data && (
+        <TypedDeleteDialog
+          title={"確認第 " + data.current.number + " 批結單"}
+          busy={closing}
+          confirmationText="結單"
+          confirmLabel="確認結單並產生叫貨單"
+          busyLabel="結單中…"
+          closeLabel="關閉結單確認"
+          confirmClassName="primary"
+          onClose={() => setReviewRoundId(null)}
+          onConfirm={() => void closeRound()}
+        >
+          <p>
+            {formTitle}：第 {data.current.number} 批，共{" "}
+            {data.current.paidSubmissionCount} 筆已付款訂單、
+            {data.current.itemCount} 件，總額 {money(data.current.totalAmount)}
+            。
+          </p>
+          <p>
+            結單後會保存本批叫貨明細並開啟下一批。未付款與部分付款訂單移到下一批，表單維持原本的開放狀態。
+          </p>
+        </TypedDeleteDialog>
+      )}
       {data && (
         <>
           <div className={styles.batches} role="group" aria-label="叫貨批次">
@@ -306,76 +395,42 @@ function ProcurementScope({
               </button>
             ))}
           </div>
-          <div className={styles.current} aria-label="目前進行中的結單批次">
-            <h3>
-              第 {data.current.number} 批{" "}
-              <span className={styles.status}>進行中</span>
-            </h3>
-            <dl>
-              <div>
-                <dt>本次已付款</dt>
-                <dd>{data.current.paidSubmissionCount} 筆</dd>
-              </div>
-              <div className={styles.paidMetric}>
-                <dt>本次叫貨數量</dt>
-                <dd>{data.current.itemCount} 件</dd>
-              </div>
-              <div>
-                <dt>未付或部分款，留待結單</dt>
-                <dd>{data.current.unpaidSubmissionCount} 筆</dd>
-              </div>
-            </dl>
-            <button
-              type="button"
-              className="primary"
-              disabled={Boolean(previewData) || disabled || (!pending && data.current.itemCount === 0)}
-              onClick={() => void closeRound()}
-            >
-              {closing
-                ? "正在確認結單…"
-                : pending
-                  ? "重試確認本次結單"
-                  : "結單並產生叫貨單"}
-            </button>
-          </div>
-          {data.historyHasMore && <div className={styles.toolbar}>
-            {data.historyHasMore && (
+          {data.historyHasMore && (
+            <div className={styles.toolbar}>
+              {data.historyHasMore && (
+                <button
+                  type="button"
+                  className="outline"
+                  disabled={disabled || Boolean(pending)}
+                  onClick={() =>
+                    void load(selectedRound, historyPage + 1, true)
+                  }
+                >
+                  載入較早結單
+                </button>
+              )}
+            </div>
+          )}
+          {(!showProductTotals || !productTotals) && (
+            <div className={styles.detailHeading}>
+              <h3>
+                第 {data.selected.number} 批 ·{" "}
+                {selectedClosed ? "已結單叫貨明細" : "商品訂購統計"}
+              </h3>
+              <span>
+                {data.selected.itemCount} 件 ·{" "}
+                {money(data.selected.totalAmount)}
+              </span>
               <button
                 type="button"
                 className="outline"
-                disabled={disabled || Boolean(pending)}
-                onClick={() => void load(selectedRound, historyPage + 1, true)}
+                disabled={disabled || !data.selected.lines.length}
+                onClick={download}
               >
-                載入較早結單
+                <Download size={15} />
+                下載本批叫貨 CSV
               </button>
-            )}
-          </div>}
-          <div className={styles.detailHeading}>
-            <h3>
-              第 {data.selected.number} 批 ·{" "}
-              {selectedClosed ? "已結單叫貨明細" : "已付款叫貨預覽"}
-            </h3>
-            <span>
-              {data.selected.itemCount} 件 · {money(data.selected.totalAmount)}
-            </span>
-            <button
-              type="button"
-              className="outline"
-              disabled={disabled || !data.selected.lines.length}
-              onClick={download}
-            >
-              <Download size={15} />
-              {selectedClosed ? "下載本批叫貨 CSV" : "下載本次叫貨預覽"}
-            </button>
-          </div>
-          {selectedClosed && (
-            <p className={styles.hint}>
-              結單時間：
-              {formatTaipeiDateTime(
-                data.selected.closedAt || data.selected.createdAt,
-              )}
-              。以下為結單當時保存的數量，後續更名、付款異動不會覆寫本批明細。
-            </p>
+            </div>
           )}
           {showProductTotals && (
             <div
@@ -386,13 +441,15 @@ function ProcurementScope({
               {productTotals ? (
                 <ClaimProductTotals
                   products={productTotals}
+                  onDownload={() => void downloadExcel()}
+                  downloading={downloading}
+                  getOrdersPath={selectedClosed ? undefined : getOrdersPath}
                   loading={disabled}
-                  description={`第 ${data.selected.number} 批的商品數量，依各工藝分開統計。`}
-                  hint={
-                    selectedClosed
-                      ? "這是本批結單時保存的已付款商品快照，總訂購數量等於已付款數量。未付款與部分付款已移到下一批，不會重複叫貨。"
-                      : "只統計本批訂單。未付款與部分付款列入未結清；結單只保存已付款商品，未結清訂單移到下一批，後續新訂單重新統計。"
-                  }
+                  hideHeading
+                  unframed
+                  description=""
+                  hint=""
+                  actions={closeAction}
                   emptyMessage="這一批目前尚無訂購商品。"
                 />
               ) : (
@@ -403,6 +460,7 @@ function ProcurementScope({
               )}
             </div>
           )}
+          {(!showProductTotals || !productTotals) && closeAction}
           {(!showProductTotals || !productTotals) &&
             (data.selected.lines.length ? (
               <div className={styles.lines}>

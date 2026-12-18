@@ -1,3 +1,7 @@
+import {
+  productStatusWithReservations,
+  readProductReservations,
+} from "@/lib/product-reservations";
 import { productCostFailure } from "@/lib/api/product-costs-server";
 import { readActiveProducts } from "@/lib/api/active-products";
 import { z } from "zod";
@@ -67,6 +71,15 @@ export async function GET() {
   );
 
   const db = auth.supabase as import("@supabase/supabase-js").SupabaseClient;
+  let reservations: Map<string, number>;
+  try {
+    reservations = await readProductReservations(db);
+  } catch (cause) {
+    return apiFailure(
+      cause instanceof Error ? cause.message : "商品預留數量讀取失敗",
+      503,
+    );
+  }
   const fanmadeResult = await db.from("fanmade_details").select("product_id");
   if (
     fanmadeResult.error &&
@@ -135,7 +148,14 @@ export async function GET() {
           )
           .join("、") || undefined,
       stock: row.stock,
-      status: PRODUCT_STATUS_LABELS[row.status] || "在庫",
+      status:
+        PRODUCT_STATUS_LABELS[
+          productStatusWithReservations(
+            row.status,
+            row.stock,
+            reservations.get(row.id) ?? 0,
+          )
+        ] || "在庫",
       price: toNumber(row.price),
       description: row.description || "",
       feature: row.identifying_features || undefined,

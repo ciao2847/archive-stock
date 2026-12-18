@@ -14,7 +14,17 @@ export function TypedDeleteDialog({
   error,
   onClose,
   onConfirm,
+  confirmationText = "刪除",
+  confirmLabel = "永久刪除",
+  busyLabel = "刪除中…",
+  closeLabel = "關閉刪除確認",
+  confirmClassName,
 }: {
+  confirmationText?: string;
+  confirmLabel?: string;
+  busyLabel?: string;
+  closeLabel?: string;
+  confirmClassName?: string;
   title: string;
   children: ReactNode;
   busy: boolean;
@@ -52,7 +62,7 @@ export function TypedDeleteDialog({
       <div className={styles.header}>
         <h2 id="typed-delete-title">{title}</h2>
         <CloseButton
-          aria-label="關閉刪除確認"
+          aria-label={closeLabel}
           disabled={busy}
           onClick={onClose}
           size={20}
@@ -61,14 +71,14 @@ export function TypedDeleteDialog({
       <div className={styles.body}>
         {children}
         <label className={styles.confirmation}>
-          請輸入「刪除」確認
+          請輸入「{confirmationText}」確認
           <input
             value={confirmation}
             onChange={(event) => setConfirmation(event.target.value)}
             disabled={busy}
             autoComplete="off"
             maxLength={10}
-            placeholder="刪除"
+            placeholder={confirmationText}
           />
         </label>
         {error && <ErrorMessage>{error}</ErrorMessage>}
@@ -84,16 +94,16 @@ export function TypedDeleteDialog({
         </button>
         <button
           type="button"
-          className={styles.danger}
-          disabled={busy || confirmation.trim() !== "刪除"}
+          className={confirmClassName ?? styles.danger}
+          disabled={busy || confirmation.trim() !== confirmationText}
           onClick={() => {
-            if (busy || confirmation.trim() !== "刪除") return;
+            if (busy || confirmation.trim() !== confirmationText) return;
             setConfirmation("");
             onConfirm();
           }}
         >
           {busy && <Spinner size={16} />}
-          {busy ? "刪除中…" : "永久刪除"}
+          {busy ? busyLabel : confirmLabel}
         </button>
       </div>
     </dialog>

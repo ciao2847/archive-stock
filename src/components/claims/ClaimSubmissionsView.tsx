@@ -2,10 +2,9 @@
 import { useDeadlineClock } from "@/hooks/useDeadlineClock";
 import { hasClaimFormDeadlinePassed } from "@/lib/claim-form-availability";
 import { CustomerNameEditor } from "@/components/order-management/CustomerNameEditor";
-import {
-  ClaimProductTotals,
-  type ClaimProductTotalsProduct,
-} from "./ClaimProductTotals";
+import { type ClaimProductTotalsProduct } from "./ClaimProductTotals";
+
+import { ClaimProcurementPanel } from "./ClaimProcurementPanel";
 
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
 
@@ -127,8 +126,6 @@ export function ClaimSubmissionsView({
   searchControls,
   onReload,
   onDeleteSubmission,
-  onDownloadSummary,
-  downloadingSummary = false,
   onRecordPayment,
   onNavigateToCustomerCheckout,
 }: ClaimSubmissionsViewProps) {
@@ -528,15 +525,19 @@ export function ClaimSubmissionsView({
 
       {view === "procurement" ? (
         <>
-          <ClaimProductTotals
-            products={data.productTotals}
-            loading={loading}
-            onDownload={onDownloadSummary}
-            downloading={downloadingSummary}
-            getOrdersPath={(product, payment) =>
-              productOrdersPath(data.form?.id, product, payment)
-            }
-          />
+          {data.form && (
+            <ClaimProcurementPanel
+              ownerId={ownerId}
+              formId={data.form.id}
+              formTitle={data.form.title}
+              showProductTotals
+              catalog={products}
+              onClosed={() => onReload()}
+              getOrdersPath={(product, payment) =>
+                productOrdersPath(data.form?.id, product, payment)
+              }
+            />
+          )}
           {procurementContent}
         </>
       ) : (

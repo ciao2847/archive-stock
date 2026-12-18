@@ -1,4 +1,9 @@
 "use client";
+import {
+  OrderLinkHeader,
+  OrderLinkSelector,
+  OrderLinkAction,
+} from "@/components/order-management/OrderLinkHeader";
 
 import { useDeadlineClock } from "@/hooks/useDeadlineClock";
 import {
@@ -30,7 +35,6 @@ import {
   pushDashboardPath,
 } from "@/lib/dashboard-navigation";
 import { SearchField } from "@/components/ui/SearchField";
-import styles from "../../../styles/components/claims/ClaimFormPanel.module.scss";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -38,7 +42,6 @@ import {
   Check,
   ClipboardList,
   ExternalLink,
-  Link2,
   Palette,
   Plus,
   Send,
@@ -928,22 +931,11 @@ export function ClaimFormPanel({
             {phoneSearchError}
           </ErrorMessage>
         )}
-        <div className="grid min-w-0 gap-5 rounded-[8px] border border-line bg-white p-5 md:p-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:items-center">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-[8px] bg-primary-soft text-primary">
-              <Link2 size={19} />
-            </span>
-            <div className="min-w-0">
-              <span className="eyebrow">一個 IP，一個專屬連結</span>
-              <h2 className="mb-0 mt-0.5 text-[18px] font-bold text-dark">
-                IP 訂購連結
-              </h2>
-            </div>
-          </div>
-
-          <div className="grid w-full min-w-0 grid-cols-2 items-stretch gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-            <select
-              className={`${styles.selector} col-span-2 min-h-11 w-full min-w-0 max-w-full rounded-[8px] border border-line bg-white px-3 text-[14px] font-semibold text-dark disabled:cursor-default disabled:bg-white disabled:text-dark disabled:opacity-100 disabled:[-webkit-text-fill-color:var(--color-dark)] sm:col-span-1`}
+        <OrderLinkHeader
+          title="IP 訂購連結"
+          eyebrow="一個 IP，一個專屬連結"
+          selector={
+            <OrderLinkSelector
               aria-label="選擇 IP 訂購連結"
               title={
                 canSwitchForm
@@ -975,45 +967,42 @@ export function ClaimFormPanel({
                     : "已暫停"}
                 </option>
               ))}
-            </select>
-            {creatingForm ? (
-              data?.forms &&
-              data.forms.length > 0 && (
-                <button
-                  type="button"
-                  className="outline min-h-11 w-full min-w-0 justify-center whitespace-nowrap text-[13px] sm:w-auto"
-                  onClick={cancelNewForm}
-                  disabled={saving || loading}
-                >
-                  <X size={16} />
-                  取消新增
-                </button>
-              )
-            ) : (
-              <button
-                type="button"
-                className="primary min-h-11 w-full min-w-0 justify-center whitespace-nowrap text-[13px] sm:w-auto"
-                onClick={startNewForm}
-                disabled={creatingForm || saving || deletingForm}
+            </OrderLinkSelector>
+          }
+        >
+          {creatingForm ? (
+            data?.forms &&
+            data.forms.length > 0 && (
+              <OrderLinkAction
+                onClick={cancelNewForm}
+                disabled={saving || loading}
               >
-                <Plus size={16} />
-                新增 IP 訂購
-              </button>
-            )}
-            {currentForm && !creatingForm && (
-              <button
-                type="button"
-                className="outline min-h-11 w-full min-w-0 justify-center whitespace-nowrap text-[13px] text-danger hover:border-danger hover:bg-danger-soft sm:w-auto"
-                onClick={requestFormDeletion}
-                disabled={saving || loading || deletingForm}
-                title={`移除「${currentForm.title}」IP 訂購頁`}
-              >
-                {deletingForm ? <Spinner size={16} /> : <Trash2 size={16} />}
-                移除 IP
-              </button>
-            )}
-          </div>
-        </div>
+                <X size={16} />
+                取消新增
+              </OrderLinkAction>
+            )
+          ) : (
+            <OrderLinkAction
+              variant="primary"
+              onClick={startNewForm}
+              disabled={creatingForm || saving || deletingForm}
+            >
+              <Plus size={16} />
+              新增 IP 訂購
+            </OrderLinkAction>
+          )}
+          {currentForm && !creatingForm && (
+            <OrderLinkAction
+              variant="danger"
+              onClick={requestFormDeletion}
+              disabled={saving || loading || deletingForm}
+              title={`移除「${currentForm.title}」IP 訂購頁`}
+            >
+              {deletingForm ? <Spinner size={16} /> : <Trash2 size={16} />}
+              移除 IP
+            </OrderLinkAction>
+          )}
+        </OrderLinkHeader>
 
         {/* Top Tab Navigation */}
         <div className="flex flex-col items-stretch gap-3 border-b border-line pb-3 xl:flex-row xl:items-center xl:justify-between">
