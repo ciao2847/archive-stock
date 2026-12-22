@@ -118,7 +118,7 @@ test("庫藏清單只讀名稱，助理開啟和重設不發請求，點擊再�
   );
   assert.equal(fetch.mock.callCount(), 1);
 });
-test("設定不查帳務，非管理員不得取得財務，管理員總覽保留數值", async () => {
+test("設定不查帳務，非管理員不得取得多庫財務總覽，管理員總覽保留數值", async () => {
   let calls = fixture();
   await account(request("settings"));
   assert.deepEqual(calls.sort(), [
@@ -129,10 +129,11 @@ test("設定不查帳務，非管理員不得取得財務，管理員總覽保�
   calls = fixture("staff");
   assert.equal((await account(request("finance"))).status, 403);
   assert.deepEqual(calls, []);
+  // 自己庫的結算任何成員都能問助理；只有多庫財務總覽限管理員。
   const basic = await (await account(request("basic"))).json();
   assert.ok(
-    !JSON.stringify(basic.data.assistantSuggestions).includes(
-      "finance.history",
+    basic.data.assistantSuggestions.finance.some(
+      (s: { action: string }) => s.action === "finance.history",
     ),
   );
   calls = fixture();

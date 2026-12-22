@@ -2370,7 +2370,7 @@ export type Database = {
     Enums: {
       order_status: "pending" | "packing" | "packed" | "shipped" | "cancelled"
       product_status: "in_stock" | "reserved" | "packing" | "packed" | "shipped"
-      user_role: "admin" | "staff"
+      user_role: "admin" | "staff" | "disabled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2500,7 +2500,7 @@ export const Constants = {
     Enums: {
       order_status: ["pending", "packing", "packed", "shipped", "cancelled"],
       product_status: ["in_stock", "reserved", "packing", "packed", "shipped"],
-      user_role: ["admin", "staff"],
+      user_role: ["admin", "staff", "disabled"],
     },
   },
 } as const

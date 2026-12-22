@@ -85,7 +85,7 @@ export async function POST(request: Request) {
         request.signal,
       );
     const store = supabaseStore(client, inventory, search, request.signal);
-    const reply = answer(store, ask, { admin: auth.role === "admin" });
+    const reply = answer(store, ask);
     // 打開助理只回固定的建議問題、不讀資料：登入與庫藏綁定已在上面確認，不再多查。
     // 查詢時權限檢查與查資料同時進行；兩邊都完成後先看權限，不通過就不回傳結果。
     const opening = !ask.question && !ask.action;

@@ -91,8 +91,8 @@ const store: Store = {
   },
 };
 const now = new Date("2026-12-22T04:00:00Z");
-const ask = (question: string, extra = {}, admin = false) =>
-  answer(store, { question, ...extra }, { admin, now });
+const ask = (question: string, extra = {}) =>
+  answer(store, { question, ...extra }, { now });
 
 test("「現在沒付款的人有誰」列出客人、筆數與含運費扣折扣的金額", async () => {
   const r = await ask("現在沒付款的人有誰");
@@ -112,7 +112,7 @@ test("同名客人先選人，選完再查同一個 action", async () => {
   const picked = await answer(
     store,
     { action: r.action!, subject: { kind: "customer", id: "c1" } },
-    { admin: false, now },
+    { now },
   );
   assert.equal(picked.answer, "林小晴（小晴）買過 2 種商品，共 6 件（2 筆有效訂單）。");
   assert.deepEqual(picked.lines, ["P1 電次海報 × 3", "K1 波奇塔鑰匙圈 × 3"]);
@@ -148,9 +148,8 @@ test("叫貨：本批已付可叫、未付件數、上一批讀快照", async ()
   assert.match(prev.answer!, /^「冬季預購」上一批（第 1 批，.+結單）共叫 6 件。$/);
 });
 
-test("上期結算只給管理員；商品問題交給商品搜尋", async () => {
-  assert.equal((await ask("上期結算結果如何")).state, "unsupported");
-  assert.equal((await ask("上期結算結果如何", {}, true)).answer, "上期（2026-09-01～2026-10-31）結算營收 4,200 元。");
+test("一般成員也能查自己庫的上期結算；商品問題交給商品搜尋", async () => {
+  assert.equal((await ask("上期結算結果如何")).answer, "上期（2026-09-01～2026-10-31）結算營收 4,200 元。");
   searched.length = 0;
   const r = await ask("電次的商品有幾個");
   assert.equal(r.state, "search");
@@ -158,7 +157,7 @@ test("上期結算只給管理員；商品問題交給商品搜尋", async () =>
 });
 
 test("建議題不推薦需要對象但沒有對象的題目，也不給一般成員帳務題", async () => {
-  const open = await answer(store, {}, { admin: false, now });
+  const open = await answer(store, {}, { now });
   assert.equal(open.state, "open");
   for (const s of open.suggestions) assert.ok(!/^(customer|order|procurement|product)\.|^finance\./.test(s.action), s.action);
   const withCustomer = await ask("他買過哪些商品", { subject: { kind: "customer", id: "c1" } });

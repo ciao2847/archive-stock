@@ -101,7 +101,8 @@ export function SystemSettings({
     }
     queryClient.clear();
     window.localStorage.removeItem("archive-stock-owner-id");
-    await createClient().auth.signOut();
+    // 只登出這台裝置；其他裝置的登入不受影響。
+    await createClient().auth.signOut({ scope: "local" });
     router.replace("/login");
     router.refresh();
   }

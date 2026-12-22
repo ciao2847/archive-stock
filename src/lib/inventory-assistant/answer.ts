@@ -353,7 +353,6 @@ async function report(
   store: Store,
   action: Action,
   ref: Ref | undefined,
-  admin: boolean,
   now: Date,
   unshipped = false,
   offset = 0,
@@ -449,12 +448,6 @@ async function report(
     );
   }
   if (action === "finance.history") {
-    if (!admin)
-      return {
-        ...base,
-        state: "unsupported",
-        answer: "上期結算只有管理員可以查詢。",
-      };
     const { start, end } = previousPeriod(now);
     const rows = await store.settlements(start, end);
     if (!rows.length)
@@ -643,7 +636,6 @@ async function report(
 
 /** 依目前對象、上一題與權限，排出三個下一題。 */
 export function suggest(
-  admin: boolean,
   subject: Ref | Ask["subject"] | undefined,
   last?: Action,
   outcome?: Reply["state"],
@@ -657,7 +649,6 @@ export function suggest(
   ]
     .map((a) => a as Action)
     .filter((a) => {
-      if (a === "finance.history") return admin;
       const kind = kindOf(a);
       return !kind || kind === subject?.kind;
     })
@@ -686,7 +677,6 @@ export function suggest(
 async function aboutCustomer(
   store: Store,
   question: string,
-  admin: boolean,
   now: Date,
 ): Promise<Omit<Reply, "suggestions"> | undefined> {
   const q = norm(question);
@@ -724,13 +714,13 @@ async function aboutCustomer(
     id: hits[0].id,
     label: fullLabel(hits[0]),
   };
-  return report(store, action, ref, admin, now);
+  return report(store, action, ref, now);
 }
 
 export async function answer(
   store: Store,
   ask: Ask,
-  { admin, now = new Date() }: { admin: boolean; now?: Date },
+  { now = new Date() }: { now?: Date } = {},
 ): Promise<Reply> {
   // 回答下方不另列資料來源與查詢時間（使用者要求精簡）。
   const finish = (reply: Omit<Reply, "suggestions">): Reply => {
@@ -740,7 +730,6 @@ export async function answer(
       ...r,
       subject: r.subject,
       suggestions: suggest(
-        admin,
         subject,
         r.action ?? ask.last,
         r.state,
@@ -768,7 +757,7 @@ export async function answer(
     const search = await store.search(ask.question!);
     if (search.state !== "no_results" || PRODUCT_HINT.test(ask.question!))
       return finish({ state: "search", search });
-    const customer = await aboutCustomer(store, ask.question!, admin, now);
+    const customer = await aboutCustomer(store, ask.question!, now);
     if (customer) return finish(customer);
     return finish({ state: "unsupported", answer: NOT_UNDERSTOOD });
   }
@@ -777,7 +766,7 @@ export async function answer(
     ask.question &&
     !/取消|停止|算了/.test(ask.question)
   ) {
-    const customer = await aboutCustomer(store, ask.question, admin, now);
+    const customer = await aboutCustomer(store, ask.question, now);
     if (customer) return finish(customer);
     if (GENERIC_CLARIFY.test(plan.message))
       return finish({ state: "unsupported", answer: NOT_UNDERSTOOD });
@@ -837,7 +826,7 @@ export async function answer(
         found.reply.state === "empty" &&
         ask.question
       ) {
-        const customer = await aboutCustomer(store, ask.question, admin, now);
+        const customer = await aboutCustomer(store, ask.question, now);
         if (customer) return finish(customer);
       }
       return finish(found.reply);
@@ -849,7 +838,6 @@ export async function answer(
       store,
       action,
       ref,
-      admin,
       now,
       ask.unshipped === true ||
         /寄|出貨|出库|出庫|發貨|发货|出货|配送/.test(ask.question ?? ""),

@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const assistantSuggestions = Object.fromEntries(
     (["inventory", "orders", "procurement", "finance"] as const).map((page) => [
       page,
-      suggest(auth.role === "admin", undefined, undefined, undefined, page),
+      suggest(undefined, undefined, undefined, page),
     ]),
   );
   // The dashboard header needs names, never bank fields, the user directory or financial reports.
