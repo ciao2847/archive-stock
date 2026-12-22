@@ -1663,6 +1663,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      search_poster_inventory: {
+        Args: { target: string; filters: Json; keywords: string[]; intent: string }
+        Returns: Json
+      }
+      poster_search_allowed: {
+        Args: { target: string }
+        Returns: undefined
+      }
+      rag_search: {
+        Args: { target: string; tokens: string[]; revision: string | null; q: string | null }
+        Returns: { kind: string; original_id: string; sku: string | null; title: string; body: string; semantic: boolean }[]
+      }
       save_inventory_product_batches: { Args: {p_input: Json; p_owner_id?: string; p_product_id?: string}; Returns: string }
       save_inventory_batch_total: { Args: {p_batch_id: string; p_total: number | null; p_notes: string; p_expected_revision: number}; Returns: undefined }
       save_inventory_product_with_cost: { Args: {p_input: Json; p_owner_id?: string; p_product_id?: string}; Returns: string }

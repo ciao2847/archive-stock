@@ -18,7 +18,8 @@
     "test:procurement-ui": "node tests/browser/claim-procurement.browser.mjs",
     "test:media": "node tests/media-transcode.mjs",
     "media:worker": "node scripts/media-worker/run-local.mjs",
-    "media:check": "node scripts/media-worker/run-local.mjs --check"
+    "media:check": "node scripts/media-worker/run-local.mjs --check",
+    "poster:genres": "node --env-file=.env.local --experimental-strip-types scripts/poster-genres/label.mts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -47,6 +48,7 @@
     "zod": "^4.1.11"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@electric-sql/pglite": "0.3.14",
     "@tailwindcss/postcss": "^4.1.13",
     "@types/node": "^22.18.6",

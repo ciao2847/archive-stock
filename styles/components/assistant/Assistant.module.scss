@@ -1,0 +1,220 @@
+@use "../../utilities/variables" as v;
+// 與其他彈跳視窗（例如 MergePreorderDialog）一致的外框與表頭。
+.dialog {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: white;
+  overflow: hidden;
+  &::backdrop {
+    background: rgb(0 0 0 / 50%);
+  }
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: min(78dvh, 720px);
+  border-radius: 8px;
+  background: white;
+  color: v.$main;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  small {
+    font-size: 13px;
+    color: #496984;
+  }
+  p {
+    white-space: pre-wrap;
+    line-height: 1.7;
+    margin: 0;
+  }
+  // 只套用本元件自己的按鈕；表頭的 CloseButton 維持全站 icon-btn 外觀。
+  .reset,
+  .composer button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .composer button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-line);
+  h2 {
+    min-width: 0;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reset {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: v.$light;
+  font-size: 14px !important;
+  color: #38678f;
+}
+.log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px clamp(12px, 4vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: #f8fafc;
+}
+.empty {
+  margin: auto !important;
+  max-width: 28em;
+  text-align: center;
+  color: #6b7f93;
+}
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: #38678f;
+  color: white;
+}
+.bot {
+  align-self: flex-start;
+  width: min(100%, 560px);
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  details {
+    background: v.$light;
+    padding: 12px;
+    border-radius: 12px;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    line-height: 1.6;
+    svg {
+      display: inline;
+      vertical-align: middle;
+    }
+  }
+  details[open] summary {
+    margin-bottom: 8px;
+  }
+  details p {
+    margin-top: 6px;
+  }
+  [role="alert"] {
+    color: #b42318;
+  }
+}
+.answer {
+  font-weight: 600;
+  color: #244e74;
+}
+.thinking {
+  color: #6b7f93;
+}
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px clamp(12px, 4vw, 24px) clamp(12px, 3vw, 20px);
+  border-top: 1px solid #e2e8f0;
+  background: white;
+  textarea {
+    flex: 1;
+    box-sizing: border-box;
+    min-width: 0;
+    max-height: 160px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    border: 1px solid #b5c9db;
+    font: inherit;
+    line-height: 1.5;
+    resize: none;
+  }
+  button {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #38678f;
+    color: white;
+  }
+}
+.demo {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  align-items: start;
+  height: 100dvh;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: clamp(12px, 3vh, 32px) 12px 12px;
+  > :not(select) {
+    grid-column: 1 / -1;
+  }
+  h1 {
+    margin: 0 0 4px;
+  }
+  // 示範頁：對話框填滿剩餘高度，輸入框固定在畫面底部。
+  .panel {
+    align-self: stretch;
+    height: auto;
+    min-height: 0;
+  }
+  > details {
+    max-height: 22dvh;
+    overflow-y: auto;
+    margin-top: 8px;
+  }
+  font: 16px/1.5 system-ui;
+  color: v.$main;
+  select {
+    font: inherit;
+    border: 1px solid #b5c9db;
+    border-radius: 8px;
+    padding: 9px;
+    background: white;
+    margin: 0 8px 12px 0;
+    max-width: 100%;
+  }
+}

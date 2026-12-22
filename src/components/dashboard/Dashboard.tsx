@@ -1,5 +1,6 @@
 "use client";
 
+import { AssistantButton } from "@/components/assistant/Assistant";
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -452,6 +453,13 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
               placeholder={searchConfig.placeholder}
             />
           ) : null}
+          {accountData && selectedOwnerId && (
+            <AssistantButton
+              key={authScope + ":" + selectedOwnerId}
+              inventory={selectedOwnerId}
+              name={activeInventoryName}
+            />
+          )}
         </header>
         <div className="content">
           {view === "packing" ? (
