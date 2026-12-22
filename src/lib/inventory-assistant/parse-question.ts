@@ -79,7 +79,7 @@ const global = (re: RegExp) => new RegExp(re.source, re.flags.includes("g") ? re
 
 /** 只剩這些字的片段不算名字（例如「沒」「還」「的」）。 */
 const FILLER =
-  /^[的有是在都也還要會能可請我你沒未待不已再就才又跟和與及或呢嗎吧了著過到給被把將讓叫買付寄包欠剩差多少幾些個位筆部款件張種那麼各共呀啊喔欸哪裡誰等清貨尚經]+$/u;
+  /^[的有是在都也還要會能可請我你沒未待不已再就才又跟和與及或呢嗎吧了著過到給被把將讓叫買付寄包欠剩差多少幾些個位筆部款件張種那麼各共呀啊喔欸哪裡誰等清貨尚經數單要錢人去掉著堆出收完齊好子匯成查]+$/u;
 const EDGE = [...poster.EDGE_PARTICLES, "那", "個", "些", "位", "筆", "部", "過", "中", "裡", "內", "們", "麼"];
 
 /* ------------------------------------------------------------------ 分析 */
@@ -115,11 +115,19 @@ const HOW_TO = /(如何|怎麼|怎樣|為什麼|教我|步驟|操作)/;
 const ORDER_ID = /^[a-z]{0,4}-?\d{1,10}$/i;
 const WHOLE_SCOPE = /(目前|全部|所有|整個|庫藏|哪些商品|什麼商品|飯製)/;
 /** 「沒付款的人有誰」：問的是一群人，不是某一位叫「人有誰」的客人。 */
+/** 問的是一份清單（「未付款的有哪些」「欠款名單」「沒付款的客人」）。 */
+const LIST_CUE = /(哪些|有哪|名單|清單|列表|列出|所有|全部|客人|客戶|顧客|買家|訂單)/;
+/** 是非問句（「付清了嗎」「寄了沒」）：問某一位或某一筆，不是要清單。 */
+const ASK_END = /(嗎|沒有?|否|了沒)$/;
+/** 「已付清」的反面：句中有否定詞時不算已完成。 */
+const NOT_DONE = /(沒|未|尚|欠|還差|待)/;
 const WHO = /(誰|哪些人|哪幾位|哪位|哪幾個人|哪些客人|哪些客戶|哪些買家|哪些顧客|什麼人)/;
 
 function analyse(n: string): Analysis {
   const facets = new Set<Facet>();
   for (const [name, re] of Object.entries(lex.FACETS) as [Facet, RegExp][]) if (re.test(n)) facets.add(name);
+  // 「誰已經付款了」是已付清清單；「還沒付清」「付清了嗎」不是。
+  if (facets.has("paidDone") && (NOT_DONE.test(n) || ASK_END.test(n))) facets.delete("paidDone");
 
   const refs = lex.SELECTED_REFS.filter(([re]) => re.test(n)).map(([, subject]) => subject);
   const previousRound = lex.PREVIOUS_ROUND.test(n);
@@ -162,7 +170,10 @@ function analyse(n: string): Analysis {
     ...text
       .segments(rest)
       .map((s) => text.trimEdgeParticles(s, EDGE))
-      .filter((s) => s && !FILLER.test(s) && !/^\d+$/.test(s)),
+      // 只有「預購」兩字不是表單名稱（「哪些預購還沒付清」）。
+      .filter((s) => s && !FILLER.test(s) && !/^\d+$/.test(s) && s !== "預購"),
+    // 「訂單 1024」「1024 付款了沒」：三位數以上、後面不接單位的數字是訂單編號（「1024 張海報」不是）。
+    ...[...n.matchAll(/(?<![\d\-a-z])\d{3,10}(?!\d|\s*(張|個|件|款|元|塊|份|種|天|位|筆|年|月|號|日|cm|公分))/g)].map((m) => m[0]),
   ]
     .filter((s, i, all) => s && all.indexOf(s) === i)
     .map((s) => [...s].slice(0, MAX_TERM_CHARS).join(""));
@@ -179,7 +190,7 @@ function analyse(n: string): Analysis {
       customer: lex.CUSTOMER_WORDS.test(n),
       order: lex.ORDER_WORDS.test(n),
       procurement: lex.PROCUREMENT_WORDS.test(n),
-      procurementStrong: /(叫貨|採購|批次|結單|訂貨)/.test(n) || facets.has("procureQty"),
+      procurementStrong: /(叫貨|採購|批次|結單|訂貨)/.test(n) || facets.has("procureQty") || preorderForm(n),
       character: lex.CHARACTER_WORDS.test(n),
       work: lex.WORK_WORDS.test(n),
       product: lex.PRODUCT_WORDS.test(n),
@@ -199,15 +210,19 @@ function pickAction(domain: Domain, a: Analysis, last?: Action): Pick | undefine
   const pending = /(等候|等待|待|還沒|沒|未)/.test(a.n);
   switch (domain) {
     case "customer":
-      if (f("shippedDone") && !pending)
-        return unsupported("目前只能查待出貨的訂單，已出貨紀錄尚未開放。可以改問「他有哪些訂單待出貨？」");
+      // 「什麼時候出庫的」「已經寄了哪些」：列出每筆訂單的出貨狀態與日期。
+      if (f("shippedDone")) return "customer.shipping";
       if (/(現貨|有貨|在庫|庫存|存貨)/.test(a.n) || f("locations"))
         return unsupported("目前一次只能查一個領域。可以先問「他買過哪些商品？」，再點商品查現貨。");
       if (f("shipping") || f("packing")) return "customer.shipping";
       if (f("payment")) return "customer.payments";
       if (f("purchases") || f("items") || f("products") || a.types.length) return "customer.purchases";
+      // 只說「賴瑞的訂單」：列出他的全部訂單（含付款狀態）。
+      if (a.words.order) return "customer.payments";
       break;
     case "order":
+      if (lex.ORDER_PAYMENT_LOG.test(a.n)) return unsupported("訂單的逐筆付款紀錄尚未開放；可以問「這筆訂單還差多少付款？」。");
+      if (lex.ORDER_SOURCE.test(a.n)) return unsupported("訂單來源查詢尚未開放；可以問「這筆訂單有哪些商品？」。");
       if (f("payment")) return "order.balance";
       if (f("packing") || f("shipping")) return "order.packing";
       if (f("items") || f("products") || f("purchases")) return "order.items";
@@ -218,7 +233,9 @@ function pickAction(domain: Domain, a: Analysis, last?: Action): Pick | undefine
         return "procurement.previous";
       }
       if (f("payment")) return "procurement.unpaid";
-      if (f("procuredDone") && !f("procureQty"))
+      if (last === "procurement.previous" && a.facets.size === 0 && /(本批|這批|此批|這一批|這輪|本輪)/.test(a.n))
+        return "procurement.current";
+      if (f("procuredDone") && (!f("procureQty") || /已經?(送出)?叫|叫掉/.test(a.n)))
         return unsupported("本批「已叫貨」數量尚未開放。可以問「本批可叫貨多少件？」或「上一批各品項叫了多少？」");
       if (f("procureQty") || a.words.procurementStrong || /(多少|幾)/.test(a.n)) return "procurement.current";
       break;
@@ -235,6 +252,7 @@ function pickAction(domain: Domain, a: Analysis, last?: Action): Pick | undefine
       if (f("products") || f("variants") || a.types.length) return "work.products";
       break;
     case "product":
+      if (/(多少錢|幾塊|幾元)/.test(a.n)) return unsupported("售價查詢尚未開放；可以問「這款商品還有多少現貨？」。");
       if (f("locations")) return "product.locations";
       if (f("variants")) return "product.variants";
       if (f("stock") || f("empty") || /(多少|幾)/.test(a.n)) return "product.stock";
@@ -245,6 +263,8 @@ function pickAction(domain: Domain, a: Analysis, last?: Action): Pick | undefine
       if (f("stock")) return "inventory.available";
       break;
     case "orders":
+      // 「今天寄了幾單」問的是出貨，不是今天的訂單數。
+      if (f("shippedDone") && !pending) return unsupported("目前只能查等候包貨的訂單，已出貨清單尚未開放。");
       if (f("today")) return "orders.today";
       if (f("payment")) {
         if (f("paidDone")) return unsupported("目前只能查還沒付清的訂單，已付清清單尚未開放。");
@@ -266,18 +286,36 @@ function pickAction(domain: Domain, a: Analysis, last?: Action): Pick | undefine
       if (id in questions) return id as Action;
     }
   }
+  // 「查訂單 A-1024」「A-1024 有什麼」：沒說要查什麼，列出訂單內容（含客人與品項）。
+  if (domain === "order" && (a.facets.size === 0 || f("products"))) return "order.items";
   return undefined;
 }
 
 /* ------------------------------------------------------------ 對象判斷 */
 
 /** 依問題字面決定領域；回傳 undefined 代表要看上下文。 */
-function explicitDomain(a: Analysis, page?: Domain): Domain | Plan | undefined {
+function explicitDomain(a: Analysis, page?: Domain, selected = 0): Domain | Plan | undefined {
   const f = (name: Facet) => a.facets.has(name);
   const nonType = a.names;
 
   // 「現在沒付款的人有誰」「哪些客人還沒出貨」：列出全部訂單，不找某一位客人。
-  if (WHO.test(a.n) && !a.refs.length && !a.previousRound && !a.words.procurementStrong && (f("payment") || f("packing") || f("shipping"))) return "orders";
+  // 沒有名字時，「沒付款的客人」「未付款的有哪些」「欠款名單」也是問全部訂單。
+  const onForm = page === "procurement" && selected > 0;
+  const listAsk =
+    (WHO.test(a.n) && !onForm && !a.names.some((s) => ORDER_ID.test(s))) ||
+    (!a.names.length &&
+      (!a.followUp || /^還有(哪|誰)/.test(a.n)) &&
+      !a.words.product &&
+      !selected &&
+      (page === undefined || !isSubject(page)) &&
+      // 「未付款」「已出貨」這種只有關鍵字的非問句，也是要清單。
+      (LIST_CUE.test(a.n) || !ASK_END.test(a.n)));
+  if (listAsk && !a.refs.length && !f("settled") && !a.words.finance && !a.previousRound && !a.words.procurementStrong && (f("payment") || f("packing") || f("shipping"))) return "orders";
+
+  // 單筆訂單的付款紀錄與來源（尚未開放）：要在帳務、作品判斷之前攔下，免得被當成本期帳務或角色出處。
+  const orderAsk = a.refs.includes("order") || a.words.order || (nonType.length > 0 && ORDER_ID.test(nonType[0]));
+  if (orderAsk && lex.ORDER_PAYMENT_LOG.test(a.n)) return unsupported("訂單的逐筆付款紀錄尚未開放；可以問「這筆訂單還差多少付款？」。");
+  if (orderAsk && lex.ORDER_SOURCE.test(a.n)) return unsupported("訂單來源查詢尚未開放；可以問「這筆訂單有哪些商品？」。");
 
   if (f("whoBought"))
     return unsupported("目前不支援從商品反查是哪些客人買的。可以先選一位客人，再問「他買過哪些商品？」");
@@ -299,11 +337,17 @@ function explicitDomain(a: Analysis, page?: Domain): Domain | Plan | undefined {
   const idLike = nonType.length > 0 && ORDER_ID.test(nonType[0]);
   // 叫貨頁上的編號（「T1 加上 O6 後有哪些未付清件數」）：問的是叫貨表單，不是訂單。
   if (page === "procurement" && idLike && (f("payment") || f("procuredDone") || /件數|品項/.test(a.n))) return "procurement";
+  // 「T1 還有誰沒付」：編號加上「誰」是一群人，只有叫貨表單會有一群人。
+  if (idLike && WHO.test(a.n) && f("payment")) return "procurement";
+  const longId = idLike && /-|\d{3,}/.test(nonType[0]);
+  if (longId && (f("products") || /(是誰的|誰的單|哪位的)/.test(a.n))) return "order";
   if (!a.words.customer && idLike && (f("payment") || f("packing") || f("shipping") || f("items"))) return "order";
   if (a.words.order && (nonType.some((n) => ORDER_ID.test(n)) || !nonType.length)) {
     if (nonType.some((n) => ORDER_ID.test(n))) return "order";
     return "orders";
   }
+  // 「賴瑞的訂單」「賴瑞的歷史訂單」：名字不是單號，就是這位客人的訂單。
+  if (a.words.order && nonType.length && !idLike) return "customer";
   if (a.words.customer || (nonType.length && (f("purchases") || ((f("payment") || f("shipping") || f("packing")) && !a.words.product))))
     return "customer";
   if (a.words.character || a.words.work) {
@@ -320,8 +364,17 @@ function explicitDomain(a: Analysis, page?: Domain): Domain | Plan | undefined {
 
   // 一般庫存：沒有名字、沒有品類、明說整體範圍（或不是追問）的問題。
   if (isWholeInventory(a) && (WHOLE_SCOPE.test(a.n) || !a.followUp)) return "inventory";
-  if (f("today") && (a.words.order || /幾筆/.test(a.n))) return "orders";
+  if (f("today") && (a.words.order || /幾筆|幾單|單數|接了/.test(a.n))) return "orders";
   return undefined;
+}
+
+/**
+ * 「冬季預購還有誰沒付」「冬季預購各品項要叫幾個」：預購表單名稱＋叫貨題，不是預購查詢缺口。
+ * 「預購」前面要接著名稱；「哪些預購還沒付清」問的是預購單本身，仍是缺口。
+ */
+function preorderForm(n: string) {
+  const f = lex.FACETS;
+  return /(?<![哪那這些有的幾])[\p{L}\p{N}]預購/u.test(n) && (f.payment.test(n) || f.procureQty.test(n) || f.procuredDone.test(n) || /(品項|幾件|件數)/.test(n));
 }
 
 function isWholeInventory(a: Analysis) {
@@ -396,7 +449,11 @@ function parseOne(question: string, context: Context): Plan {
   if (lex.CALENDAR_PATTERN.test(n))
     return unsupported("目前只支援今天、本期、上期、本批和上一批；指定月份或日期區間尚未開放。");
   // 預購表單名稱常含「預購」：問的是本批／上一批叫貨就照叫貨處理。
-  const procurementAsk = lex.PREVIOUS_ROUND.test(n) || /(叫貨|採購|本批|這批|結單|訂貨)/.test(n);
+  const procurementAsk =
+    lex.PREVIOUS_ROUND.test(n) ||
+    /(叫貨|採購|本批|這批|結單|訂貨)/.test(n) ||
+    (context.page === "procurement" && context.selected.includes("procurement")) ||
+    preorderForm(n);
   for (const [re, message] of lex.GAP_PATTERNS)
     if (re.test(n) && !(procurementAsk && re === lex.GAP_PATTERNS[0][0])) return unsupported(message);
 
@@ -416,7 +473,7 @@ function parseOne(question: string, context: Context): Plan {
     a.refs.push(target);
   }
 
-  let domain = explicitDomain(a, context.page);
+  let domain = explicitDomain(a, context.page, context.selected.length);
   if (domain && typeof domain === "object") return domain;
 
   // 換個名字追問：「那小晴呢？」沿用上一題，只換對象。
@@ -463,7 +520,8 @@ function parseOne(question: string, context: Context): Plan {
     return ready(picked, "none", a);
   }
   // 叫貨表單在頁面上選定：句中的訂單或商品編號（O6、P1）不是表單，沿用已選的表單。
-  if (domain === "procurement" && selected.has("procurement") && !a.refs.includes("procurement"))
+  // 說出表單名稱（「冬季預購可以叫多少」）時用說出的表單。
+  if (domain === "procurement" && selected.has("procurement") && !a.refs.includes("procurement") && a.names.every((s) => ORDER_ID.test(s)))
     return ready(picked, "selected", a);
   if (a.names.length) return ready(picked, "explicit", a);
   if (!selected.has(domain))
@@ -525,13 +583,15 @@ function ready(action: Action, subject: "selected" | "explicit" | "none", a: Ana
   if (a.types.length && !product && !FILTERABLE.has(action) && domainOf(action) !== "orders" && domainOf(action) !== "finance")
     return clarify(`這類問題還不能依「${a.types[0]}」分類篩選。可以改問「${questions[action]}」查看全部。`);
   const general = domainOf(action) === "orders" || domainOf(action) === "finance";
+  // 訂單題：對象是像編號的那個片段（「查訂單 A-1024」）。
+  const lead = domainOf(action) === "order" ? (a.names.find((s) => ORDER_ID.test(s)) ?? a.names[0]) : a.names[0];
   const terms = (
     product
       ? subject === "explicit"
-        ? [a.names[0]]
+        ? [lead]
         : []
       : subject === "explicit"
-        ? [a.names[0], ...a.types]
+        ? [lead, ...a.types]
         : general
           ? []
           : a.types

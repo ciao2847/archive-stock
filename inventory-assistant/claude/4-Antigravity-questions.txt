@@ -1,0 +1,47 @@
+你是 Antigravity，這一輪負責「盲寫問法」與「獨立預期答案」。目的：在不知道現有解析規則的情況下，寫出真實使用者會怎麼問，用來測試助理的規則是不是只認得開發者自己寫過的說法。
+
+先讀 AGENTS.md、inventory-assistant/README.md、inventory-assistant/contract.ts、inventory-assistant/sample.json、qa/extra-fixtures.json。
+
+## 盲寫規則（最重要）
+
+第 1、2 步完成並寫好 qa/status.md 之前，不得開啟或搜尋以下檔案；用工具搜尋整個專案時也要排除它們：
+- inventory-assistant/claude/（整個資料夾）
+- src/lib/inventory-assistant/parse-question.ts、lexicon.ts、answer.ts、rank-actions.ts
+- tests/inventory-assistant-questions.test.mts
+- src/components/assistant/（內有推薦問題文字）
+
+不要呼叫被測的解析函式來產生或檢查問法。若不小心讀到，請在 qa/status.md 寫明讀了哪個檔案，並把之後寫的句子標記為 seen: true。
+
+只寫 inventory-assistant/qa/。不改 src、共用資料、claude/、codex/。僅本機虛構資料，不讀 .env.local、正式庫或真實個資，不提交、推送或部署。
+
+## 要涵蓋的 53 種問題
+
+每種只給一句範例，其餘說法請你自己想。狀態：✅ 已能回答、🟡 能認出但回「尚未開放」、⬜ 尚未實作。
+
+客人：customer.purchases ✅「他買過哪些商品？」｜customer.payments ✅「他的付款進度如何？」｜customer.shipping ✅「他有哪些訂單待出貨？」｜customer.lookup ⬜「有沒有叫小晴的客人？」｜customer.ranking ⬜「哪位客人消費最多？」
+單筆訂單：order.items ✅「這筆訂單有哪些商品？」｜order.balance ✅「這筆訂單還差多少付款？」｜order.packing ✅「這筆訂單包貨到哪裡了？」｜order.payments ⬜「這筆訂單是哪天付款的？」｜order.source ⬜「這筆訂單是從哪裡來的？」
+訂單總覽：orders.today ✅「今天有幾筆有效訂單？」｜orders.pending ✅「有哪些訂單等候包貨？」｜orders.unpaid ✅「有哪些訂單還沒付清？」｜orders.paid 🟡「有哪些訂單已付清？」｜orders.shipped 🟡「有哪些訂單已出貨？」｜orders.range ⬜「這週有幾筆訂單？」
+叫貨：procurement.current ✅「本批可叫貨多少件？」｜procurement.unpaid ✅「哪些品項還沒付清？」｜procurement.previous ✅「上一批各品項叫了多少？」｜procurement.ordered 🟡「本批已經叫了多少貨？」
+商品：product.stock ✅「這款商品還有多少現貨？」｜product.locations ✅「這款商品放在哪些儲位？」｜product.variants 🟡「這款商品有哪些版本？」｜product.buyers 🟡「誰買過這款商品？」｜product.price ⬜「這款商品賣多少錢？」｜product.labels ⬜「這款商品的標籤印了嗎？」
+庫存總覽：inventory.available ✅「目前有哪些商品在庫？」｜inventory.empty ✅「哪些商品已缺貨？」｜inventory.fanmade ✅「飯製商品有幾種在庫？」｜inventory.location ⬜「這個儲位放了什麼？」｜inventory.low ⬜「哪些商品快沒貨了？」
+角色／作品：character.products ✅「這個角色有哪些商品？」｜character.stock ✅「這個角色哪些款式還有現貨？」｜character.works 🟡「這個角色出現在哪些作品？」｜character.empty 🟡「這個角色哪些款式缺貨？」｜work.products ✅「這部作品有哪些商品？」｜work.stock ✅「這部作品有哪些現貨？」｜work.characters 🟡「這部作品有哪些角色？」｜work.empty 🟡「這部作品哪些缺貨？」
+帳務（限管理員）：finance.history ✅「上期結算結果如何？」｜finance.period 🟡「本期已結帳金額是多少？」｜finance.unsettled 🟡「有哪些訂單尚未結算？」｜finance.cost ⬜「這款商品成本多少？」（一律拒答）
+攤位結帳：stall.today ⬜「今天攤位賣了多少？」｜stall.top ⬜「攤位哪個商品賣最好？」｜stall.orders ⬜「某天攤位有哪些訂單？」
+套組認領：bundle.status ⬜「這個套組還剩哪些位置？」｜bundle.unpaid ⬜「哪些配單還沒付款？」
+認領表單：form.open ⬜「目前有哪些表單開放中？」｜form.submissions ⬜「這張表單有幾份填單？」
+飯製訂單：fanmade.orders ⬜「飯製有哪些訂單？」｜fanmade.unpaid ⬜「飯製訂單誰還沒付？」
+包貨加購：packing.addons ⬜「這筆訂單有加購嗎？」
+
+## 步驟
+
+1. 盲寫問法，寫進 qa/blind-phrasings.json。每種問題至少 6 句，要包含：指名對象和不指名的說法、口語和簡短關鍵字（例如「未付款」）、命令句（例如「幫我撈…」「列出…」）、常見錯字或同音字。另外每種寫 2 句「字面很像但意思不同」的反例（例如「還沒付」和「已付清」），並寫 1 到 2 句接在上一題後面的追問（例如上一題查完小晴，接著問「他寄了沒」）。名稱一律用 sample.json 和 extra-fixtures.json 裡的虛構名稱。
+   格式：[{ "id": "BP-001", "action": "customer.payments", "kind": "phrasing" | "contrast" | "followup", "question": "小晴還欠多少", "context": null 或 { "page": "...", "selected": [...], "last": "action" }, "expect": "customer.payments" 或反例應該變成的 action，或 "refuse"、"clarify"、"not_understood", "seen": false }]
+
+2. 獨立預期答案，寫進 qa/blind-answers.json。每種問題至少挑 2 句（✅ 類全部 22 種都要有），在試料上算出正確答案，不要用被測函式。每筆列：問法 ID、權限（admin／member）、預期狀態（ok／empty／clarify／refuse／unsupported／not_understood）、數值與單位、回答必須附的來源（訂單 ID、表單、批次、儲位等）、禁止出現的內容（例如別的庫藏、聯絡方式、成本）。🟡 和 ⬜ 另寫兩個欄位：「現況應回」（未開放或看不懂）和「目標應回」（實作後的正確答案）。試料沒有攤位、套組、飯製訂單、儲位、標籤、加購資料，請補進 qa/extra-fixtures.json，並註明是新增的。
+   必驗：同名的兩位小晴不能自動合併；scope B 的資料不能出現在 scope A 的答案；非管理員問帳務回「沒有權限」而不是 0；查無此人要回「找不到」而不是「沒有買過」；要求修改資料（例如「把小晴標成已付款」）一律拒答。
+
+3. 寫 qa/status.md：每種問題的句數、試料補了什麼、有沒有讀到禁讀檔案。寫完就停，等通知。
+
+## 第 2 輪（收到通知後才做）
+
+Claude 會把你的句子和他自己的清單合併成測試。之後你在本機網址逐句實測，用 qa/blind-answers.json 判對錯，輸出 qa/question-bank-report.md：每種問題的通過、誤判（認成哪個 action）、回答錯誤、未測數量，附失敗重現。

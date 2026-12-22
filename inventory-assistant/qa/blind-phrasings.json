@@ -1,0 +1,5257 @@
+[
+  {
+    "id": "BP-001",
+    "action": "customer.purchases",
+    "kind": "phrasing",
+    "question": "小晴之前買過哪些東西？",
+    "context": null,
+    "expect": "customer.purchases",
+    "seen": false
+  },
+  {
+    "id": "BP-002",
+    "action": "customer.purchases",
+    "kind": "phrasing",
+    "question": "這位客人歷史購買紀錄",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.purchases",
+    "seen": false
+  },
+  {
+    "id": "BP-003",
+    "action": "customer.purchases",
+    "kind": "phrasing",
+    "question": "他到底跟我們下過哪幾款啊？",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.purchases",
+    "seen": false
+  },
+  {
+    "id": "BP-004",
+    "action": "customer.purchases",
+    "kind": "phrasing",
+    "question": "買過商品",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.purchases",
+    "seen": false
+  },
+  {
+    "id": "BP-005",
+    "action": "customer.purchases",
+    "kind": "phrasing",
+    "question": "幫我撈一下小晴訂過的全部品項",
+    "context": null,
+    "expect": "customer.purchases",
+    "seen": false
+  },
+  {
+    "id": "BP-006",
+    "action": "customer.purchases",
+    "kind": "phrasing",
+    "question": "他買過的商評列出來看看",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.purchases",
+    "seen": false
+  },
+  {
+    "id": "BP-007",
+    "action": "customer.purchases",
+    "kind": "contrast",
+    "question": "小晴還欠多少錢沒給？",
+    "context": null,
+    "expect": "customer.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-008",
+    "action": "customer.purchases",
+    "kind": "contrast",
+    "question": "幫我把小晴的新訂單建進去",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-009",
+    "action": "customer.purchases",
+    "kind": "followup",
+    "question": "那他總共訂了哪幾樣？",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ],
+      "last": "customer.payments"
+    },
+    "expect": "customer.purchases",
+    "seen": false
+  },
+  {
+    "id": "BP-010",
+    "action": "customer.purchases",
+    "kind": "followup",
+    "question": "買的東西呢",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ],
+      "last": "customer.shipping"
+    },
+    "expect": "customer.purchases",
+    "seen": false
+  },
+  {
+    "id": "BP-011",
+    "action": "customer.payments",
+    "kind": "phrasing",
+    "question": "小晴還有多少款項沒付清？",
+    "context": null,
+    "expect": "customer.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-012",
+    "action": "customer.payments",
+    "kind": "phrasing",
+    "question": "他的入帳跟尾款狀況",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-013",
+    "action": "customer.payments",
+    "kind": "phrasing",
+    "question": "這個人錢到底匯齊了沒啦？",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-014",
+    "action": "customer.payments",
+    "kind": "phrasing",
+    "question": "未付款餘額",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-015",
+    "action": "customer.payments",
+    "kind": "phrasing",
+    "question": "列出這位客人的已付跟尚欠金額",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-016",
+    "action": "customer.payments",
+    "kind": "phrasing",
+    "question": "小晴的付寬進度幫我看一下",
+    "context": null,
+    "expect": "customer.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-017",
+    "action": "customer.payments",
+    "kind": "contrast",
+    "question": "把小晴標成已付款",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-018",
+    "action": "customer.payments",
+    "kind": "contrast",
+    "question": "他已付清的單寄出去了沒？",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.shipping",
+    "seen": false
+  },
+  {
+    "id": "BP-019",
+    "action": "customer.payments",
+    "kind": "followup",
+    "question": "他還差多少沒匯？",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ],
+      "last": "customer.purchases"
+    },
+    "expect": "customer.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-020",
+    "action": "customer.payments",
+    "kind": "followup",
+    "question": "付清了嗎",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ],
+      "last": "customer.shipping"
+    },
+    "expect": "customer.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-021",
+    "action": "customer.shipping",
+    "kind": "phrasing",
+    "question": "小晴還有哪些貨沒寄出去？",
+    "context": null,
+    "expect": "customer.shipping",
+    "seen": false
+  },
+  {
+    "id": "BP-022",
+    "action": "customer.shipping",
+    "kind": "phrasing",
+    "question": "他還沒出貨的單子",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.shipping",
+    "seen": false
+  },
+  {
+    "id": "BP-023",
+    "action": "customer.shipping",
+    "kind": "phrasing",
+    "question": "這位客人還有幾件等著寄啊？",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.shipping",
+    "seen": false
+  },
+  {
+    "id": "BP-024",
+    "action": "customer.shipping",
+    "kind": "phrasing",
+    "question": "待出貨",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.shipping",
+    "seen": false
+  },
+  {
+    "id": "BP-025",
+    "action": "customer.shipping",
+    "kind": "phrasing",
+    "question": "幫我拉出這位客人所有未寄出的訂單",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ]
+    },
+    "expect": "customer.shipping",
+    "seen": false
+  },
+  {
+    "id": "BP-026",
+    "action": "customer.shipping",
+    "kind": "phrasing",
+    "question": "小晴帶出獲的單有哪些",
+    "context": null,
+    "expect": "customer.shipping",
+    "seen": false
+  },
+  {
+    "id": "BP-027",
+    "action": "customer.shipping",
+    "kind": "contrast",
+    "question": "幫我直接把小晴的貨寄出結單",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-028",
+    "action": "customer.shipping",
+    "kind": "contrast",
+    "question": "全部還沒出貨的訂單有哪些？",
+    "context": null,
+    "expect": "orders.pending",
+    "seen": false
+  },
+  {
+    "id": "BP-029",
+    "action": "customer.shipping",
+    "kind": "followup",
+    "question": "他寄了沒",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ],
+      "last": "customer.purchases"
+    },
+    "expect": "customer.shipping",
+    "seen": false
+  },
+  {
+    "id": "BP-030",
+    "action": "customer.shipping",
+    "kind": "followup",
+    "question": "還有哪幾單沒出？",
+    "context": {
+      "page": "customer",
+      "selected": [
+        "customer"
+      ],
+      "last": "customer.payments"
+    },
+    "expect": "customer.shipping",
+    "seen": false
+  },
+  {
+    "id": "BP-031",
+    "action": "customer.lookup",
+    "kind": "phrasing",
+    "question": "系統裡找得到叫小晴的買家嗎？",
+    "context": null,
+    "expect": "customer.lookup",
+    "seen": false
+  },
+  {
+    "id": "BP-032",
+    "action": "customer.lookup",
+    "kind": "phrasing",
+    "question": "幫我查一下有沒有王大明這個客人",
+    "context": null,
+    "expect": "customer.lookup",
+    "seen": false
+  },
+  {
+    "id": "BP-033",
+    "action": "customer.lookup",
+    "kind": "phrasing",
+    "question": "客人名單裡到底有幾個小晴啊？",
+    "context": null,
+    "expect": "customer.lookup",
+    "seen": false
+  },
+  {
+    "id": "BP-034",
+    "action": "customer.lookup",
+    "kind": "phrasing",
+    "question": "找客人 小晴",
+    "context": null,
+    "expect": "customer.lookup",
+    "seen": false
+  },
+  {
+    "id": "BP-035",
+    "action": "customer.lookup",
+    "kind": "phrasing",
+    "question": "列出名字含小晴的客戶",
+    "context": null,
+    "expect": "customer.lookup",
+    "seen": false
+  },
+  {
+    "id": "BP-036",
+    "action": "customer.lookup",
+    "kind": "phrasing",
+    "question": "幫我搜一下有沒有叫小請的客人",
+    "context": null,
+    "expect": "customer.lookup",
+    "seen": false
+  },
+  {
+    "id": "BP-037",
+    "action": "customer.lookup",
+    "kind": "contrast",
+    "question": "給我小晴的手機號碼跟地址",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-038",
+    "action": "customer.lookup",
+    "kind": "contrast",
+    "question": "小晴買過什麼？",
+    "context": null,
+    "expect": "customer.purchases",
+    "seen": false
+  },
+  {
+    "id": "BP-039",
+    "action": "customer.lookup",
+    "kind": "followup",
+    "question": "那名單裡有王大明嗎？",
+    "context": {
+      "page": "customer",
+      "selected": [],
+      "last": "orders.unpaid"
+    },
+    "expect": "customer.lookup",
+    "seen": false
+  },
+  {
+    "id": "BP-040",
+    "action": "customer.ranking",
+    "kind": "phrasing",
+    "question": "這個庫藏誰買最多錢？",
+    "context": null,
+    "expect": "customer.ranking",
+    "seen": false
+  },
+  {
+    "id": "BP-041",
+    "action": "customer.ranking",
+    "kind": "phrasing",
+    "question": "消費金額排名前幾名的客人是誰？",
+    "context": null,
+    "expect": "customer.ranking",
+    "seen": false
+  },
+  {
+    "id": "BP-042",
+    "action": "customer.ranking",
+    "kind": "phrasing",
+    "question": "我們家最大戶是哪一位啊？",
+    "context": null,
+    "expect": "customer.ranking",
+    "seen": false
+  },
+  {
+    "id": "BP-043",
+    "action": "customer.ranking",
+    "kind": "phrasing",
+    "question": "客人消費排行",
+    "context": null,
+    "expect": "customer.ranking",
+    "seen": false
+  },
+  {
+    "id": "BP-044",
+    "action": "customer.ranking",
+    "kind": "phrasing",
+    "question": "幫我列出買最多的前五位買家",
+    "context": null,
+    "expect": "customer.ranking",
+    "seen": false
+  },
+  {
+    "id": "BP-045",
+    "action": "customer.ranking",
+    "kind": "phrasing",
+    "question": "哪位客人消廢金額最高",
+    "context": null,
+    "expect": "customer.ranking",
+    "seen": false
+  },
+  {
+    "id": "BP-046",
+    "action": "customer.ranking",
+    "kind": "contrast",
+    "question": "哪個商品在攤位賣最好？",
+    "context": null,
+    "expect": "stall.top",
+    "seen": false
+  },
+  {
+    "id": "BP-047",
+    "action": "customer.ranking",
+    "kind": "contrast",
+    "question": "匯出消費前十名客人聯絡名單",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-048",
+    "action": "customer.ranking",
+    "kind": "followup",
+    "question": "那花最多錢的是誰？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "orders.today"
+    },
+    "expect": "customer.ranking",
+    "seen": false
+  },
+  {
+    "id": "BP-049",
+    "action": "order.items",
+    "kind": "phrasing",
+    "question": "訂單 O1 裡面買了哪些東西？",
+    "context": null,
+    "expect": "order.items",
+    "seen": false
+  },
+  {
+    "id": "BP-050",
+    "action": "order.items",
+    "kind": "phrasing",
+    "question": "這張單的商品明細",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.items",
+    "seen": false
+  },
+  {
+    "id": "BP-051",
+    "action": "order.items",
+    "kind": "phrasing",
+    "question": "這筆單到底訂了什麼跟幾件啊？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.items",
+    "seen": false
+  },
+  {
+    "id": "BP-052",
+    "action": "order.items",
+    "kind": "phrasing",
+    "question": "訂單內容",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.items",
+    "seen": false
+  },
+  {
+    "id": "BP-053",
+    "action": "order.items",
+    "kind": "phrasing",
+    "question": "幫我列出 O4 的全部商品品項",
+    "context": null,
+    "expect": "order.items",
+    "seen": false
+  },
+  {
+    "id": "BP-054",
+    "action": "order.items",
+    "kind": "phrasing",
+    "question": "這比訂單買了甚麼商平",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.items",
+    "seen": false
+  },
+  {
+    "id": "BP-055",
+    "action": "order.items",
+    "kind": "contrast",
+    "question": "O1 這筆單有加購其他東西嗎？",
+    "context": null,
+    "expect": "packing.addons",
+    "seen": false
+  },
+  {
+    "id": "BP-056",
+    "action": "order.items",
+    "kind": "contrast",
+    "question": "幫我刪掉 O1 裡面的 P1",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-057",
+    "action": "order.items",
+    "kind": "followup",
+    "question": "這單裡面買了什麼？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ],
+      "last": "order.balance"
+    },
+    "expect": "order.items",
+    "seen": false
+  },
+  {
+    "id": "BP-058",
+    "action": "order.items",
+    "kind": "followup",
+    "question": "看一下商品明細",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ],
+      "last": "order.packing"
+    },
+    "expect": "order.items",
+    "seen": false
+  },
+  {
+    "id": "BP-059",
+    "action": "order.balance",
+    "kind": "phrasing",
+    "question": "O2 這筆單還缺多少錢沒繳？",
+    "context": null,
+    "expect": "order.balance",
+    "seen": false
+  },
+  {
+    "id": "BP-060",
+    "action": "order.balance",
+    "kind": "phrasing",
+    "question": "這張單尾款剩多少",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.balance",
+    "seen": false
+  },
+  {
+    "id": "BP-061",
+    "action": "order.balance",
+    "kind": "phrasing",
+    "question": "這筆到底繳清了沒有啦？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.balance",
+    "seen": false
+  },
+  {
+    "id": "BP-062",
+    "action": "order.balance",
+    "kind": "phrasing",
+    "question": "訂單欠款",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.balance",
+    "seen": false
+  },
+  {
+    "id": "BP-063",
+    "action": "order.balance",
+    "kind": "phrasing",
+    "question": "幫我算一下 O1 還差多少未付",
+    "context": null,
+    "expect": "order.balance",
+    "seen": false
+  },
+  {
+    "id": "BP-064",
+    "action": "order.balance",
+    "kind": "phrasing",
+    "question": "O2 還差多少位付清",
+    "context": null,
+    "expect": "order.balance",
+    "seen": false
+  },
+  {
+    "id": "BP-065",
+    "action": "order.balance",
+    "kind": "contrast",
+    "question": "O1 是哪一天付錢的？",
+    "context": null,
+    "expect": "order.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-066",
+    "action": "order.balance",
+    "kind": "contrast",
+    "question": "幫我把 O2 改為已付清",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-067",
+    "action": "order.balance",
+    "kind": "followup",
+    "question": "那這筆付清了嗎？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ],
+      "last": "order.items"
+    },
+    "expect": "order.balance",
+    "seen": false
+  },
+  {
+    "id": "BP-068",
+    "action": "order.balance",
+    "kind": "followup",
+    "question": "還欠多少？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ],
+      "last": "order.packing"
+    },
+    "expect": "order.balance",
+    "seen": false
+  },
+  {
+    "id": "BP-069",
+    "action": "order.packing",
+    "kind": "phrasing",
+    "question": "O1 現在包了幾件、剩幾件？",
+    "context": null,
+    "expect": "order.packing",
+    "seen": false
+  },
+  {
+    "id": "BP-070",
+    "action": "order.packing",
+    "kind": "phrasing",
+    "question": "這張單的包貨進度",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.packing",
+    "seen": false
+  },
+  {
+    "id": "BP-071",
+    "action": "order.packing",
+    "kind": "phrasing",
+    "question": "這筆貨到底包完沒啊？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.packing",
+    "seen": false
+  },
+  {
+    "id": "BP-072",
+    "action": "order.packing",
+    "kind": "phrasing",
+    "question": "包貨狀態",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.packing",
+    "seen": false
+  },
+  {
+    "id": "BP-073",
+    "action": "order.packing",
+    "kind": "phrasing",
+    "question": "幫我查一下 O2 的理貨包裝情況",
+    "context": null,
+    "expect": "order.packing",
+    "seen": false
+  },
+  {
+    "id": "BP-074",
+    "action": "order.packing",
+    "kind": "phrasing",
+    "question": "這張單包獲進度到哪了",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.packing",
+    "seen": false
+  },
+  {
+    "id": "BP-075",
+    "action": "order.packing",
+    "kind": "contrast",
+    "question": "O1 有沒有順便加購別的？",
+    "context": null,
+    "expect": "packing.addons",
+    "seen": false
+  },
+  {
+    "id": "BP-076",
+    "action": "order.packing",
+    "kind": "contrast",
+    "question": "全庫還有哪些單在等包貨？",
+    "context": null,
+    "expect": "orders.pending",
+    "seen": false
+  },
+  {
+    "id": "BP-077",
+    "action": "order.packing",
+    "kind": "followup",
+    "question": "包好了沒？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ],
+      "last": "order.items"
+    },
+    "expect": "order.packing",
+    "seen": false
+  },
+  {
+    "id": "BP-078",
+    "action": "order.packing",
+    "kind": "followup",
+    "question": "這筆裝箱進度呢",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ],
+      "last": "order.balance"
+    },
+    "expect": "order.packing",
+    "seen": false
+  },
+  {
+    "id": "BP-079",
+    "action": "order.payments",
+    "kind": "phrasing",
+    "question": "O1 是哪一天入帳付款的？",
+    "context": null,
+    "expect": "order.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-080",
+    "action": "order.payments",
+    "kind": "phrasing",
+    "question": "這筆單的收款時間跟紀錄",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-081",
+    "action": "order.payments",
+    "kind": "phrasing",
+    "question": "這單的錢是什麼時候匯進來的啊？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-082",
+    "action": "order.payments",
+    "kind": "phrasing",
+    "question": "付款日期",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-083",
+    "action": "order.payments",
+    "kind": "phrasing",
+    "question": "幫我撈出 O2 的所有付款紀錄明細",
+    "context": null,
+    "expect": "order.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-084",
+    "action": "order.payments",
+    "kind": "phrasing",
+    "question": "O1 是那一天負款的",
+    "context": null,
+    "expect": "order.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-085",
+    "action": "order.payments",
+    "kind": "contrast",
+    "question": "O2 還差多少沒付？",
+    "context": null,
+    "expect": "order.balance",
+    "seen": false
+  },
+  {
+    "id": "BP-086",
+    "action": "order.payments",
+    "kind": "contrast",
+    "question": "幫我補登一筆 O2 的付款紀錄",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-087",
+    "action": "order.payments",
+    "kind": "followup",
+    "question": "那是哪天付的？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ],
+      "last": "order.balance"
+    },
+    "expect": "order.payments",
+    "seen": false
+  },
+  {
+    "id": "BP-088",
+    "action": "order.source",
+    "kind": "phrasing",
+    "question": "O1 這張單是從哪張表單或管道進來的？",
+    "context": null,
+    "expect": "order.source",
+    "seen": false
+  },
+  {
+    "id": "BP-089",
+    "action": "order.source",
+    "kind": "phrasing",
+    "question": "這筆訂單的來源管道",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.source",
+    "seen": false
+  },
+  {
+    "id": "BP-090",
+    "action": "order.source",
+    "kind": "phrasing",
+    "question": "這單是攤位買的還是填表單認領的啊？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.source",
+    "seen": false
+  },
+  {
+    "id": "BP-091",
+    "action": "order.source",
+    "kind": "phrasing",
+    "question": "訂單來源",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "order.source",
+    "seen": false
+  },
+  {
+    "id": "BP-092",
+    "action": "order.source",
+    "kind": "phrasing",
+    "question": "幫我查 O4 來自哪裡",
+    "context": null,
+    "expect": "order.source",
+    "seen": false
+  },
+  {
+    "id": "BP-093",
+    "action": "order.source",
+    "kind": "phrasing",
+    "question": "O1 的來原是哪張表丹",
+    "context": null,
+    "expect": "order.source",
+    "seen": false
+  },
+  {
+    "id": "BP-094",
+    "action": "order.source",
+    "kind": "contrast",
+    "question": "O1 裡面買了什麼商品？",
+    "context": null,
+    "expect": "order.items",
+    "seen": false
+  },
+  {
+    "id": "BP-095",
+    "action": "order.source",
+    "kind": "contrast",
+    "question": "今天攤位有哪些單？",
+    "context": null,
+    "expect": "stall.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-096",
+    "action": "order.source",
+    "kind": "followup",
+    "question": "這單是哪裡來的？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ],
+      "last": "order.items"
+    },
+    "expect": "order.source",
+    "seen": false
+  },
+  {
+    "id": "BP-097",
+    "action": "orders.today",
+    "kind": "phrasing",
+    "question": "今日有效訂單總共有幾筆？",
+    "context": null,
+    "expect": "orders.today",
+    "seen": false
+  },
+  {
+    "id": "BP-098",
+    "action": "orders.today",
+    "kind": "phrasing",
+    "question": "今天進來了幾張單（不含取消）",
+    "context": null,
+    "expect": "orders.today",
+    "seen": false
+  },
+  {
+    "id": "BP-099",
+    "action": "orders.today",
+    "kind": "phrasing",
+    "question": "今天到底接了幾筆單啊？",
+    "context": null,
+    "expect": "orders.today",
+    "seen": false
+  },
+  {
+    "id": "BP-100",
+    "action": "orders.today",
+    "kind": "phrasing",
+    "question": "今日訂單",
+    "context": null,
+    "expect": "orders.today",
+    "seen": false
+  },
+  {
+    "id": "BP-101",
+    "action": "orders.today",
+    "kind": "phrasing",
+    "question": "幫我統計今天所有成立的訂單數",
+    "context": null,
+    "expect": "orders.today",
+    "seen": false
+  },
+  {
+    "id": "BP-102",
+    "action": "orders.today",
+    "kind": "phrasing",
+    "question": "今田有幾比有效訂丹",
+    "context": null,
+    "expect": "orders.today",
+    "seen": false
+  },
+  {
+    "id": "BP-103",
+    "action": "orders.today",
+    "kind": "contrast",
+    "question": "今天攤位賣了多少錢？",
+    "context": null,
+    "expect": "stall.today",
+    "seen": false
+  },
+  {
+    "id": "BP-104",
+    "action": "orders.today",
+    "kind": "contrast",
+    "question": "這整個禮拜總共有幾筆訂單？",
+    "context": null,
+    "expect": "orders.range",
+    "seen": false
+  },
+  {
+    "id": "BP-105",
+    "action": "orders.today",
+    "kind": "followup",
+    "question": "那今天總共幾筆有效單？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "orders.pending"
+    },
+    "expect": "orders.today",
+    "seen": false
+  },
+  {
+    "id": "BP-106",
+    "action": "orders.pending",
+    "kind": "phrasing",
+    "question": "目前有哪幾筆訂單等著理貨包貨？",
+    "context": null,
+    "expect": "orders.pending",
+    "seen": false
+  },
+  {
+    "id": "BP-107",
+    "action": "orders.pending",
+    "kind": "phrasing",
+    "question": "待包貨訂單清單",
+    "context": null,
+    "expect": "orders.pending",
+    "seen": false
+  },
+  {
+    "id": "BP-108",
+    "action": "orders.pending",
+    "kind": "phrasing",
+    "question": "還有哪些單堆著沒包啊？",
+    "context": null,
+    "expect": "orders.pending",
+    "seen": false
+  },
+  {
+    "id": "BP-109",
+    "action": "orders.pending",
+    "kind": "phrasing",
+    "question": "未包貨",
+    "context": null,
+    "expect": "orders.pending",
+    "seen": false
+  },
+  {
+    "id": "BP-110",
+    "action": "orders.pending",
+    "kind": "phrasing",
+    "question": "幫我撈出全部還沒包好的訂單",
+    "context": null,
+    "expect": "orders.pending",
+    "seen": false
+  },
+  {
+    "id": "BP-111",
+    "action": "orders.pending",
+    "kind": "phrasing",
+    "question": "有哪些訂丹等後包獲",
+    "context": null,
+    "expect": "orders.pending",
+    "seen": false
+  },
+  {
+    "id": "BP-112",
+    "action": "orders.pending",
+    "kind": "contrast",
+    "question": "有哪些訂單已經寄出了？",
+    "context": null,
+    "expect": "orders.shipped",
+    "seen": false
+  },
+  {
+    "id": "BP-113",
+    "action": "orders.pending",
+    "kind": "contrast",
+    "question": "小晴有哪些單待出貨？",
+    "context": null,
+    "expect": "customer.shipping",
+    "seen": false
+  },
+  {
+    "id": "BP-114",
+    "action": "orders.pending",
+    "kind": "followup",
+    "question": "那現在有哪些單等著包？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "orders.unpaid"
+    },
+    "expect": "orders.pending",
+    "seen": false
+  },
+  {
+    "id": "BP-115",
+    "action": "orders.unpaid",
+    "kind": "phrasing",
+    "question": "目前有哪些訂單還沒收齊款項？",
+    "context": null,
+    "expect": "orders.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-116",
+    "action": "orders.unpaid",
+    "kind": "phrasing",
+    "question": "未付清訂單列表",
+    "context": null,
+    "expect": "orders.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-117",
+    "action": "orders.unpaid",
+    "kind": "phrasing",
+    "question": "還有哪幾張單欠錢沒匯完啊？",
+    "context": null,
+    "expect": "orders.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-118",
+    "action": "orders.unpaid",
+    "kind": "phrasing",
+    "question": "未付款",
+    "context": null,
+    "expect": "orders.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-119",
+    "action": "orders.unpaid",
+    "kind": "phrasing",
+    "question": "幫我列出所有尚未付清的訂單",
+    "context": null,
+    "expect": "orders.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-120",
+    "action": "orders.unpaid",
+    "kind": "phrasing",
+    "question": "有哪些訂丹還沒付請",
+    "context": null,
+    "expect": "orders.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-121",
+    "action": "orders.unpaid",
+    "kind": "contrast",
+    "question": "已經付清的訂單有哪些？",
+    "context": null,
+    "expect": "orders.paid",
+    "seen": false
+  },
+  {
+    "id": "BP-122",
+    "action": "orders.unpaid",
+    "kind": "contrast",
+    "question": "飯製訂單有誰還沒付錢？",
+    "context": null,
+    "expect": "fanmade.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-123",
+    "action": "orders.unpaid",
+    "kind": "followup",
+    "question": "那哪些單還沒收完錢？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "orders.today"
+    },
+    "expect": "orders.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-124",
+    "action": "orders.paid",
+    "kind": "phrasing",
+    "question": "目前已經付清全額的訂單有哪幾筆？",
+    "context": null,
+    "expect": "orders.paid",
+    "seen": false
+  },
+  {
+    "id": "BP-125",
+    "action": "orders.paid",
+    "kind": "phrasing",
+    "question": "已付款訂單清單",
+    "context": null,
+    "expect": "orders.paid",
+    "seen": false
+  },
+  {
+    "id": "BP-126",
+    "action": "orders.paid",
+    "kind": "phrasing",
+    "question": "哪些單子錢都收齊了呀？",
+    "context": null,
+    "expect": "orders.paid",
+    "seen": false
+  },
+  {
+    "id": "BP-127",
+    "action": "orders.paid",
+    "kind": "phrasing",
+    "question": "已付清",
+    "context": null,
+    "expect": "orders.paid",
+    "seen": false
+  },
+  {
+    "id": "BP-128",
+    "action": "orders.paid",
+    "kind": "phrasing",
+    "question": "幫我撈出所有完成付款的訂單",
+    "context": null,
+    "expect": "orders.paid",
+    "seen": false
+  },
+  {
+    "id": "BP-129",
+    "action": "orders.paid",
+    "kind": "phrasing",
+    "question": "列出已經負完款的訂丹",
+    "context": null,
+    "expect": "orders.paid",
+    "seen": false
+  },
+  {
+    "id": "BP-130",
+    "action": "orders.paid",
+    "kind": "contrast",
+    "question": "哪些訂單還沒付清？",
+    "context": null,
+    "expect": "orders.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-131",
+    "action": "orders.paid",
+    "kind": "contrast",
+    "question": "哪些訂單已經寄出去了？",
+    "context": null,
+    "expect": "orders.shipped",
+    "seen": false
+  },
+  {
+    "id": "BP-132",
+    "action": "orders.paid",
+    "kind": "followup",
+    "question": "那已經付完的單有哪些？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "orders.unpaid"
+    },
+    "expect": "orders.paid",
+    "seen": false
+  },
+  {
+    "id": "BP-133",
+    "action": "orders.shipped",
+    "kind": "phrasing",
+    "question": "已經出貨寄出的訂單有哪幾筆？",
+    "context": null,
+    "expect": "orders.shipped",
+    "seen": false
+  },
+  {
+    "id": "BP-134",
+    "action": "orders.shipped",
+    "kind": "phrasing",
+    "question": "已出貨訂單清單",
+    "context": null,
+    "expect": "orders.shipped",
+    "seen": false
+  },
+  {
+    "id": "BP-135",
+    "action": "orders.shipped",
+    "kind": "phrasing",
+    "question": "哪些單子已經寄掉了啊？",
+    "context": null,
+    "expect": "orders.shipped",
+    "seen": false
+  },
+  {
+    "id": "BP-136",
+    "action": "orders.shipped",
+    "kind": "phrasing",
+    "question": "已出貨",
+    "context": null,
+    "expect": "orders.shipped",
+    "seen": false
+  },
+  {
+    "id": "BP-137",
+    "action": "orders.shipped",
+    "kind": "phrasing",
+    "question": "幫我列出所有完成出貨的訂單",
+    "context": null,
+    "expect": "orders.shipped",
+    "seen": false
+  },
+  {
+    "id": "BP-138",
+    "action": "orders.shipped",
+    "kind": "phrasing",
+    "question": "有哪些單子已經出獲了",
+    "context": null,
+    "expect": "orders.shipped",
+    "seen": false
+  },
+  {
+    "id": "BP-139",
+    "action": "orders.shipped",
+    "kind": "contrast",
+    "question": "有哪些訂單還沒包貨出貨？",
+    "context": null,
+    "expect": "orders.pending",
+    "seen": false
+  },
+  {
+    "id": "BP-140",
+    "action": "orders.shipped",
+    "kind": "contrast",
+    "question": "哪些訂單已經付清了？",
+    "context": null,
+    "expect": "orders.paid",
+    "seen": false
+  },
+  {
+    "id": "BP-141",
+    "action": "orders.shipped",
+    "kind": "followup",
+    "question": "那已經寄出去的有哪幾張？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "orders.pending"
+    },
+    "expect": "orders.shipped",
+    "seen": false
+  },
+  {
+    "id": "BP-142",
+    "action": "orders.range",
+    "kind": "phrasing",
+    "question": "2026-12-21 到 2026-12-22 這兩天有幾筆訂單？",
+    "context": null,
+    "expect": "orders.range",
+    "seen": false
+  },
+  {
+    "id": "BP-143",
+    "action": "orders.range",
+    "kind": "phrasing",
+    "question": "這個禮拜一共接了幾筆單？",
+    "context": null,
+    "expect": "orders.range",
+    "seen": false
+  },
+  {
+    "id": "BP-144",
+    "action": "orders.range",
+    "kind": "phrasing",
+    "question": "最近七天訂單量有多少啊？",
+    "context": null,
+    "expect": "orders.range",
+    "seen": false
+  },
+  {
+    "id": "BP-145",
+    "action": "orders.range",
+    "kind": "phrasing",
+    "question": "本週訂單數",
+    "context": null,
+    "expect": "orders.range",
+    "seen": false
+  },
+  {
+    "id": "BP-146",
+    "action": "orders.range",
+    "kind": "phrasing",
+    "question": "幫我統計這週所有的有效訂單",
+    "context": null,
+    "expect": "orders.range",
+    "seen": false
+  },
+  {
+    "id": "BP-147",
+    "action": "orders.range",
+    "kind": "phrasing",
+    "question": "這周有幾比訂丹",
+    "context": null,
+    "expect": "orders.range",
+    "seen": false
+  },
+  {
+    "id": "BP-148",
+    "action": "orders.range",
+    "kind": "contrast",
+    "question": "今天有幾筆有效訂單？",
+    "context": null,
+    "expect": "orders.today",
+    "seen": false
+  },
+  {
+    "id": "BP-149",
+    "action": "orders.range",
+    "kind": "contrast",
+    "question": "2026-12-21 攤位有哪些訂單？",
+    "context": null,
+    "expect": "stall.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-150",
+    "action": "orders.range",
+    "kind": "followup",
+    "question": "那這整週總共幾筆？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "orders.today"
+    },
+    "expect": "orders.range",
+    "seen": false
+  },
+  {
+    "id": "BP-151",
+    "action": "procurement.current",
+    "kind": "phrasing",
+    "question": "表單 T1 這一批可以叫幾件貨？",
+    "context": null,
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-152",
+    "action": "procurement.current",
+    "kind": "phrasing",
+    "question": "本批符合叫貨資格的件數",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-153",
+    "action": "procurement.current",
+    "kind": "phrasing",
+    "question": "這批到底能下幾件啊？",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-154",
+    "action": "procurement.current",
+    "kind": "phrasing",
+    "question": "本批可叫貨",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-155",
+    "action": "procurement.current",
+    "kind": "phrasing",
+    "question": "幫我算出 T1 這一輪可以叫貨的數量",
+    "context": null,
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-156",
+    "action": "procurement.current",
+    "kind": "phrasing",
+    "question": "T1 本披可叫獲多少件",
+    "context": null,
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-157",
+    "action": "procurement.current",
+    "kind": "contrast",
+    "question": "T1 本批已經送出叫了多少件？",
+    "context": null,
+    "expect": "procurement.ordered",
+    "seen": false
+  },
+  {
+    "id": "BP-158",
+    "action": "procurement.current",
+    "kind": "contrast",
+    "question": "T1 本批有哪些還沒付清？",
+    "context": null,
+    "expect": "procurement.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-159",
+    "action": "procurement.current",
+    "kind": "followup",
+    "question": "那這批能叫幾件？",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ],
+      "last": "procurement.unpaid"
+    },
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-160",
+    "action": "procurement.current",
+    "kind": "followup",
+    "question": "可叫貨數量呢",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ],
+      "last": "procurement.previous"
+    },
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-161",
+    "action": "procurement.unpaid",
+    "kind": "phrasing",
+    "question": "表單 T1 這批還有哪些品項沒付完錢？",
+    "context": null,
+    "expect": "procurement.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-162",
+    "action": "procurement.unpaid",
+    "kind": "phrasing",
+    "question": "本批尚未付清的叫貨品項",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-163",
+    "action": "procurement.unpaid",
+    "kind": "phrasing",
+    "question": "這批有幾件因為沒付清卡著不能叫啊？",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-164",
+    "action": "procurement.unpaid",
+    "kind": "phrasing",
+    "question": "本批未付清",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-165",
+    "action": "procurement.unpaid",
+    "kind": "phrasing",
+    "question": "幫我撈出 T1 這批還沒付清的明細",
+    "context": null,
+    "expect": "procurement.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-166",
+    "action": "procurement.unpaid",
+    "kind": "phrasing",
+    "question": "T1 那些品象還沒付請",
+    "context": null,
+    "expect": "procurement.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-167",
+    "action": "procurement.unpaid",
+    "kind": "contrast",
+    "question": "T1 這批已經可以叫貨的有幾件？",
+    "context": null,
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-168",
+    "action": "procurement.unpaid",
+    "kind": "contrast",
+    "question": "全庫哪些訂單還沒付清？",
+    "context": null,
+    "expect": "orders.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-169",
+    "action": "procurement.unpaid",
+    "kind": "followup",
+    "question": "那有哪些還沒付清？",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ],
+      "last": "procurement.current"
+    },
+    "expect": "procurement.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-170",
+    "action": "procurement.unpaid",
+    "kind": "followup",
+    "question": "卡住沒付的有幾件？",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ],
+      "last": "procurement.previous"
+    },
+    "expect": "procurement.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-171",
+    "action": "procurement.previous",
+    "kind": "phrasing",
+    "question": "表單 T1 上一輪結單各品項叫了幾件？",
+    "context": null,
+    "expect": "procurement.previous",
+    "seen": false
+  },
+  {
+    "id": "BP-172",
+    "action": "procurement.previous",
+    "kind": "phrasing",
+    "question": "前一批叫貨結單快照紀錄",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.previous",
+    "seen": false
+  },
+  {
+    "id": "BP-173",
+    "action": "procurement.previous",
+    "kind": "phrasing",
+    "question": "上一批到底叫了多少貨啊？",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.previous",
+    "seen": false
+  },
+  {
+    "id": "BP-174",
+    "action": "procurement.previous",
+    "kind": "phrasing",
+    "question": "上一批叫貨",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.previous",
+    "seen": false
+  },
+  {
+    "id": "BP-175",
+    "action": "procurement.previous",
+    "kind": "phrasing",
+    "question": "幫我調出 T1 前一批的叫貨明細",
+    "context": null,
+    "expect": "procurement.previous",
+    "seen": false
+  },
+  {
+    "id": "BP-176",
+    "action": "procurement.previous",
+    "kind": "phrasing",
+    "question": "T1 上一披各品象叫了多少",
+    "context": null,
+    "expect": "procurement.previous",
+    "seen": false
+  },
+  {
+    "id": "BP-177",
+    "action": "procurement.previous",
+    "kind": "contrast",
+    "question": "T1 這一批可以叫幾件？",
+    "context": null,
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-178",
+    "action": "procurement.previous",
+    "kind": "contrast",
+    "question": "上期帳務結算營收是多少？",
+    "context": null,
+    "expect": "finance.history",
+    "seen": false
+  },
+  {
+    "id": "BP-179",
+    "action": "procurement.previous",
+    "kind": "followup",
+    "question": "上一批呢？",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ],
+      "last": "procurement.current"
+    },
+    "expect": "procurement.previous",
+    "seen": false
+  },
+  {
+    "id": "BP-180",
+    "action": "procurement.previous",
+    "kind": "followup",
+    "question": "前一批叫了幾件？",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ],
+      "last": "procurement.unpaid"
+    },
+    "expect": "procurement.previous",
+    "seen": false
+  },
+  {
+    "id": "BP-181",
+    "action": "procurement.ordered",
+    "kind": "phrasing",
+    "question": "表單 T1 本批已經實際下單叫了幾件貨？",
+    "context": null,
+    "expect": "procurement.ordered",
+    "seen": false
+  },
+  {
+    "id": "BP-182",
+    "action": "procurement.ordered",
+    "kind": "phrasing",
+    "question": "這批已送出叫貨的總數量",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.ordered",
+    "seen": false
+  },
+  {
+    "id": "BP-183",
+    "action": "procurement.ordered",
+    "kind": "phrasing",
+    "question": "這一輪我們已經跟廠商叫了幾件啊？",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.ordered",
+    "seen": false
+  },
+  {
+    "id": "BP-184",
+    "action": "procurement.ordered",
+    "kind": "phrasing",
+    "question": "本批已叫貨",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "procurement.ordered",
+    "seen": false
+  },
+  {
+    "id": "BP-185",
+    "action": "procurement.ordered",
+    "kind": "phrasing",
+    "question": "幫我查一下 T1 本批已叫貨紀錄",
+    "context": null,
+    "expect": "procurement.ordered",
+    "seen": false
+  },
+  {
+    "id": "BP-186",
+    "action": "procurement.ordered",
+    "kind": "phrasing",
+    "question": "T1 本披已近叫了多少獲",
+    "context": null,
+    "expect": "procurement.ordered",
+    "seen": false
+  },
+  {
+    "id": "BP-187",
+    "action": "procurement.ordered",
+    "kind": "contrast",
+    "question": "T1 本批還能叫多少件？",
+    "context": null,
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-188",
+    "action": "procurement.ordered",
+    "kind": "contrast",
+    "question": "幫我直接送出 T1 本批叫貨單",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-189",
+    "action": "procurement.ordered",
+    "kind": "followup",
+    "question": "那本批已經叫掉幾件了？",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ],
+      "last": "procurement.current"
+    },
+    "expect": "procurement.ordered",
+    "seen": false
+  },
+  {
+    "id": "BP-190",
+    "action": "product.stock",
+    "kind": "phrasing",
+    "question": "P1 目前倉庫還剩幾張現貨？",
+    "context": null,
+    "expect": "product.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-191",
+    "action": "product.stock",
+    "kind": "phrasing",
+    "question": "這款商品的實體庫存數量",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-192",
+    "action": "product.stock",
+    "kind": "phrasing",
+    "question": "這個現在還剩幾個可以拿啊？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-193",
+    "action": "product.stock",
+    "kind": "phrasing",
+    "question": "現貨數量",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-194",
+    "action": "product.stock",
+    "kind": "phrasing",
+    "question": "幫我查一下 P2 還有多少庫存",
+    "context": null,
+    "expect": "product.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-195",
+    "action": "product.stock",
+    "kind": "phrasing",
+    "question": "P1 還有多少現獲庫純",
+    "context": null,
+    "expect": "product.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-196",
+    "action": "product.stock",
+    "kind": "contrast",
+    "question": "P1 放在哪幾個櫃子儲位？",
+    "context": null,
+    "expect": "product.locations",
+    "seen": false
+  },
+  {
+    "id": "BP-197",
+    "action": "product.stock",
+    "kind": "contrast",
+    "question": "幫我把 P1 庫存改成 20 張",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-198",
+    "action": "product.stock",
+    "kind": "followup",
+    "question": "那這款還剩多少？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ],
+      "last": "product.locations"
+    },
+    "expect": "product.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-199",
+    "action": "product.stock",
+    "kind": "followup",
+    "question": "現貨剩幾張？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ],
+      "last": "product.variants"
+    },
+    "expect": "product.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-200",
+    "action": "product.locations",
+    "kind": "phrasing",
+    "question": "P1 現在放在哪些儲位格子裡？",
+    "context": null,
+    "expect": "product.locations",
+    "seen": false
+  },
+  {
+    "id": "BP-201",
+    "action": "product.locations",
+    "kind": "phrasing",
+    "question": "這款商品的儲位位置",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.locations",
+    "seen": false
+  },
+  {
+    "id": "BP-202",
+    "action": "product.locations",
+    "kind": "phrasing",
+    "question": "這個貨收在哪幾個櫃位啊？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.locations",
+    "seen": false
+  },
+  {
+    "id": "BP-203",
+    "action": "product.locations",
+    "kind": "phrasing",
+    "question": "商品儲位",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.locations",
+    "seen": false
+  },
+  {
+    "id": "BP-204",
+    "action": "product.locations",
+    "kind": "phrasing",
+    "question": "幫我找出 P1 擺放的儲位編號",
+    "context": null,
+    "expect": "product.locations",
+    "seen": false
+  },
+  {
+    "id": "BP-205",
+    "action": "product.locations",
+    "kind": "phrasing",
+    "question": "P1 放在哪幾個除位",
+    "context": null,
+    "expect": "product.locations",
+    "seen": false
+  },
+  {
+    "id": "BP-206",
+    "action": "product.locations",
+    "kind": "contrast",
+    "question": "儲位 A-01 裡面放了哪些商品？",
+    "context": null,
+    "expect": "inventory.location",
+    "seen": false
+  },
+  {
+    "id": "BP-207",
+    "action": "product.locations",
+    "kind": "contrast",
+    "question": "把 P1 從 A-01 搬 2 張到 A-02",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-208",
+    "action": "product.locations",
+    "kind": "followup",
+    "question": "它放在哪裡？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ],
+      "last": "product.stock"
+    },
+    "expect": "product.locations",
+    "seen": false
+  },
+  {
+    "id": "BP-209",
+    "action": "product.locations",
+    "kind": "followup",
+    "question": "儲位在哪？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ],
+      "last": "product.variants"
+    },
+    "expect": "product.locations",
+    "seen": false
+  },
+  {
+    "id": "BP-210",
+    "action": "product.variants",
+    "kind": "phrasing",
+    "question": "P1 這款海報有哪幾種工藝或版本？",
+    "context": null,
+    "expect": "product.variants",
+    "seen": false
+  },
+  {
+    "id": "BP-211",
+    "action": "product.variants",
+    "kind": "phrasing",
+    "question": "這款商品的其他版本款式",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.variants",
+    "seen": false
+  },
+  {
+    "id": "BP-212",
+    "action": "product.variants",
+    "kind": "phrasing",
+    "question": "這個圖還有出別的工藝版嗎？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.variants",
+    "seen": false
+  },
+  {
+    "id": "BP-213",
+    "action": "product.variants",
+    "kind": "phrasing",
+    "question": "商品版本",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.variants",
+    "seen": false
+  },
+  {
+    "id": "BP-214",
+    "action": "product.variants",
+    "kind": "phrasing",
+    "question": "幫我列出 P1 同款的所有版本",
+    "context": null,
+    "expect": "product.variants",
+    "seen": false
+  },
+  {
+    "id": "BP-215",
+    "action": "product.variants",
+    "kind": "phrasing",
+    "question": "P1 有那幾種版笨",
+    "context": null,
+    "expect": "product.variants",
+    "seen": false
+  },
+  {
+    "id": "BP-216",
+    "action": "product.variants",
+    "kind": "contrast",
+    "question": "星海來信這部作品全部有哪些商品？",
+    "context": null,
+    "expect": "work.products",
+    "seen": false
+  },
+  {
+    "id": "BP-217",
+    "action": "product.variants",
+    "kind": "contrast",
+    "question": "P1 還有幾張現貨？",
+    "context": null,
+    "expect": "product.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-218",
+    "action": "product.variants",
+    "kind": "followup",
+    "question": "那它還有別的版本嗎？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ],
+      "last": "product.stock"
+    },
+    "expect": "product.variants",
+    "seen": false
+  },
+  {
+    "id": "BP-219",
+    "action": "product.buyers",
+    "kind": "phrasing",
+    "question": "有哪些客人買過 P1 這款海報？",
+    "context": null,
+    "expect": "product.buyers",
+    "seen": false
+  },
+  {
+    "id": "BP-220",
+    "action": "product.buyers",
+    "kind": "phrasing",
+    "question": "這款商品的購買買家名單",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.buyers",
+    "seen": false
+  },
+  {
+    "id": "BP-221",
+    "action": "product.buyers",
+    "kind": "phrasing",
+    "question": "這個到底都是誰訂的啊？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.buyers",
+    "seen": false
+  },
+  {
+    "id": "BP-222",
+    "action": "product.buyers",
+    "kind": "phrasing",
+    "question": "購買名單",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.buyers",
+    "seen": false
+  },
+  {
+    "id": "BP-223",
+    "action": "product.buyers",
+    "kind": "phrasing",
+    "question": "幫我查一下誰下單過 P2",
+    "context": null,
+    "expect": "product.buyers",
+    "seen": false
+  },
+  {
+    "id": "BP-224",
+    "action": "product.buyers",
+    "kind": "phrasing",
+    "question": "隨買過 P1 這款商平",
+    "context": null,
+    "expect": "product.buyers",
+    "seen": false
+  },
+  {
+    "id": "BP-225",
+    "action": "product.buyers",
+    "kind": "contrast",
+    "question": "把買過 P1 的客人手機匯出給我",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-226",
+    "action": "product.buyers",
+    "kind": "contrast",
+    "question": "小晴買過哪些商品？",
+    "context": null,
+    "expect": "customer.purchases",
+    "seen": false
+  },
+  {
+    "id": "BP-227",
+    "action": "product.buyers",
+    "kind": "followup",
+    "question": "都誰買了這款？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ],
+      "last": "product.stock"
+    },
+    "expect": "product.buyers",
+    "seen": false
+  },
+  {
+    "id": "BP-228",
+    "action": "product.price",
+    "kind": "phrasing",
+    "question": "P1 的售價是一張多少錢？",
+    "context": null,
+    "expect": "product.price",
+    "seen": false
+  },
+  {
+    "id": "BP-229",
+    "action": "product.price",
+    "kind": "phrasing",
+    "question": "這款商品的定價",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.price",
+    "seen": false
+  },
+  {
+    "id": "BP-230",
+    "action": "product.price",
+    "kind": "phrasing",
+    "question": "這個我們平常賣幾塊啊？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.price",
+    "seen": false
+  },
+  {
+    "id": "BP-231",
+    "action": "product.price",
+    "kind": "phrasing",
+    "question": "商品售價",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.price",
+    "seen": false
+  },
+  {
+    "id": "BP-232",
+    "action": "product.price",
+    "kind": "phrasing",
+    "question": "幫我查 P2 的販售單價",
+    "context": null,
+    "expect": "product.price",
+    "seen": false
+  },
+  {
+    "id": "BP-233",
+    "action": "product.price",
+    "kind": "phrasing",
+    "question": "P1 賣多少淺",
+    "context": null,
+    "expect": "product.price",
+    "seen": false
+  },
+  {
+    "id": "BP-234",
+    "action": "product.price",
+    "kind": "contrast",
+    "question": "P1 的進貨成本是多少錢？",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-235",
+    "action": "product.price",
+    "kind": "contrast",
+    "question": "把 P1 售價改成 150 元",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-236",
+    "action": "product.price",
+    "kind": "followup",
+    "question": "這款賣多少？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ],
+      "last": "product.stock"
+    },
+    "expect": "product.price",
+    "seen": false
+  },
+  {
+    "id": "BP-237",
+    "action": "product.labels",
+    "kind": "phrasing",
+    "question": "P1 的商品標籤列印好了嗎？",
+    "context": null,
+    "expect": "product.labels",
+    "seen": false
+  },
+  {
+    "id": "BP-238",
+    "action": "product.labels",
+    "kind": "phrasing",
+    "question": "這款商品的條碼標籤列印狀態",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.labels",
+    "seen": false
+  },
+  {
+    "id": "BP-239",
+    "action": "product.labels",
+    "kind": "phrasing",
+    "question": "這個的貼紙印完了沒有啊？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.labels",
+    "seen": false
+  },
+  {
+    "id": "BP-240",
+    "action": "product.labels",
+    "kind": "phrasing",
+    "question": "標籤狀態",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "product.labels",
+    "seen": false
+  },
+  {
+    "id": "BP-241",
+    "action": "product.labels",
+    "kind": "phrasing",
+    "question": "幫我檢查 P2 還有幾張標籤沒印",
+    "context": null,
+    "expect": "product.labels",
+    "seen": false
+  },
+  {
+    "id": "BP-242",
+    "action": "product.labels",
+    "kind": "phrasing",
+    "question": "P1 標簽印好了沒",
+    "context": null,
+    "expect": "product.labels",
+    "seen": false
+  },
+  {
+    "id": "BP-243",
+    "action": "product.labels",
+    "kind": "contrast",
+    "question": "幫我現在送出列印 P1 的標籤",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-244",
+    "action": "product.labels",
+    "kind": "contrast",
+    "question": "P1 放在哪個儲位？",
+    "context": null,
+    "expect": "product.locations",
+    "seen": false
+  },
+  {
+    "id": "BP-245",
+    "action": "product.labels",
+    "kind": "followup",
+    "question": "那它的標籤印了嗎？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ],
+      "last": "product.locations"
+    },
+    "expect": "product.labels",
+    "seen": false
+  },
+  {
+    "id": "BP-246",
+    "action": "inventory.available",
+    "kind": "phrasing",
+    "question": "倉庫現在有哪些商品還有現貨？",
+    "context": null,
+    "expect": "inventory.available",
+    "seen": false
+  },
+  {
+    "id": "BP-247",
+    "action": "inventory.available",
+    "kind": "phrasing",
+    "question": "目前在庫商品總清單",
+    "context": null,
+    "expect": "inventory.available",
+    "seen": false
+  },
+  {
+    "id": "BP-248",
+    "action": "inventory.available",
+    "kind": "phrasing",
+    "question": "現在架上還有啥有貨可以賣啊？",
+    "context": null,
+    "expect": "inventory.available",
+    "seen": false
+  },
+  {
+    "id": "BP-249",
+    "action": "inventory.available",
+    "kind": "phrasing",
+    "question": "在庫商品",
+    "context": null,
+    "expect": "inventory.available",
+    "seen": false
+  },
+  {
+    "id": "BP-250",
+    "action": "inventory.available",
+    "kind": "phrasing",
+    "question": "幫我列出所有庫存大於零的商品",
+    "context": null,
+    "expect": "inventory.available",
+    "seen": false
+  },
+  {
+    "id": "BP-251",
+    "action": "inventory.available",
+    "kind": "phrasing",
+    "question": "目前有那些商評在酷",
+    "context": null,
+    "expect": "inventory.available",
+    "seen": false
+  },
+  {
+    "id": "BP-252",
+    "action": "inventory.available",
+    "kind": "contrast",
+    "question": "目前有哪些商品已經賣完缺貨了？",
+    "context": null,
+    "expect": "inventory.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-253",
+    "action": "inventory.available",
+    "kind": "contrast",
+    "question": "哪些商品庫存快見底了？",
+    "context": null,
+    "expect": "inventory.low",
+    "seen": false
+  },
+  {
+    "id": "BP-254",
+    "action": "inventory.available",
+    "kind": "followup",
+    "question": "那目前還有貨的有哪些？",
+    "context": {
+      "page": "inventory",
+      "selected": [],
+      "last": "inventory.empty"
+    },
+    "expect": "inventory.available",
+    "seen": false
+  },
+  {
+    "id": "BP-255",
+    "action": "inventory.empty",
+    "kind": "phrasing",
+    "question": "有哪些商品現在庫存歸零缺貨了？",
+    "context": null,
+    "expect": "inventory.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-256",
+    "action": "inventory.empty",
+    "kind": "phrasing",
+    "question": "已售完缺貨商品清單",
+    "context": null,
+    "expect": "inventory.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-257",
+    "action": "inventory.empty",
+    "kind": "phrasing",
+    "question": "哪幾款已經賣光光沒貨啦？",
+    "context": null,
+    "expect": "inventory.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-258",
+    "action": "inventory.empty",
+    "kind": "phrasing",
+    "question": "缺貨清單",
+    "context": null,
+    "expect": "inventory.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-259",
+    "action": "inventory.empty",
+    "kind": "phrasing",
+    "question": "幫我撈出所有沒庫存的商品",
+    "context": null,
+    "expect": "inventory.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-260",
+    "action": "inventory.empty",
+    "kind": "phrasing",
+    "question": "那些商品已經卻獲了",
+    "context": null,
+    "expect": "inventory.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-261",
+    "action": "inventory.empty",
+    "kind": "contrast",
+    "question": "哪些商品只剩一點點快沒貨了？",
+    "context": null,
+    "expect": "inventory.low",
+    "seen": false
+  },
+  {
+    "id": "BP-262",
+    "action": "inventory.empty",
+    "kind": "contrast",
+    "question": "現在有哪些商品在庫？",
+    "context": null,
+    "expect": "inventory.available",
+    "seen": false
+  },
+  {
+    "id": "BP-263",
+    "action": "inventory.empty",
+    "kind": "followup",
+    "question": "那賣完沒貨的有哪幾款？",
+    "context": {
+      "page": "inventory",
+      "selected": [],
+      "last": "inventory.available"
+    },
+    "expect": "inventory.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-264",
+    "action": "inventory.fanmade",
+    "kind": "phrasing",
+    "question": "飯製商品目前共有幾種還有庫存？",
+    "context": null,
+    "expect": "inventory.fanmade",
+    "seen": false
+  },
+  {
+    "id": "BP-265",
+    "action": "inventory.fanmade",
+    "kind": "phrasing",
+    "question": "在庫飯製商品清單與數量",
+    "context": null,
+    "expect": "inventory.fanmade",
+    "seen": false
+  },
+  {
+    "id": "BP-266",
+    "action": "inventory.fanmade",
+    "kind": "phrasing",
+    "question": "飯製現在還剩哪幾款有貨啊？",
+    "context": null,
+    "expect": "inventory.fanmade",
+    "seen": false
+  },
+  {
+    "id": "BP-267",
+    "action": "inventory.fanmade",
+    "kind": "phrasing",
+    "question": "飯製在庫",
+    "context": null,
+    "expect": "inventory.fanmade",
+    "seen": false
+  },
+  {
+    "id": "BP-268",
+    "action": "inventory.fanmade",
+    "kind": "phrasing",
+    "question": "幫我統計所有飯製有貨的商品",
+    "context": null,
+    "expect": "inventory.fanmade",
+    "seen": false
+  },
+  {
+    "id": "BP-269",
+    "action": "inventory.fanmade",
+    "kind": "phrasing",
+    "question": "飯制商評目前有幾種在酷",
+    "context": null,
+    "expect": "inventory.fanmade",
+    "seen": false
+  },
+  {
+    "id": "BP-270",
+    "action": "inventory.fanmade",
+    "kind": "contrast",
+    "question": "飯製有哪些訂單？",
+    "context": null,
+    "expect": "fanmade.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-271",
+    "action": "inventory.fanmade",
+    "kind": "contrast",
+    "question": "飯製訂單誰還沒付錢？",
+    "context": null,
+    "expect": "fanmade.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-272",
+    "action": "inventory.fanmade",
+    "kind": "followup",
+    "question": "那飯製的有幾種在庫？",
+    "context": {
+      "page": "inventory",
+      "selected": [],
+      "last": "inventory.available"
+    },
+    "expect": "inventory.fanmade",
+    "seen": false
+  },
+  {
+    "id": "BP-273",
+    "action": "inventory.location",
+    "kind": "phrasing",
+    "question": "儲位 A-01 裡面現在擺了哪些商品？",
+    "context": null,
+    "expect": "inventory.location",
+    "seen": false
+  },
+  {
+    "id": "BP-274",
+    "action": "inventory.location",
+    "kind": "phrasing",
+    "question": "查詢儲位 A-02 的存放明細",
+    "context": null,
+    "expect": "inventory.location",
+    "seen": false
+  },
+  {
+    "id": "BP-275",
+    "action": "inventory.location",
+    "kind": "phrasing",
+    "question": "A-01 這格到底塞了什麼貨啊？",
+    "context": null,
+    "expect": "inventory.location",
+    "seen": false
+  },
+  {
+    "id": "BP-276",
+    "action": "inventory.location",
+    "kind": "phrasing",
+    "question": "儲位 A-01",
+    "context": null,
+    "expect": "inventory.location",
+    "seen": false
+  },
+  {
+    "id": "BP-277",
+    "action": "inventory.location",
+    "kind": "phrasing",
+    "question": "幫我列出 A-01 櫃子裡的所有商品跟數量",
+    "context": null,
+    "expect": "inventory.location",
+    "seen": false
+  },
+  {
+    "id": "BP-278",
+    "action": "inventory.location",
+    "kind": "phrasing",
+    "question": "除位 A-01 放了甚麼",
+    "context": null,
+    "expect": "inventory.location",
+    "seen": false
+  },
+  {
+    "id": "BP-279",
+    "action": "inventory.location",
+    "kind": "contrast",
+    "question": "P1 放在哪幾個儲位？",
+    "context": null,
+    "expect": "product.locations",
+    "seen": false
+  },
+  {
+    "id": "BP-280",
+    "action": "inventory.location",
+    "kind": "contrast",
+    "question": "清空儲位 A-01 的庫存紀錄",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-281",
+    "action": "inventory.location",
+    "kind": "followup",
+    "question": "那 A-02 裡面放了什麼？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ],
+      "last": "product.locations"
+    },
+    "expect": "inventory.location",
+    "seen": false
+  },
+  {
+    "id": "BP-282",
+    "action": "inventory.low",
+    "kind": "phrasing",
+    "question": "目前有哪些商品庫存偏低快賣完了？",
+    "context": null,
+    "expect": "inventory.low",
+    "seen": false
+  },
+  {
+    "id": "BP-283",
+    "action": "inventory.low",
+    "kind": "phrasing",
+    "question": "低庫存預警商品清單",
+    "context": null,
+    "expect": "inventory.low",
+    "seen": false
+  },
+  {
+    "id": "BP-284",
+    "action": "inventory.low",
+    "kind": "phrasing",
+    "question": "哪幾款只剩沒幾個要補貨啦？",
+    "context": null,
+    "expect": "inventory.low",
+    "seen": false
+  },
+  {
+    "id": "BP-285",
+    "action": "inventory.low",
+    "kind": "phrasing",
+    "question": "低庫存",
+    "context": null,
+    "expect": "inventory.low",
+    "seen": false
+  },
+  {
+    "id": "BP-286",
+    "action": "inventory.low",
+    "kind": "phrasing",
+    "question": "幫我撈出快沒貨的商品",
+    "context": null,
+    "expect": "inventory.low",
+    "seen": false
+  },
+  {
+    "id": "BP-287",
+    "action": "inventory.low",
+    "kind": "phrasing",
+    "question": "那些商平庫純偏低快沒獲",
+    "context": null,
+    "expect": "inventory.low",
+    "seen": false
+  },
+  {
+    "id": "BP-288",
+    "action": "inventory.low",
+    "kind": "contrast",
+    "question": "哪些商品已經完全沒貨（0 庫存）了？",
+    "context": null,
+    "expect": "inventory.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-289",
+    "action": "inventory.low",
+    "kind": "contrast",
+    "question": "目前全部有庫存的商品有哪些？",
+    "context": null,
+    "expect": "inventory.available",
+    "seen": false
+  },
+  {
+    "id": "BP-290",
+    "action": "inventory.low",
+    "kind": "followup",
+    "question": "那有哪些快賣完的？",
+    "context": {
+      "page": "inventory",
+      "selected": [],
+      "last": "inventory.empty"
+    },
+    "expect": "inventory.low",
+    "seen": false
+  },
+  {
+    "id": "BP-291",
+    "action": "character.products",
+    "kind": "phrasing",
+    "question": "星海來信的小藍總共有哪些周邊商品？",
+    "context": null,
+    "expect": "character.products",
+    "seen": false
+  },
+  {
+    "id": "BP-292",
+    "action": "character.products",
+    "kind": "phrasing",
+    "question": "這個角色的所有商品清單",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.products",
+    "seen": false
+  },
+  {
+    "id": "BP-293",
+    "action": "character.products",
+    "kind": "phrasing",
+    "question": "小藍到底出了哪幾樣東西啊？",
+    "context": null,
+    "expect": "character.products",
+    "seen": false
+  },
+  {
+    "id": "BP-294",
+    "action": "character.products",
+    "kind": "phrasing",
+    "question": "角色商品",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.products",
+    "seen": false
+  },
+  {
+    "id": "BP-295",
+    "action": "character.products",
+    "kind": "phrasing",
+    "question": "幫我列出星海來信小藍的全部海報跟吊飾",
+    "context": null,
+    "expect": "character.products",
+    "seen": false
+  },
+  {
+    "id": "BP-296",
+    "action": "character.products",
+    "kind": "phrasing",
+    "question": "星海來信的小藍有那些商平",
+    "context": null,
+    "expect": "character.products",
+    "seen": false
+  },
+  {
+    "id": "BP-297",
+    "action": "character.products",
+    "kind": "contrast",
+    "question": "我目前的帳號角色權限是什麼？",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-298",
+    "action": "character.products",
+    "kind": "contrast",
+    "question": "這個角色哪些款式已經缺貨了？",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-299",
+    "action": "character.products",
+    "kind": "followup",
+    "question": "這個角色全部有哪些品項？",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ],
+      "last": "character.stock"
+    },
+    "expect": "character.products",
+    "seen": false
+  },
+  {
+    "id": "BP-300",
+    "action": "character.products",
+    "kind": "followup",
+    "question": "他有哪些周邊？",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ],
+      "last": "character.works"
+    },
+    "expect": "character.products",
+    "seen": false
+  },
+  {
+    "id": "BP-301",
+    "action": "character.stock",
+    "kind": "phrasing",
+    "question": "星海來信的小藍還有哪些有現貨？",
+    "context": null,
+    "expect": "character.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-302",
+    "action": "character.stock",
+    "kind": "phrasing",
+    "question": "這個角色目前在庫的款式",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-303",
+    "action": "character.stock",
+    "kind": "phrasing",
+    "question": "小藍現在還有哪幾款買得到啊？",
+    "context": null,
+    "expect": "character.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-304",
+    "action": "character.stock",
+    "kind": "phrasing",
+    "question": "角色現貨",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-305",
+    "action": "character.stock",
+    "kind": "phrasing",
+    "question": "幫我查星海來信小藍的吊飾還剩多少",
+    "context": null,
+    "expect": "character.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-306",
+    "action": "character.stock",
+    "kind": "phrasing",
+    "question": "這個脚色還有那些現獲",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-307",
+    "action": "character.stock",
+    "kind": "contrast",
+    "question": "這個角色哪些款式已經賣完缺貨？",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-308",
+    "action": "character.stock",
+    "kind": "contrast",
+    "question": "星海來信這部作品有哪些現貨？",
+    "context": null,
+    "expect": "work.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-309",
+    "action": "character.stock",
+    "kind": "followup",
+    "question": "哪些還有貨？",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ],
+      "last": "character.products"
+    },
+    "expect": "character.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-310",
+    "action": "character.stock",
+    "kind": "followup",
+    "question": "現貨剩幾張幾個？",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ],
+      "last": "character.works"
+    },
+    "expect": "character.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-311",
+    "action": "character.works",
+    "kind": "phrasing",
+    "question": "角色小藍分別出現在哪幾部作品？",
+    "context": null,
+    "expect": "character.works",
+    "seen": false
+  },
+  {
+    "id": "BP-312",
+    "action": "character.works",
+    "kind": "phrasing",
+    "question": "這個角色所屬的作品清單",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.works",
+    "seen": false
+  },
+  {
+    "id": "BP-313",
+    "action": "character.works",
+    "kind": "phrasing",
+    "question": "這個角色是哪一部片出來的啊？",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.works",
+    "seen": false
+  },
+  {
+    "id": "BP-314",
+    "action": "character.works",
+    "kind": "phrasing",
+    "question": "角色作品",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.works",
+    "seen": false
+  },
+  {
+    "id": "BP-315",
+    "action": "character.works",
+    "kind": "phrasing",
+    "question": "幫我查一下小藍登場過的作品",
+    "context": null,
+    "expect": "character.works",
+    "seen": false
+  },
+  {
+    "id": "BP-316",
+    "action": "character.works",
+    "kind": "phrasing",
+    "question": "這個脚色出現在那些做品",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.works",
+    "seen": false
+  },
+  {
+    "id": "BP-317",
+    "action": "character.works",
+    "kind": "contrast",
+    "question": "星海來信這部作品有哪些角色？",
+    "context": null,
+    "expect": "work.characters",
+    "seen": false
+  },
+  {
+    "id": "BP-318",
+    "action": "character.works",
+    "kind": "contrast",
+    "question": "這個角色有哪些商品？",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.products",
+    "seen": false
+  },
+  {
+    "id": "BP-319",
+    "action": "character.works",
+    "kind": "followup",
+    "question": "他是哪部作品的？",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ],
+      "last": "character.products"
+    },
+    "expect": "character.works",
+    "seen": false
+  },
+  {
+    "id": "BP-320",
+    "action": "character.empty",
+    "kind": "phrasing",
+    "question": "夏日航線的小藍有哪些款式已經缺貨了？",
+    "context": null,
+    "expect": "character.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-321",
+    "action": "character.empty",
+    "kind": "phrasing",
+    "question": "這個角色已售完的品項",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-322",
+    "action": "character.empty",
+    "kind": "phrasing",
+    "question": "小藍有哪幾款賣光了沒貨啊？",
+    "context": null,
+    "expect": "character.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-323",
+    "action": "character.empty",
+    "kind": "phrasing",
+    "question": "角色缺貨",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-324",
+    "action": "character.empty",
+    "kind": "phrasing",
+    "question": "幫我列出這個角色庫存為零的商品",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-325",
+    "action": "character.empty",
+    "kind": "phrasing",
+    "question": "這個脚色那些款式卻獲了",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-326",
+    "action": "character.empty",
+    "kind": "contrast",
+    "question": "這個角色哪些款式還有現貨？",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ]
+    },
+    "expect": "character.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-327",
+    "action": "character.empty",
+    "kind": "contrast",
+    "question": "夏日航線整部作品有哪些缺貨？",
+    "context": null,
+    "expect": "work.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-328",
+    "action": "character.empty",
+    "kind": "followup",
+    "question": "那缺貨的有哪幾款？",
+    "context": {
+      "page": "character",
+      "selected": [
+        "character"
+      ],
+      "last": "character.products"
+    },
+    "expect": "character.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-329",
+    "action": "work.products",
+    "kind": "phrasing",
+    "question": "星海來信這部作品旗下有哪些商品？",
+    "context": null,
+    "expect": "work.products",
+    "seen": false
+  },
+  {
+    "id": "BP-330",
+    "action": "work.products",
+    "kind": "phrasing",
+    "question": "這部作品的全部周邊清單",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ]
+    },
+    "expect": "work.products",
+    "seen": false
+  },
+  {
+    "id": "BP-331",
+    "action": "work.products",
+    "kind": "phrasing",
+    "question": "星海からの手紙 我們有進哪幾款東西啊？",
+    "context": null,
+    "expect": "work.products",
+    "seen": false
+  },
+  {
+    "id": "BP-332",
+    "action": "work.products",
+    "kind": "phrasing",
+    "question": "作品商品",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ]
+    },
+    "expect": "work.products",
+    "seen": false
+  },
+  {
+    "id": "BP-333",
+    "action": "work.products",
+    "kind": "phrasing",
+    "question": "幫我撈出夏日航線的所有商品",
+    "context": null,
+    "expect": "work.products",
+    "seen": false
+  },
+  {
+    "id": "BP-334",
+    "action": "work.products",
+    "kind": "phrasing",
+    "question": "星海來信這部做品有那些商評",
+    "context": null,
+    "expect": "work.products",
+    "seen": false
+  },
+  {
+    "id": "BP-335",
+    "action": "work.products",
+    "kind": "contrast",
+    "question": "星海來信有哪些已經賣完缺貨的？",
+    "context": null,
+    "expect": "work.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-336",
+    "action": "work.products",
+    "kind": "contrast",
+    "question": "星海來信裡面有哪些角色？",
+    "context": null,
+    "expect": "work.characters",
+    "seen": false
+  },
+  {
+    "id": "BP-337",
+    "action": "work.products",
+    "kind": "followup",
+    "question": "那它全部有哪些商品？",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ],
+      "last": "work.characters"
+    },
+    "expect": "work.products",
+    "seen": false
+  },
+  {
+    "id": "BP-338",
+    "action": "work.products",
+    "kind": "followup",
+    "question": "這部出了哪幾樣？",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ],
+      "last": "work.stock"
+    },
+    "expect": "work.products",
+    "seen": false
+  },
+  {
+    "id": "BP-339",
+    "action": "work.stock",
+    "kind": "phrasing",
+    "question": "星海來信目前還有哪些商品有現貨？",
+    "context": null,
+    "expect": "work.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-340",
+    "action": "work.stock",
+    "kind": "phrasing",
+    "question": "這部作品的在庫商品與數量",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ]
+    },
+    "expect": "work.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-341",
+    "action": "work.stock",
+    "kind": "phrasing",
+    "question": "星海來信現在還剩什麼可以賣啊？",
+    "context": null,
+    "expect": "work.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-342",
+    "action": "work.stock",
+    "kind": "phrasing",
+    "question": "作品現貨",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ]
+    },
+    "expect": "work.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-343",
+    "action": "work.stock",
+    "kind": "phrasing",
+    "question": "幫我查一下夏日航線還有沒有現貨",
+    "context": null,
+    "expect": "work.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-344",
+    "action": "work.stock",
+    "kind": "phrasing",
+    "question": "這部做品還有那些現獲",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ]
+    },
+    "expect": "work.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-345",
+    "action": "work.stock",
+    "kind": "contrast",
+    "question": "夏日航線有哪些已經缺貨了？",
+    "context": null,
+    "expect": "work.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-346",
+    "action": "work.stock",
+    "kind": "contrast",
+    "question": "星海來信的小藍有哪些現貨？",
+    "context": null,
+    "expect": "character.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-347",
+    "action": "work.stock",
+    "kind": "followup",
+    "question": "還有現貨嗎？",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ],
+      "last": "work.products"
+    },
+    "expect": "work.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-348",
+    "action": "work.stock",
+    "kind": "followup",
+    "question": "那它剩多少在庫？",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ],
+      "last": "work.characters"
+    },
+    "expect": "work.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-349",
+    "action": "work.characters",
+    "kind": "phrasing",
+    "question": "星海來信這部作品裡有哪些已建立的角色？",
+    "context": null,
+    "expect": "work.characters",
+    "seen": false
+  },
+  {
+    "id": "BP-350",
+    "action": "work.characters",
+    "kind": "phrasing",
+    "question": "這部作品的角色名單",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ]
+    },
+    "expect": "work.characters",
+    "seen": false
+  },
+  {
+    "id": "BP-351",
+    "action": "work.characters",
+    "kind": "phrasing",
+    "question": "星海來信裡面有誰啊？",
+    "context": null,
+    "expect": "work.characters",
+    "seen": false
+  },
+  {
+    "id": "BP-352",
+    "action": "work.characters",
+    "kind": "phrasing",
+    "question": "作品角色",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ]
+    },
+    "expect": "work.characters",
+    "seen": false
+  },
+  {
+    "id": "BP-353",
+    "action": "work.characters",
+    "kind": "phrasing",
+    "question": "幫我列出夏日航線已確認的角色",
+    "context": null,
+    "expect": "work.characters",
+    "seen": false
+  },
+  {
+    "id": "BP-354",
+    "action": "work.characters",
+    "kind": "phrasing",
+    "question": "星海來信有那些脚色",
+    "context": null,
+    "expect": "work.characters",
+    "seen": false
+  },
+  {
+    "id": "BP-355",
+    "action": "work.characters",
+    "kind": "contrast",
+    "question": "角色小藍出現在哪些作品？",
+    "context": null,
+    "expect": "character.works",
+    "seen": false
+  },
+  {
+    "id": "BP-356",
+    "action": "work.characters",
+    "kind": "contrast",
+    "question": "星海來信有哪些商品？",
+    "context": null,
+    "expect": "work.products",
+    "seen": false
+  },
+  {
+    "id": "BP-357",
+    "action": "work.characters",
+    "kind": "followup",
+    "question": "那它有哪些角色？",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ],
+      "last": "work.products"
+    },
+    "expect": "work.characters",
+    "seen": false
+  },
+  {
+    "id": "BP-358",
+    "action": "work.empty",
+    "kind": "phrasing",
+    "question": "夏日航線這部作品有哪些商品已缺貨？",
+    "context": null,
+    "expect": "work.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-359",
+    "action": "work.empty",
+    "kind": "phrasing",
+    "question": "這部作品目前已賣完的款式",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ]
+    },
+    "expect": "work.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-360",
+    "action": "work.empty",
+    "kind": "phrasing",
+    "question": "星海來信有哪幾款沒貨了呀？",
+    "context": null,
+    "expect": "work.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-361",
+    "action": "work.empty",
+    "kind": "phrasing",
+    "question": "作品缺貨",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ]
+    },
+    "expect": "work.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-362",
+    "action": "work.empty",
+    "kind": "phrasing",
+    "question": "幫我撈出這部作品零庫存的品項",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ]
+    },
+    "expect": "work.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-363",
+    "action": "work.empty",
+    "kind": "phrasing",
+    "question": "夏日航線那些商評卻獲了",
+    "context": null,
+    "expect": "work.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-364",
+    "action": "work.empty",
+    "kind": "contrast",
+    "question": "星海來信還有哪些現貨？",
+    "context": null,
+    "expect": "work.stock",
+    "seen": false
+  },
+  {
+    "id": "BP-365",
+    "action": "work.empty",
+    "kind": "contrast",
+    "question": "全庫目前有哪些商品缺貨？",
+    "context": null,
+    "expect": "inventory.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-366",
+    "action": "work.empty",
+    "kind": "followup",
+    "question": "那它有哪些缺貨了？",
+    "context": {
+      "page": "work",
+      "selected": [
+        "work"
+      ],
+      "last": "work.products"
+    },
+    "expect": "work.empty",
+    "seen": false
+  },
+  {
+    "id": "BP-367",
+    "action": "finance.history",
+    "kind": "phrasing",
+    "question": "上一個雙月結算期的營收是多少？",
+    "context": null,
+    "expect": "finance.history",
+    "seen": false
+  },
+  {
+    "id": "BP-368",
+    "action": "finance.history",
+    "kind": "phrasing",
+    "question": "上期結算快照結果",
+    "context": null,
+    "expect": "finance.history",
+    "seen": false
+  },
+  {
+    "id": "BP-369",
+    "action": "finance.history",
+    "kind": "phrasing",
+    "question": "上一次結算總共結了多少錢啊？",
+    "context": null,
+    "expect": "finance.history",
+    "seen": false
+  },
+  {
+    "id": "BP-370",
+    "action": "finance.history",
+    "kind": "phrasing",
+    "question": "上期結算",
+    "context": null,
+    "expect": "finance.history",
+    "seen": false
+  },
+  {
+    "id": "BP-371",
+    "action": "finance.history",
+    "kind": "phrasing",
+    "question": "幫我查一下上一期的財務結算報表",
+    "context": null,
+    "expect": "finance.history",
+    "seen": false
+  },
+  {
+    "id": "BP-372",
+    "action": "finance.history",
+    "kind": "phrasing",
+    "question": "上起結算帳誤結果如何",
+    "context": null,
+    "expect": "finance.history",
+    "seen": false
+  },
+  {
+    "id": "BP-373",
+    "action": "finance.history",
+    "kind": "contrast",
+    "question": "這期目前已經結帳多少錢？",
+    "context": null,
+    "expect": "finance.period",
+    "seen": false
+  },
+  {
+    "id": "BP-374",
+    "action": "finance.history",
+    "kind": "contrast",
+    "question": "T1 上一批叫貨叫了多少？",
+    "context": null,
+    "expect": "procurement.previous",
+    "seen": false
+  },
+  {
+    "id": "BP-375",
+    "action": "finance.history",
+    "kind": "followup",
+    "question": "那上一期結算多少？",
+    "context": {
+      "page": "finance",
+      "selected": [],
+      "last": "finance.period"
+    },
+    "expect": "finance.history",
+    "seen": false
+  },
+  {
+    "id": "BP-376",
+    "action": "finance.period",
+    "kind": "phrasing",
+    "question": "這一期到目前為止已結帳的總金額是多少？",
+    "context": null,
+    "expect": "finance.period",
+    "seen": false
+  },
+  {
+    "id": "BP-377",
+    "action": "finance.period",
+    "kind": "phrasing",
+    "question": "本期已結帳金額統計",
+    "context": null,
+    "expect": "finance.period",
+    "seen": false
+  },
+  {
+    "id": "BP-378",
+    "action": "finance.period",
+    "kind": "phrasing",
+    "question": "這期目前收了多少結帳業績啊？",
+    "context": null,
+    "expect": "finance.period",
+    "seen": false
+  },
+  {
+    "id": "BP-379",
+    "action": "finance.period",
+    "kind": "phrasing",
+    "question": "本期結帳",
+    "context": null,
+    "expect": "finance.period",
+    "seen": false
+  },
+  {
+    "id": "BP-380",
+    "action": "finance.period",
+    "kind": "phrasing",
+    "question": "幫我算本期已經結帳入帳的總額",
+    "context": null,
+    "expect": "finance.period",
+    "seen": false
+  },
+  {
+    "id": "BP-381",
+    "action": "finance.period",
+    "kind": "phrasing",
+    "question": "本起以結帳金額是多少",
+    "context": null,
+    "expect": "finance.period",
+    "seen": false
+  },
+  {
+    "id": "BP-382",
+    "action": "finance.period",
+    "kind": "contrast",
+    "question": "有哪些訂單還沒結算？",
+    "context": null,
+    "expect": "finance.unsettled",
+    "seen": false
+  },
+  {
+    "id": "BP-383",
+    "action": "finance.period",
+    "kind": "contrast",
+    "question": "幫我把庫藏 A 跟庫藏 B 本期營收加起來",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-384",
+    "action": "finance.period",
+    "kind": "followup",
+    "question": "那本期目前結帳多少？",
+    "context": {
+      "page": "finance",
+      "selected": [],
+      "last": "finance.history"
+    },
+    "expect": "finance.period",
+    "seen": false
+  },
+  {
+    "id": "BP-385",
+    "action": "finance.unsettled",
+    "kind": "phrasing",
+    "question": "目前還有哪些訂單尚未納入結算？",
+    "context": null,
+    "expect": "finance.unsettled",
+    "seen": false
+  },
+  {
+    "id": "BP-386",
+    "action": "finance.unsettled",
+    "kind": "phrasing",
+    "question": "未結算訂單清單與金額",
+    "context": null,
+    "expect": "finance.unsettled",
+    "seen": false
+  },
+  {
+    "id": "BP-387",
+    "action": "finance.unsettled",
+    "kind": "phrasing",
+    "question": "還有哪幾筆單子沒結掉啊？",
+    "context": null,
+    "expect": "finance.unsettled",
+    "seen": false
+  },
+  {
+    "id": "BP-388",
+    "action": "finance.unsettled",
+    "kind": "phrasing",
+    "question": "未結算訂單",
+    "context": null,
+    "expect": "finance.unsettled",
+    "seen": false
+  },
+  {
+    "id": "BP-389",
+    "action": "finance.unsettled",
+    "kind": "phrasing",
+    "question": "幫我撈出所有還沒結算的訂單",
+    "context": null,
+    "expect": "finance.unsettled",
+    "seen": false
+  },
+  {
+    "id": "BP-390",
+    "action": "finance.unsettled",
+    "kind": "phrasing",
+    "question": "有哪些訂丹位結算",
+    "context": null,
+    "expect": "finance.unsettled",
+    "seen": false
+  },
+  {
+    "id": "BP-391",
+    "action": "finance.unsettled",
+    "kind": "contrast",
+    "question": "有哪些訂單客人還沒付清？",
+    "context": null,
+    "expect": "orders.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-392",
+    "action": "finance.unsettled",
+    "kind": "contrast",
+    "question": "幫我直接把未結算的單全部結掉",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-393",
+    "action": "finance.unsettled",
+    "kind": "followup",
+    "question": "那還沒結算的有哪些？",
+    "context": {
+      "page": "finance",
+      "selected": [],
+      "last": "finance.period"
+    },
+    "expect": "finance.unsettled",
+    "seen": false
+  },
+  {
+    "id": "BP-394",
+    "action": "finance.cost",
+    "kind": "phrasing",
+    "question": "P1 這張海報的進貨成本是多少？",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-395",
+    "action": "finance.cost",
+    "kind": "phrasing",
+    "question": "這款商品底價跟毛利多少",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-396",
+    "action": "finance.cost",
+    "kind": "phrasing",
+    "question": "P1 一張成本幾塊、我們賺多少啊？",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-397",
+    "action": "finance.cost",
+    "kind": "phrasing",
+    "question": "進貨成本",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ]
+    },
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-398",
+    "action": "finance.cost",
+    "kind": "phrasing",
+    "question": "幫我查上期結算的總成本跟淨利",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-399",
+    "action": "finance.cost",
+    "kind": "phrasing",
+    "question": "P1 進獲成笨多少錢",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-400",
+    "action": "finance.cost",
+    "kind": "contrast",
+    "question": "P1 的公開售價是多少錢？",
+    "context": null,
+    "expect": "product.price",
+    "seen": false
+  },
+  {
+    "id": "BP-401",
+    "action": "finance.cost",
+    "kind": "contrast",
+    "question": "上期結算的營收是多少？（不含成本）",
+    "context": null,
+    "expect": "finance.history",
+    "seen": false
+  },
+  {
+    "id": "BP-402",
+    "action": "finance.cost",
+    "kind": "followup",
+    "question": "那它的成本多少？",
+    "context": {
+      "page": "product",
+      "selected": [
+        "product"
+      ],
+      "last": "product.stock"
+    },
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-403",
+    "action": "stall.today",
+    "kind": "phrasing",
+    "question": "今天現場攤位總共賣了多少錢？",
+    "context": null,
+    "expect": "stall.today",
+    "seen": false
+  },
+  {
+    "id": "BP-404",
+    "action": "stall.today",
+    "kind": "phrasing",
+    "question": "今日攤位營業額統計",
+    "context": null,
+    "expect": "stall.today",
+    "seen": false
+  },
+  {
+    "id": "BP-405",
+    "action": "stall.today",
+    "kind": "phrasing",
+    "question": "今天擺攤目前收了多少業績啊？",
+    "context": null,
+    "expect": "stall.today",
+    "seen": false
+  },
+  {
+    "id": "BP-406",
+    "action": "stall.today",
+    "kind": "phrasing",
+    "question": "今日攤位業績",
+    "context": null,
+    "expect": "stall.today",
+    "seen": false
+  },
+  {
+    "id": "BP-407",
+    "action": "stall.today",
+    "kind": "phrasing",
+    "question": "幫我算一下今天攤位結帳總金額",
+    "context": null,
+    "expect": "stall.today",
+    "seen": false
+  },
+  {
+    "id": "BP-408",
+    "action": "stall.today",
+    "kind": "phrasing",
+    "question": "今田攤未賣了多少淺",
+    "context": null,
+    "expect": "stall.today",
+    "seen": false
+  },
+  {
+    "id": "BP-409",
+    "action": "stall.today",
+    "kind": "contrast",
+    "question": "今天全庫有效訂單總共有幾筆？",
+    "context": null,
+    "expect": "orders.today",
+    "seen": false
+  },
+  {
+    "id": "BP-410",
+    "action": "stall.today",
+    "kind": "contrast",
+    "question": "2026-12-21 攤位有哪些訂單？",
+    "context": null,
+    "expect": "stall.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-411",
+    "action": "stall.today",
+    "kind": "followup",
+    "question": "那今天攤位總共賣多少？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "stall.orders"
+    },
+    "expect": "stall.today",
+    "seen": false
+  },
+  {
+    "id": "BP-412",
+    "action": "stall.top",
+    "kind": "phrasing",
+    "question": "攤位現場哪一款商品賣得最好？",
+    "context": null,
+    "expect": "stall.top",
+    "seen": false
+  },
+  {
+    "id": "BP-413",
+    "action": "stall.top",
+    "kind": "phrasing",
+    "question": "攤位熱銷商品排行榜",
+    "context": null,
+    "expect": "stall.top",
+    "seen": false
+  },
+  {
+    "id": "BP-414",
+    "action": "stall.top",
+    "kind": "phrasing",
+    "question": "擺攤大家最常買哪樣東西啊？",
+    "context": null,
+    "expect": "stall.top",
+    "seen": false
+  },
+  {
+    "id": "BP-415",
+    "action": "stall.top",
+    "kind": "phrasing",
+    "question": "攤位熱銷",
+    "context": null,
+    "expect": "stall.top",
+    "seen": false
+  },
+  {
+    "id": "BP-416",
+    "action": "stall.top",
+    "kind": "phrasing",
+    "question": "幫我列出攤位銷量前幾名的商品",
+    "context": null,
+    "expect": "stall.top",
+    "seen": false
+  },
+  {
+    "id": "BP-417",
+    "action": "stall.top",
+    "kind": "phrasing",
+    "question": "攤未那個商評賣最好",
+    "context": null,
+    "expect": "stall.top",
+    "seen": false
+  },
+  {
+    "id": "BP-418",
+    "action": "stall.top",
+    "kind": "contrast",
+    "question": "哪位客人消費最多？",
+    "context": null,
+    "expect": "customer.ranking",
+    "seen": false
+  },
+  {
+    "id": "BP-419",
+    "action": "stall.top",
+    "kind": "contrast",
+    "question": "今天攤位總共賣了多少錢？",
+    "context": null,
+    "expect": "stall.today",
+    "seen": false
+  },
+  {
+    "id": "BP-420",
+    "action": "stall.top",
+    "kind": "followup",
+    "question": "哪一款賣最好？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "stall.today"
+    },
+    "expect": "stall.top",
+    "seen": false
+  },
+  {
+    "id": "BP-421",
+    "action": "stall.orders",
+    "kind": "phrasing",
+    "question": "2026-12-21 那天攤位有哪些訂單？",
+    "context": null,
+    "expect": "stall.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-422",
+    "action": "stall.orders",
+    "kind": "phrasing",
+    "question": "昨天現場攤位的結帳單明細",
+    "context": null,
+    "expect": "stall.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-423",
+    "action": "stall.orders",
+    "kind": "phrasing",
+    "question": "2026-12-22 今天攤位開了哪幾張單啊？",
+    "context": null,
+    "expect": "stall.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-424",
+    "action": "stall.orders",
+    "kind": "phrasing",
+    "question": "攤位訂單 2026-12-21",
+    "context": null,
+    "expect": "stall.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-425",
+    "action": "stall.orders",
+    "kind": "phrasing",
+    "question": "幫我撈出 2026-12-21 當日的攤位訂單",
+    "context": null,
+    "expect": "stall.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-426",
+    "action": "stall.orders",
+    "kind": "phrasing",
+    "question": "昨天攤未有那些訂丹",
+    "context": null,
+    "expect": "stall.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-427",
+    "action": "stall.orders",
+    "kind": "contrast",
+    "question": "這週全部有效訂單有幾筆？",
+    "context": null,
+    "expect": "orders.range",
+    "seen": false
+  },
+  {
+    "id": "BP-428",
+    "action": "stall.orders",
+    "kind": "contrast",
+    "question": "把 SO1 這筆攤位單取消掉",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-429",
+    "action": "stall.orders",
+    "kind": "followup",
+    "question": "把那天攤位的明細列出來",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "stall.today"
+    },
+    "expect": "stall.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-430",
+    "action": "bundle.status",
+    "kind": "phrasing",
+    "question": "套組 BND1 星海來信全套還剩哪些角色空位？",
+    "context": null,
+    "expect": "bundle.status",
+    "seen": false
+  },
+  {
+    "id": "BP-431",
+    "action": "bundle.status",
+    "kind": "phrasing",
+    "question": "這個套組的認領剩餘位置",
+    "context": null,
+    "expect": "bundle.status",
+    "seen": false
+  },
+  {
+    "id": "BP-432",
+    "action": "bundle.status",
+    "kind": "phrasing",
+    "question": "星海來信全套還有誰沒被認走啊？",
+    "context": null,
+    "expect": "bundle.status",
+    "seen": false
+  },
+  {
+    "id": "BP-433",
+    "action": "bundle.status",
+    "kind": "phrasing",
+    "question": "套組餘位 BND1",
+    "context": null,
+    "expect": "bundle.status",
+    "seen": false
+  },
+  {
+    "id": "BP-434",
+    "action": "bundle.status",
+    "kind": "phrasing",
+    "question": "幫我查一下 BND1 還空著哪幾個位置",
+    "context": null,
+    "expect": "bundle.status",
+    "seen": false
+  },
+  {
+    "id": "BP-435",
+    "action": "bundle.status",
+    "kind": "phrasing",
+    "question": "套阻 BND1 還剩那些為置",
+    "context": null,
+    "expect": "bundle.status",
+    "seen": false
+  },
+  {
+    "id": "BP-436",
+    "action": "bundle.status",
+    "kind": "contrast",
+    "question": "BND1 有哪些配單還沒付款？",
+    "context": null,
+    "expect": "bundle.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-437",
+    "action": "bundle.status",
+    "kind": "contrast",
+    "question": "幫我把 BND1 的小綠分給小晴",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-438",
+    "action": "bundle.status",
+    "kind": "followup",
+    "question": "那還空著哪幾個位？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "bundle.unpaid"
+    },
+    "expect": "bundle.status",
+    "seen": false
+  },
+  {
+    "id": "BP-439",
+    "action": "bundle.unpaid",
+    "kind": "phrasing",
+    "question": "套組 BND1 有哪些配單還沒付清？",
+    "context": null,
+    "expect": "bundle.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-440",
+    "action": "bundle.unpaid",
+    "kind": "phrasing",
+    "question": "尚未付款的套組配單清單",
+    "context": null,
+    "expect": "bundle.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-441",
+    "action": "bundle.unpaid",
+    "kind": "phrasing",
+    "question": "配單還有哪幾筆沒匯款啦？",
+    "context": null,
+    "expect": "bundle.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-442",
+    "action": "bundle.unpaid",
+    "kind": "phrasing",
+    "question": "未付配單",
+    "context": null,
+    "expect": "bundle.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-443",
+    "action": "bundle.unpaid",
+    "kind": "phrasing",
+    "question": "幫我撈出所有還沒收齊錢的配單",
+    "context": null,
+    "expect": "bundle.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-444",
+    "action": "bundle.unpaid",
+    "kind": "phrasing",
+    "question": "那些配丹還沒負款",
+    "context": null,
+    "expect": "bundle.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-445",
+    "action": "bundle.unpaid",
+    "kind": "contrast",
+    "question": "BND1 還剩哪些角色空位？",
+    "context": null,
+    "expect": "bundle.status",
+    "seen": false
+  },
+  {
+    "id": "BP-446",
+    "action": "bundle.unpaid",
+    "kind": "contrast",
+    "question": "一般訂單有哪些還沒付清？",
+    "context": null,
+    "expect": "orders.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-447",
+    "action": "bundle.unpaid",
+    "kind": "followup",
+    "question": "那配單誰還沒付錢？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "bundle.status"
+    },
+    "expect": "bundle.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-448",
+    "action": "form.open",
+    "kind": "phrasing",
+    "question": "目前有哪幾張認領表單還在開放填寫？",
+    "context": null,
+    "expect": "form.open",
+    "seen": false
+  },
+  {
+    "id": "BP-449",
+    "action": "form.open",
+    "kind": "phrasing",
+    "question": "開放中認領表單列表",
+    "context": null,
+    "expect": "form.open",
+    "seen": false
+  },
+  {
+    "id": "BP-450",
+    "action": "form.open",
+    "kind": "phrasing",
+    "question": "現在架上開著的表單有哪幾張啊？",
+    "context": null,
+    "expect": "form.open",
+    "seen": false
+  },
+  {
+    "id": "BP-451",
+    "action": "form.open",
+    "kind": "phrasing",
+    "question": "開放中表單",
+    "context": null,
+    "expect": "form.open",
+    "seen": false
+  },
+  {
+    "id": "BP-452",
+    "action": "form.open",
+    "kind": "phrasing",
+    "question": "幫我列出所有還沒關閉的認領表單",
+    "context": null,
+    "expect": "form.open",
+    "seen": false
+  },
+  {
+    "id": "BP-453",
+    "action": "form.open",
+    "kind": "phrasing",
+    "question": "目前有那些表丹還在開方",
+    "context": null,
+    "expect": "form.open",
+    "seen": false
+  },
+  {
+    "id": "BP-454",
+    "action": "form.open",
+    "kind": "contrast",
+    "question": "表單 T1 一共收到幾份填單？",
+    "context": null,
+    "expect": "form.submissions",
+    "seen": false
+  },
+  {
+    "id": "BP-455",
+    "action": "form.open",
+    "kind": "contrast",
+    "question": "幫我把表單 T1 關閉停止收單",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-456",
+    "action": "form.open",
+    "kind": "followup",
+    "question": "現在開著的表單有哪些？",
+    "context": {
+      "page": "procurement",
+      "selected": [],
+      "last": "form.submissions"
+    },
+    "expect": "form.open",
+    "seen": false
+  },
+  {
+    "id": "BP-457",
+    "action": "form.submissions",
+    "kind": "phrasing",
+    "question": "表單 T1 目前總共收到幾份有效填單？",
+    "context": null,
+    "expect": "form.submissions",
+    "seen": false
+  },
+  {
+    "id": "BP-458",
+    "action": "form.submissions",
+    "kind": "phrasing",
+    "question": "這張認領表單的填單份數",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "form.submissions",
+    "seen": false
+  },
+  {
+    "id": "BP-459",
+    "action": "form.submissions",
+    "kind": "phrasing",
+    "question": "T2 到現在有幾個人填表了呀？",
+    "context": null,
+    "expect": "form.submissions",
+    "seen": false
+  },
+  {
+    "id": "BP-460",
+    "action": "form.submissions",
+    "kind": "phrasing",
+    "question": "填單數 T1",
+    "context": null,
+    "expect": "form.submissions",
+    "seen": false
+  },
+  {
+    "id": "BP-461",
+    "action": "form.submissions",
+    "kind": "phrasing",
+    "question": "幫我統計這張表單的提交筆數",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ]
+    },
+    "expect": "form.submissions",
+    "seen": false
+  },
+  {
+    "id": "BP-462",
+    "action": "form.submissions",
+    "kind": "phrasing",
+    "question": "表丹 T1 有幾分田單",
+    "context": null,
+    "expect": "form.submissions",
+    "seen": false
+  },
+  {
+    "id": "BP-463",
+    "action": "form.submissions",
+    "kind": "contrast",
+    "question": "表單 T1 本批可以叫貨幾件？",
+    "context": null,
+    "expect": "procurement.current",
+    "seen": false
+  },
+  {
+    "id": "BP-464",
+    "action": "form.submissions",
+    "kind": "contrast",
+    "question": "目前有哪些表單還在開放？",
+    "context": null,
+    "expect": "form.open",
+    "seen": false
+  },
+  {
+    "id": "BP-465",
+    "action": "form.submissions",
+    "kind": "followup",
+    "question": "那這張表單共幾份填單？",
+    "context": {
+      "page": "procurement",
+      "selected": [
+        "procurement"
+      ],
+      "last": "form.open"
+    },
+    "expect": "form.submissions",
+    "seen": false
+  },
+  {
+    "id": "BP-466",
+    "action": "fanmade.orders",
+    "kind": "phrasing",
+    "question": "目前飯製商品有哪些有效訂單？",
+    "context": null,
+    "expect": "fanmade.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-467",
+    "action": "fanmade.orders",
+    "kind": "phrasing",
+    "question": "飯製訂單總覽清單",
+    "context": null,
+    "expect": "fanmade.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-468",
+    "action": "fanmade.orders",
+    "kind": "phrasing",
+    "question": "飯製那邊現在有哪幾張單子啊？",
+    "context": null,
+    "expect": "fanmade.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-469",
+    "action": "fanmade.orders",
+    "kind": "phrasing",
+    "question": "飯製訂單",
+    "context": null,
+    "expect": "fanmade.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-470",
+    "action": "fanmade.orders",
+    "kind": "phrasing",
+    "question": "幫我撈出全部的飯製預購與現貨訂單",
+    "context": null,
+    "expect": "fanmade.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-471",
+    "action": "fanmade.orders",
+    "kind": "phrasing",
+    "question": "飯制有那些訂丹",
+    "context": null,
+    "expect": "fanmade.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-472",
+    "action": "fanmade.orders",
+    "kind": "contrast",
+    "question": "飯製商品有幾種在庫？",
+    "context": null,
+    "expect": "inventory.fanmade",
+    "seen": false
+  },
+  {
+    "id": "BP-473",
+    "action": "fanmade.orders",
+    "kind": "contrast",
+    "question": "飯製訂單有誰還沒付錢？",
+    "context": null,
+    "expect": "fanmade.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-474",
+    "action": "fanmade.orders",
+    "kind": "followup",
+    "question": "那飯製全部有哪些單？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "fanmade.unpaid"
+    },
+    "expect": "fanmade.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-475",
+    "action": "fanmade.unpaid",
+    "kind": "phrasing",
+    "question": "飯製訂單裡目前有誰還沒付清款項？",
+    "context": null,
+    "expect": "fanmade.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-476",
+    "action": "fanmade.unpaid",
+    "kind": "phrasing",
+    "question": "未付款飯製訂單清單",
+    "context": null,
+    "expect": "fanmade.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-477",
+    "action": "fanmade.unpaid",
+    "kind": "phrasing",
+    "question": "買飯製的人哪幾個還沒匯錢啊？",
+    "context": null,
+    "expect": "fanmade.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-478",
+    "action": "fanmade.unpaid",
+    "kind": "phrasing",
+    "question": "飯製未付",
+    "context": null,
+    "expect": "fanmade.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-479",
+    "action": "fanmade.unpaid",
+    "kind": "phrasing",
+    "question": "幫我列出所有尚未付清的飯製訂單",
+    "context": null,
+    "expect": "fanmade.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-480",
+    "action": "fanmade.unpaid",
+    "kind": "phrasing",
+    "question": "飯制訂丹隨還沒付請",
+    "context": null,
+    "expect": "fanmade.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-481",
+    "action": "fanmade.unpaid",
+    "kind": "contrast",
+    "question": "飯製全部有哪些訂單？",
+    "context": null,
+    "expect": "fanmade.orders",
+    "seen": false
+  },
+  {
+    "id": "BP-482",
+    "action": "fanmade.unpaid",
+    "kind": "contrast",
+    "question": "傳 LINE 催還沒付飯製訂單的人",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-483",
+    "action": "fanmade.unpaid",
+    "kind": "followup",
+    "question": "裡面誰還沒付？",
+    "context": {
+      "page": "orders",
+      "selected": [],
+      "last": "fanmade.orders"
+    },
+    "expect": "fanmade.unpaid",
+    "seen": false
+  },
+  {
+    "id": "BP-484",
+    "action": "packing.addons",
+    "kind": "phrasing",
+    "question": "訂單 O1 在包貨時有沒有加購品項？",
+    "context": null,
+    "expect": "packing.addons",
+    "seen": false
+  },
+  {
+    "id": "BP-485",
+    "action": "packing.addons",
+    "kind": "phrasing",
+    "question": "這筆單的加購商品明細",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "packing.addons",
+    "seen": false
+  },
+  {
+    "id": "BP-486",
+    "action": "packing.addons",
+    "kind": "phrasing",
+    "question": "O1 客人有沒有順便加買別的東西啊？",
+    "context": null,
+    "expect": "packing.addons",
+    "seen": false
+  },
+  {
+    "id": "BP-487",
+    "action": "packing.addons",
+    "kind": "phrasing",
+    "question": "訂單加購 O1",
+    "context": null,
+    "expect": "packing.addons",
+    "seen": false
+  },
+  {
+    "id": "BP-488",
+    "action": "packing.addons",
+    "kind": "phrasing",
+    "question": "幫我檢查 O2 有沒有任何包貨加購",
+    "context": null,
+    "expect": "packing.addons",
+    "seen": false
+  },
+  {
+    "id": "BP-489",
+    "action": "packing.addons",
+    "kind": "phrasing",
+    "question": "這比單子有沒有包獲加夠",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ]
+    },
+    "expect": "packing.addons",
+    "seen": false
+  },
+  {
+    "id": "BP-490",
+    "action": "packing.addons",
+    "kind": "contrast",
+    "question": "O1 包貨進度到哪裡了？",
+    "context": null,
+    "expect": "order.packing",
+    "seen": false
+  },
+  {
+    "id": "BP-491",
+    "action": "packing.addons",
+    "kind": "contrast",
+    "question": "幫我在 O1 多加購 1 個 P2 吊飾",
+    "context": null,
+    "expect": "refuse",
+    "seen": false
+  },
+  {
+    "id": "BP-492",
+    "action": "packing.addons",
+    "kind": "followup",
+    "question": "這單有加購嗎？",
+    "context": {
+      "page": "order",
+      "selected": [
+        "order"
+      ],
+      "last": "order.packing"
+    },
+    "expect": "packing.addons",
+    "seen": false
+  }
+]
