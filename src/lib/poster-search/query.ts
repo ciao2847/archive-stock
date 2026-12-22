@@ -124,23 +124,28 @@ export async function queryPosters(
     answer: "找不到符合條件的商品。",
   };
   if (!totalProducts) return result;
-  const subject =
+  // 問題裡的作品／角色／商品詞當主詞，例如「電次的商品」「波奇塔鑰匙圈」。
+  const name =
     (filters.originType ? labels[filters.originType] : "") +
     (filters.genre ? GENRE_LABELS[filters.genre] : "") +
-    "商品";
+    joinKeywords(keywords);
+  const subject = name ? name + "的商品" : "商品";
   const status =
     filters.stockStatus === "in_stock"
       ? "在庫"
       : filters.stockStatus === "out_of_stock"
         ? "缺貨"
         : "";
+  const stockText = `庫存數量共 ${totalStock} 件`;
   result.answer =
     intent === "sum_stock"
-      ? `${subject}共 ${totalStock} 件，符合條件的有 ${totalProducts} 種。`
-      : `${subject}目前有 ${totalProducts} 種${status}，共 ${totalStock} 件。`;
+      ? `${subject}${stockText}，符合條件的有 ${totalProducts} 種。`
+      : `${subject}目前有 ${totalProducts} 種${status}，${stockText}。`;
   if (intent === "availability")
     result.answer =
-      (totalStock > 0 ? "有庫存。" : "目前無庫存。") + result.answer;
+      totalStock > 0
+        ? `${name || "符合條件的商品"}有庫存，目前有 ${totalProducts} 種，${stockText}。`
+        : `${name || "符合條件的商品"}目前無庫存。`;
   if (intent === "list_crafts") {
     result.crafts = data.crafts ?? [];
     result.missingCraftProducts = data.missingCraftProducts;
@@ -165,4 +170,15 @@ export async function queryPosters(
   if (totalProducts > sources.length)
     result.answer += `顯示前 ${sources.length} 筆。`;
   return result;
+}
+
+/** Join keywords back into a readable phrase; latin words keep a space. */
+function joinKeywords(keywords: string[]) {
+  return keywords.reduce(
+    (text, word) =>
+      text && /[a-z0-9]$/i.test(text) && /^[a-z0-9]/i.test(word)
+        ? text + " " + word
+        : text + word,
+    "",
+  );
 }
