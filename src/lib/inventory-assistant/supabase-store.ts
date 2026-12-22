@@ -22,6 +22,15 @@ async function all<T>(query: (from: number, to: number) => Rows<T>) {
     if (!data || data.length < PAGE) return out;
   }
 }
+/** 同一次請求裡，同一個查詢只送一次（找對象與回答常讀同一份清單）。 */
+function memo<A, T>(load: (arg: A) => Promise<T>, key: (arg: A) => string) {
+  const seen = new Map<string, Promise<T>>();
+  return (arg: A) => {
+    const k = key(arg);
+    if (!seen.has(k)) seen.set(k, load(arg));
+    return seen.get(k)!;
+  };
+}
 const one = <T>(v: T | T[] | null): T | null =>
   Array.isArray(v) ? (v[0] ?? null) : v;
 const num = (v: unknown) => {
@@ -148,7 +157,7 @@ export function supabaseStore(
   const customer = customerProjection(owner);
   const abort = <Q extends { abortSignal: (s: AbortSignal) => Q }>(q: Q) =>
     signal ? q.abortSignal(signal) : q;
-  return {
+  const store: Store = {
     search,
     customers: async () =>
       (
@@ -163,7 +172,7 @@ export function supabaseStore(
           ),
         )
       ).map(customer),
-    async orders(filter = {}) {
+    async orders(filter: { customerId?: string; orderId?: string } = {}) {
       const rows = await all<OrderRow>((from, to) => {
         let q = db
           .from("orders")
@@ -313,5 +322,18 @@ export function supabaseStore(
         revenue: num(s.revenue),
       }));
     },
+  };
+  const once = <T>(load: () => Promise<T>) => {
+    let pending: Promise<T> | undefined;
+    return () => (pending ??= load());
+  };
+  return {
+    ...store,
+    customers: once(store.customers),
+    forms: once(store.forms),
+    products: once(store.products),
+    orders: memo(store.orders, (filter = {}) =>
+      JSON.stringify([filter.customerId ?? null, filter.orderId ?? null]),
+    ),
   };
 }

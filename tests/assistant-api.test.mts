@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build } from "esbuild";
 
-// 助理 API 的權限檢查次數：打開助理不查資料庫；查詢時只檢查一次庫藏權限，並與查資料同時進行。
+// 助理 API 的權限檢查：打開助理不查資料庫；查詢時先讀資料，讀完才檢查一次庫藏權限與角色。
 const bundle = await build({
   entryPoints: ["src/app/api/assistant/route.ts"],
   bundle: true,
@@ -31,25 +31,28 @@ const inventory = "00000000-0000-4000-8000-000000000001";
 const g = globalThis as typeof globalThis & { assistantAuth: unknown };
 
 /** 假的 Supabase client：記錄每次 rpc 與資料表讀取，資料表一律回空結果。 */
-function client(access: () => Promise<{ error: unknown }>) {
+function client(access: () => Promise<{ error: unknown }>, rows: Record<string, unknown[]> = {}) {
   const log: string[] = [];
-  const chain = (): unknown =>
+  const checks: Record<string, unknown>[] = [];
+  const chain = (table: string): unknown =>
     new Proxy(() => {}, {
       get: (_, key) =>
         key === "then"
-          ? (resolve: (v: unknown) => void) => resolve({ data: [], error: null, count: 0 })
-          : () => chain(),
+          ? (resolve: (v: unknown) => void) => resolve({ data: rows[table] ?? [], error: null, count: 0 })
+          : () => chain(table),
     });
   return {
     log,
+    checks,
     supabase: {
-      rpc(name: string) {
+      rpc(name: string, args?: Record<string, unknown>) {
         log.push(`rpc:${name}`);
+        if (name === "poster_search_allowed") checks.push(args ?? {});
         return { abortSignal: () => (name === "poster_search_allowed" ? access() : Promise.resolve({ data: null, error: null })) };
       },
       from(table: string) {
         log.push(`from:${table}`);
-        return chain();
+        return chain(table);
       },
     },
   };
@@ -68,23 +71,19 @@ test("打開助理只回建議問題，不再查資料庫", async () => {
   assert.deepEqual(c.log, []);
 });
 
-test("查詢時只檢查一次庫藏權限，而且與查資料同時進行", async () => {
-  let release!: () => void;
-  const gate = new Promise<{ error: null }>((r) => (release = () => r({ error: null })));
-  const c = client(() => gate);
+test("查詢時先讀資料，讀完才檢查一次庫藏權限，並確認角色沒變", async () => {
+  const c = client(async () => ({ error: null }));
   g.assistantAuth = { ok: true, role: "staff", inventoryOwnerId: inventory, supabase: c.supabase };
-  const pending = ask({ question: "誰還沒付款" });
-  await new Promise((r) => setImmediate(r));
-  // 權限檢查還沒回來，查資料已經開始。
-  assert.ok(c.log.includes("from:orders"), c.log.join(","));
-  release();
-  const res = await pending;
+  const res = await ask({ question: "誰還沒付款" });
   assert.equal(res.status, 200);
+  const check = c.log.indexOf("rpc:poster_search_allowed");
+  assert.ok(check > c.log.indexOf("from:orders"), c.log.join(","));
   assert.equal(c.log.filter((l) => l === "rpc:poster_search_allowed").length, 1);
+  assert.deepEqual(c.checks, [{ target: inventory, expected_role: "staff" }]);
   assert.equal(c.log.includes("rpc:my_role"), false);
 });
 
-test("庫藏權限不通過時回 403，不回傳查到的資料", async () => {
+test("查詢中被移出或降級：讀完後的檢查回 403，不回傳查到的資料", async () => {
   const c = client(async () => ({ error: { code: "42501", message: "Inventory access denied" } }));
   g.assistantAuth = { ok: true, role: "staff", inventoryOwnerId: inventory, supabase: c.supabase };
   const res = await ask({ question: "誰還沒付款" });
@@ -101,4 +100,14 @@ test("其他庫藏與未登入維持原本的拒絕", async () => {
   g.assistantAuth = { ok: false, response: Response.json({ success: false }, { status: 401 }) };
   assert.equal((await ask({ page: "inventory" })).status, 401);
   assert.deepEqual(c.log, []);
+});
+
+test("同一次請求裡，找對象與回答共用同一份客人清單", async () => {
+  const c = client(async () => ({ error: null }), {
+    customers: [{ id: "c1", owner_id: inventory, name: "林小晴", nickname: "小晴", contact: null }],
+  });
+  g.assistantAuth = { ok: true, role: "staff", inventoryOwnerId: inventory, supabase: c.supabase };
+  const res = await ask({ question: "小晴買過哪些商品" });
+  assert.equal(res.status, 200);
+  assert.equal(c.log.filter((l) => l === "from:customers").length, 1, c.log.join(","));
 });

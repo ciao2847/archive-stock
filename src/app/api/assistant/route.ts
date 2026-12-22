@@ -57,11 +57,11 @@ export async function POST(request: Request) {
     return apiFailure("無法讀取此庫藏", 403);
   const client = auth.supabase as SupabaseClient;
   try {
-    // 庫藏權限：poster_search_allowed 在資料庫裡同時檢查庫藏成員與 staff／admin 角色。
-    // 角色剛由 requireApiUser 在這次請求查過，不再重查；各資料表另有 RLS 擋住越權讀取。
-    const allowed = async () => {
+    // 庫藏權限：poster_search_allowed 在資料庫裡檢查庫藏成員與角色，並確認角色仍是
+    // requireApiUser 剛讀到的那個（查詢中被降級也會擋下）。資料表另有 RLS 擋住越權讀取。
+    const allowed = async (target: string) => {
       const { error } = await client
-        .rpc("poster_search_allowed", { target: inventory })
+        .rpc("poster_search_allowed", { target, expected_role: auth.role })
         .abortSignal(request.signal);
       if (error) throw error;
     };
@@ -76,34 +76,23 @@ export async function POST(request: Request) {
           if (error) throw error;
           return data;
         },
-        async (target) => {
-          const { error } = await client
-            .rpc("poster_search_allowed", { target })
-            .abortSignal(request.signal);
-          if (error) throw error;
-        },
+        allowed,
         request.signal,
       );
     const store = supabaseStore(client, inventory, search, request.signal);
-    const reply = answer(store, ask);
-    // 打開助理只回固定的建議問題、不讀資料：登入與庫藏綁定已在上面確認，不再多查。
-    // 查詢時權限檢查與查資料同時進行；兩邊都完成後先看權限，不通過就不回傳結果。
-    const opening = !ask.question && !ask.action;
-    const [result, access] = await Promise.allSettled([
-      timing.measure("answer", reply),
-      opening ? Promise.resolve() : timing.measure("access", allowed()),
-    ]);
-    if (access.status === "rejected") throw access.reason;
-    if (result.status === "rejected") throw result.reason;
+    const result = await timing.measure("answer", answer(store, ask));
     request.signal.throwIfAborted();
-    // Recheck after reading sensitive data. Product search already checks at completion.
+    // 讀完資料才檢查一次權限：在查詢期間被移出或降級的人拿不到結果。不能改成與查詢
+    // 同時進行，那樣檢查的是開始時的權限。被移出者經 RLS 只會讀到空結果，所以「查無
+    // 資料」也要檢查。打開助理只回固定建議、不讀資料；商品搜尋在服務內已於完成時檢查。
     if (
-      !opening &&
-      (result.value.state === "ok" || result.value.choices?.length)
+      result.state === "ok" ||
+      result.state === "empty" ||
+      result.choices?.length
     ) {
-      await timing.measure("recheck", allowed());
+      await timing.measure("recheck", allowed(inventory));
     }
-    return timing.finish(apiSuccess(result.value));
+    return timing.finish(apiSuccess(result));
   } catch (error) {
     if (
       error &&

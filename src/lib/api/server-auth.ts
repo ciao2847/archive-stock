@@ -34,28 +34,28 @@ export async function requireApiUser(
     };
   }
 
-  // 角色與綁定的庫藏互不相依：同時查，少等一次資料庫來回（每個 API 都經過這裡）。
-  const [{ data, error: roleError }, { data: profile, error: profileError }] =
-    await Promise.all([
-      supabase.rpc("my_role"),
-      supabase
-        .from("profiles")
-        .select("inventory_owner_id,display_name")
-        .eq("id", user.id)
-        .maybeSingle(),
-    ]);
-  const role = data === "admin" || data === "staff" ? data : null;
-  if (roleError || !role || !allowedRoles.includes(role)) {
+  // 角色、綁定庫藏與名稱在同一列：一次查完（每個 API 都經過這裡）。
+  // my_role() 讀的也是這一列；'disabled' 或任何未知角色都不放行。
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role,inventory_owner_id,display_name")
+    .eq("id", user.id)
+    .maybeSingle();
+  const role =
+    profile?.role === "admin" || profile?.role === "staff"
+      ? profile.role
+      : null;
+  if (profileError || !role || !allowedRoles.includes(role)) {
     return {
       ok: false,
       response: apiFailure("權限不足", 403),
     };
   }
 
-  if (profileError || !profile?.inventory_owner_id) {
+  if (!profile?.inventory_owner_id) {
     return {
       ok: false,
-      response: apiFailure("帳號尚未綁定庫藏", 403, profileError?.code),
+      response: apiFailure("帳號尚未綁定庫藏", 403),
     };
   }
 

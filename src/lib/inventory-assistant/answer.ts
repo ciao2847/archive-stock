@@ -464,7 +464,11 @@ async function report(
     return { ...base, state: "clarify", answer: "請先說出要查的名稱。" };
 
   if (action.startsWith("customer.")) {
-    const everyone = await store.customers();
+    // 客人清單與這位客人的訂單互不相依，同時查；同一人有多個名字時才另讀全部訂單。
+    const [everyone, own] = await Promise.all([
+      store.customers(),
+      store.orders({ customerId: ref.id }),
+    ]);
     const me = everyone.find((c) => c.id === ref.id);
     const ids = new Set(
       me
@@ -476,7 +480,7 @@ async function report(
         ? (await store.orders()).filter(
             (o) => o.customer && ids.has(o.customer.id),
           )
-        : await store.orders({ customerId: ref.id });
+        : own;
     const who = ref.label;
     if (!orders.length) return empty(`${who}目前沒有有效訂單。`, "有效訂單");
     if (action === "customer.purchases") {

@@ -1668,7 +1668,10 @@ export type Database = {
         Returns: Json
       }
       poster_search_allowed: {
-        Args: { target: string }
+        Args: {
+          expected_role?: Database["public"]["Enums"]["user_role"]
+          target: string
+        }
         Returns: undefined
       }
       rag_search: {

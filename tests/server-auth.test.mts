@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { build } from "esbuild";
 
-// requireApiUser：角色與綁定庫藏同時查；拒絕的順序與訊息維持不變。
+// requireApiUser：角色、綁定庫藏與名稱只查一次 profiles；拒絕的順序與訊息維持不變。
 const bundle = await build({
   entryPoints: ["src/lib/api/server-auth.ts"],
   bundle: true,
@@ -26,13 +26,13 @@ const { requireApiUser } = await import(`data:text/javascript;base64,${Buffer.fr
 const g = globalThis as typeof globalThis & { authClient: unknown };
 
 type Result = { data: unknown; error: unknown };
-function fake(role: () => Promise<Result>, profile: () => Promise<Result>, user: unknown = { id: "u1" }) {
+function fake(profile: () => Promise<Result>, user: unknown = { id: "u1" }) {
   const started: string[] = [];
   g.authClient = {
     auth: { getUser: async () => ({ data: { user }, error: null }) },
     rpc: (name: string) => {
-      started.push(name);
-      return role();
+      started.push(`rpc:${name}`);
+      return Promise.resolve({ data: null, error: null });
     },
     from: (table: string) => {
       started.push(table);
@@ -44,35 +44,38 @@ function fake(role: () => Promise<Result>, profile: () => Promise<Result>, user:
 }
 const ok = (data: unknown) => async () => ({ data, error: null });
 
-test("角色與綁定庫藏同時查", async () => {
-  let release!: () => void;
-  const gate = new Promise<Result>((r) => (release = () => r({ data: "staff", error: null })));
-  const started = fake(() => gate, ok({ inventory_owner_id: "inv" }));
-  const pending = requireApiUser();
-  await new Promise((r) => setImmediate(r));
-  assert.deepEqual(started, ["my_role", "profiles"]);
-  release();
-  const auth = await pending;
+test("角色、綁定庫藏與名稱只查一次 profiles", async () => {
+  const started = fake(ok({ role: "staff", inventory_owner_id: "inv", display_name: "小明" }));
+  const auth = await requireApiUser();
+  assert.deepEqual(started, ["profiles"]);
   assert.equal(auth.ok, true);
   assert.equal(auth.role, "staff");
   assert.equal(auth.inventoryOwnerId, "inv");
   assert.equal(auth.userId, "u1");
+  assert.equal(auth.userName, "小明");
 });
 
 test("拒絕順序不變：未登入 401，角色不符優先於未綁定庫藏", async () => {
-  fake(ok("staff"), ok({ inventory_owner_id: "inv" }), null);
+  fake(ok({ role: "staff", inventory_owner_id: "inv" }), null);
   assert.equal((await requireApiUser()).response.status, 401);
 
-  fake(ok(null), ok(null));
+  fake(ok(null));
   const role = await requireApiUser();
   assert.equal(role.response.status, 403);
   assert.equal((await role.response.json()).error, "權限不足");
 
-  fake(ok("staff"), ok(null));
+  fake(ok({ role: "staff", inventory_owner_id: null }));
   const unbound = await requireApiUser();
   assert.equal(unbound.response.status, 403);
   assert.equal((await unbound.response.json()).error, "帳號尚未綁定庫藏");
 
-  fake(ok("staff"), ok({ inventory_owner_id: "inv" }));
+  fake(ok({ role: "staff", inventory_owner_id: "inv" }));
   assert.equal((await requireApiUser(["admin"])).response.status, 403);
+});
+
+test("被移出或停權（disabled）的帳號一律拒絕", async () => {
+  fake(ok({ role: "disabled", inventory_owner_id: "inv" }));
+  const disabled = await requireApiUser();
+  assert.equal(disabled.response.status, 403);
+  assert.equal((await disabled.response.json()).error, "權限不足");
 });

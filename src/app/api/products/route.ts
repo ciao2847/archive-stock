@@ -53,6 +53,24 @@ export async function GET() {
   const auth = await timing.measure("auth", requireApiUser());
   if (!auth.ok) return auth.response;
 
+  const db = auth.supabase as import("@supabase/supabase-js").SupabaseClient;
+  // Reservations, fan-made tags and storage allocations do not depend on the
+  // product rows: start them with the product query. Only image URLs wait.
+  const others = Promise.all([
+    timing.measure(
+      "reservations",
+      readProductReservations(db).catch(() => null),
+    ),
+    timing.measure("fanmade", db.from("fanmade_details").select("product_id")),
+    timing.measure(
+      "locations",
+      db
+        .from("product_location_stocks")
+        .select(
+          "product_id,quantity,locations!product_location_stocks_location_id_fkey(code,display_name)",
+        ),
+    ),
+  ]);
   // The allocation table adds another path to locations; select the primary-location FK explicitly.
   const { data, error } = await timing.measure(
     "products",
@@ -71,8 +89,7 @@ export async function GET() {
 
   const rows = (data ?? []) as unknown as ProductRow[];
   const imagePaths = rows.flatMap((row) => row.image_paths?.slice(0, 2) ?? []);
-  const db = auth.supabase as import("@supabase/supabase-js").SupabaseClient;
-  const [signedUrls, reservations, fanmadeResult, allocationResult] =
+  const [signedUrls, [reservations, fanmadeResult, allocationResult]] =
     await Promise.all([
       timing.measure(
         "images",
@@ -80,22 +97,7 @@ export async function GET() {
           () => new Map<string, string>(),
         ),
       ),
-      timing.measure(
-        "reservations",
-        readProductReservations(db).catch(() => null),
-      ),
-      timing.measure(
-        "fanmade",
-        db.from("fanmade_details").select("product_id"),
-      ),
-      timing.measure(
-        "locations",
-        db
-          .from("product_location_stocks")
-          .select(
-            "product_id,quantity,locations!product_location_stocks_location_id_fkey(code,display_name)",
-          ),
-      ),
+      others,
     ]);
   if (!reservations)
     return apiFailure("商品預留數量讀取失敗，請重新載入。", 503);
