@@ -52,6 +52,8 @@ export type PosterCard = {
   sku: string | null;
   text: string;
   stock: number;
+  /** 商品分類（海報、吊飾、其他周邊…）；舊版 RPC 沒有這個欄位。 */
+  category?: string;
 };
 
 export type SearchResult =

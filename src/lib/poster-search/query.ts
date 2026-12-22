@@ -47,6 +47,7 @@ const snapshot = totals.extend({
         sku: z.string().nullable(),
         text: z.string(),
         stock: count,
+        category: z.string().optional(),
       }),
     )
     .max(20),
@@ -82,7 +83,7 @@ export async function queryPosters(
   )
     return { state: "clarify", message: "請選擇指定欄位值或查找未填資料。" };
   if (!keywords.length && !Object.keys(filters).length && intent === "search")
-    return { state: "clarify", message: "請提供海報關鍵字或篩選條件。" };
+    return { state: "clarify", message: "請提供商品、角色關鍵字或篩選條件。" };
   const data = snapshot.parse(
     await lookup(
       {
@@ -101,7 +102,7 @@ export async function queryPosters(
   )
     return {
       state: "unsupported",
-      message: "此庫藏缺少已核實的官方來源資料，無法判定官方海報數量。",
+      message: "此庫藏缺少已核實的官方來源資料，無法判定官方商品數量。",
     };
   if (filters.genre && !data.hasGenreLabels)
     return {
@@ -120,13 +121,13 @@ export async function queryPosters(
     totalStock,
     returnedProducts: sources.length,
     sources,
-    answer: "找不到符合條件的海報。",
+    answer: "找不到符合條件的商品。",
   };
   if (!totalProducts) return result;
   const subject =
     (filters.originType ? labels[filters.originType] : "") +
     (filters.genre ? GENRE_LABELS[filters.genre] : "") +
-    "海報";
+    "商品";
   const status =
     filters.stockStatus === "in_stock"
       ? "在庫"
@@ -135,8 +136,8 @@ export async function queryPosters(
         : "";
   result.answer =
     intent === "sum_stock"
-      ? `${subject}共 ${totalStock} 張，符合條件的有 ${totalProducts} 種。`
-      : `${subject}目前有 ${totalProducts} 種${status}，共 ${totalStock} 張。`;
+      ? `${subject}共 ${totalStock} 件，符合條件的有 ${totalProducts} 種。`
+      : `${subject}目前有 ${totalProducts} 種${status}，共 ${totalStock} 件。`;
   if (intent === "availability")
     result.answer =
       (totalStock > 0 ? "有庫存。" : "目前無庫存。") + result.answer;

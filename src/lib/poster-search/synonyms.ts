@@ -73,6 +73,16 @@ export const GENRE_ALIASES: ReadonlyArray<[string, "anime" | "drama"]> = [
   ["台劇", "drama"],
 ];
 
+/**
+ * 商品類型詞：從問句中拆成獨立關鍵字（各自比對），所以「波奇塔鑰匙圈」能找到「波奇塔水母鑰匙圈」，
+ * 「蕾潔壓克力立牌」能找到「壓克力立牌 蕾潔」。比對時長詞優先。
+ */
+export const PRODUCT_TYPE_TERMS = [
+  "壓克力鑰匙圈", "壓克力立牌", "壓克力磚", "壓克力", "鑰匙圈", "吊飾", "立牌",
+  "雷射貼紙", "大尺寸貼紙", "貼紙", "徽章", "明信片", "藝術卡", "資料夾", "色紙",
+  "托特包", "拼圖", "海報盒", "杯墊", "扇子", "抱枕",
+];
+
 /** 尺寸：NFKC 之後比對（Ａ３ 已變成 A3）。不在清單內的尺寸會留作關鍵字。 */
 export const SIZE_ALIASES: ReadonlyArray<[RegExp, string]> = [
   [/(?<![A-Za-z0-9])a3(?![0-9])/gi, "A3"],
@@ -107,7 +117,7 @@ export const CRAFTS: readonly string[] = [
 
 /** 「各有幾種」等分組統計，需同時提到兩種以上來源。 */
 export const GROUP_PHRASES = ["各有幾種", "各有多少種", "分別有幾種", "各幾種", "各有幾款", "各有多少"];
-export const COUNT_PHRASES = ["有幾種", "幾種", "多少種", "幾款", "多少款", "幾個品項", "多少品項", "種類數"];
+export const COUNT_PHRASES = ["有幾個", "幾個", "多少個", "有幾種", "幾種", "多少種", "幾款", "多少款", "幾個品項", "多少品項", "種類數"];
 export const SUM_PHRASES = ["幾張", "多少張", "張數", "庫存多少", "庫存數量", "庫存量", "剩幾張", "剩多少張", "合計幾張", "合計多少張"];
 export const AVAILABILITY_PHRASES = [
   "還有貨嗎",
@@ -196,6 +206,11 @@ export const NEGATION_PATTERN = /(不是|非|除了|排除|不要|不含)/;
 
 /** 多字口語：整段移除。依長度排序後使用。 */
 export const FILLER_PHRASES = [
+  "周邊商品",
+  "的商品",
+  "的周邊",
+  "周邊",
+  "商品",
   "不好意思",
   "到底",
   "可以查",
@@ -245,4 +260,4 @@ export const FILLER_PHRASES = [
 /** 只在片段頭尾移除的單字助詞，不動片段中間（保護作品名）。 */
 export const EDGE_PARTICLES = ["嗎", "呢", "吧", "啊", "的", "了", "有", "還", "是", "跟", "和", "與", "及", "共", "都", "在", "也", "要", "張", "種", "款", "呀"];
 /** 提到這些詞時，允許沒有任何條件的全庫統計（例如「總共有幾種海報」）。 */
-export const WHOLE_SCOPE_TERMS = ["總共", "一共", "全部", "所有", "海報", "庫藏"];
+export const WHOLE_SCOPE_TERMS = ["總共", "一共", "全部", "所有", "海報", "庫藏", "商品", "周邊"];

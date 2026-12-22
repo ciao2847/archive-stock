@@ -34,8 +34,8 @@ export function AssistantButton(props: Props) {
           <button
             type="button"
             className="fixed bottom-[76px] right-6 z-40 grid h-10 w-10 place-items-center rounded-full bg-linear-to-br from-violet-600 to-pink-600 text-sm font-bold text-white shadow-lg shadow-pink-500/50 ring-2 ring-white transition hover:scale-110 hover:shadow-pink-500/70 focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300"
-            aria-label="海報搜尋"
-            title="海報搜尋"
+            aria-label="商品搜尋"
+            title="商品搜尋"
             onClick={() => {
               setOpen(true);
               dialog.current?.showModal();
@@ -124,9 +124,9 @@ function InventoryResult({ result }: { result: SearchResult }) {
         <details key={s.id} open={result.returnedProducts === 1}>
           <summary>
             <BookOpen size={16} /> {s.title} ·{" "}
-            {s.stock > 0 ? s.stock + " 張" : "缺貨"}
+            {s.stock > 0 ? s.stock + " 件" : "缺貨"}
           </summary>
-          {s.sku && <small>海報 · {s.sku}</small>}
+          <small>{[s.category ?? "海報", s.sku].filter(Boolean).join(" · ")}</small>
           <p>{s.text}</p>
         </details>
       ))}
@@ -285,9 +285,9 @@ export function Assistant({ inventory, name, onClose, headingId }: PanelProps) {
       <form className={styles.composer} onSubmit={submit}>
         <textarea
           rows={2}
-          aria-label="搜尋海報"
+          aria-label="搜尋商品"
           maxLength={500}
-          placeholder="輸入海報關鍵字或庫存問題…"
+          placeholder="輸入商品、角色或庫存問題…"
           title="Enter 送出，Shift+Enter 換行"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}

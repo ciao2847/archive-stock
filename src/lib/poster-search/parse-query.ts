@@ -172,6 +172,9 @@ export function parseQuery(question: string): ParsedQuery {
   const crafts: Hit[] = normalize
     .longestFirst(lex.CRAFTS)
     .flatMap((craft) => scan.take(craft).map((index) => ({ value: craft, index })));
+  // 商品類型詞拆成獨立關鍵字（不是篩選欄位）。
+  for (const term of normalize.longestFirst(lex.PRODUCT_TYPE_TERMS))
+    for (const index of scan.take(term)) kept.push({ value: term, index });
   const skus: Hit[] = SKU_PATTERNS.flatMap((p) => scan.takeRegex(p, (m) => m.toUpperCase()));
 
   // 4) 矛盾與不支援的組合。
@@ -203,8 +206,13 @@ export function parseQuery(question: string): ParsedQuery {
   for (const segment of normalize.segments(scan.text)) {
     const at = scan.text.indexOf(segment, cursor);
     cursor = at + segment.length;
-    const value = normalize.trimEdgeParticles(segment, lex.EDGE_PARTICLES);
-    if (value && !FIELD_NOUNS.has(value)) kept.push({ value, index: at });
+    // 中文與英數字的交界拆開（瑪奇瑪b3 → 瑪奇瑪、b3），每段仍須出現在同一個商品。
+    let offset = 0;
+    for (const part of segment.split(/(?<=\p{Script=Han})(?=[a-z0-9])|(?<=[a-z0-9])(?=\p{Script=Han})/u)) {
+      const value = normalize.trimEdgeParticles(part, lex.EDGE_PARTICLES);
+      if (value && !FIELD_NOUNS.has(value)) kept.push({ value, index: at + offset });
+      offset += part.length;
+    }
   }
   const keywords = unique(kept.sort((a, b) => a.index - b.index).map((h) => h.value));
 
