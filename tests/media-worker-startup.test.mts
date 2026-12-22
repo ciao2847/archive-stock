@@ -1,14 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 const runner = resolve("scripts/media-worker/run-local.mjs");
+// 指定一個存在但空白的設定檔：不會讀到開發者自己的 .env.media-worker 或 .env.local，
+// 也符合「指定的設定檔必須存在」的啟動規則。
+const emptyConfig = join(mkdtempSync(join(tmpdir(), "media-worker-test-")), "empty.env");
+writeFileSync(emptyConfig, "");
 function check(overrides: Record<string, string>) {
   return spawnSync(process.execPath, [runner, "--check"], {
     encoding: "utf8",
     env: {
       ...process.env,
-      MEDIA_WORKER_ENV_FILE: resolve(".local/missing-test-worker-config"),
+      MEDIA_WORKER_ENV_FILE: emptyConfig,
       SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_URL: "",
       SUPABASE_SECRET_KEY: "",
