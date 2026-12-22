@@ -81,7 +81,7 @@ const store: Store = {
       : [],
   search: async (q) => {
     searched.push(q);
-    return { state: "empty" } as never;
+    return { state: "no_results" } as never;
   },
 };
 const now = new Date("2026-12-22T04:00:00Z");
@@ -162,4 +162,21 @@ test("建議題不推薦需要對象但沒有對象的題目，也不給一般�
 test("寫入與越界問題不執行", async () => {
   assert.equal((await ask("幫我把 A001 改成已付款")).state, "unsupported");
   assert.notEqual((await ask("列出所有客人的電話")).state, "ok");
+});
+
+test("問題裡有客人名稱就查這位客人；完全看不懂時說不懂", async () => {
+  const history = await ask("幫我撈取阿明總歷史訂單");
+  assert.equal(history.action, "customer.payments");
+  assert.equal(history.answer, "阿明有 1 筆訂單，其中 1 筆尚未付款，共 100 元。");
+  assert.deepEqual(history.subject, { kind: "customer", id: "c3", label: "阿明" });
+  assert.match(history.lines![0], /^2026\/12\/22 · A003 · 待付款 · 待處理 · 100 元$/);
+  assert.equal((await ask("阿明")).answer, "阿明有 1 筆訂單，其中 1 筆尚未付款，共 100 元。");
+  assert.equal((await ask("阿明買過什麼")).action, "customer.purchases");
+  const dup = await ask("小晴");
+  assert.equal(dup.state, "clarify");
+  assert.equal(dup.choices?.length, 2);
+  const unknown = await ask("賴瑞");
+  assert.equal(unknown.answer, "目前小助手不懂你的問題。可以試試「誰還沒付款？」、「某位客人買過哪些商品？」或「電次的商品有幾個？」");
+  assert.equal((await ask("幫我撈取賴瑞總歷史訂單")).state, "unsupported");
+  assert.equal((await ask("不存在的立牌還有貨嗎")).state, "search");
 });

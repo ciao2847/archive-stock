@@ -136,11 +136,20 @@ const STATUS: Record<string, string> = {
   shipped: "已出貨",
 };
 const MAX_LINES = 30;
+export const NOT_UNDERSTOOD =
+  "目前小助手不懂你的問題。可以試試「誰還沒付款？」、「某位客人買過哪些商品？」或「電次的商品有幾個？」";
+/** 看起來在問商品：找不到時說「找不到商品」，而不是「不懂」。 */
+const PRODUCT_HINT =
+  /(商品|周邊|海報|鑰匙圈|吊飾|立牌|明信片|壓克力|徽章|色紙|貼紙|卡|貨|庫存|缺貨|款|sku|飯製|官方|尺寸|工藝)/i;
+/** 解析器的通用反問；正式站沒有頁面選取，改成「不懂」並舉例。 */
+const GENERIC_CLARIFY = /^要查哪一位客人/;
 
 const norm = (s: string) =>
   s.normalize("NFKC").toLowerCase().replace(/[\s#＃]/g, "");
 const money = (n: number) =>
   (Math.round(n * 100) / 100).toLocaleString("zh-TW") + " 元";
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei" });
 const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0);
 export const orderTotal = (o: Order) =>
   Math.round(
@@ -384,7 +393,8 @@ async function report(
           ? `${who}有 ${orders.length} 筆訂單，其中 ${unpaid.length} 筆尚未付款，共 ${money(sum(unpaid.map(orderTotal)))}。`
           : `${who}的 ${orders.length} 筆訂單都已付款。`,
         orders.map(
-          (o) => `${o.orderNo} · ${o.paid ? "已付款" : "待付款"} · ${money(orderTotal(o))}`,
+          (o) =>
+            `${day(o.createdAt)} · ${o.orderNo} · ${o.paid ? "已付款" : "待付款"} · ${STATUS[o.status] ?? o.status} · ${money(orderTotal(o))}`,
         ),
         "有效訂單的付款狀態",
       );
@@ -497,6 +507,40 @@ export function suggest(
   return ranked.slice(0, 3).map((action) => ({ action, question: questions[action] }));
 }
 
+/**
+ * 問題裡出現某位客人的名稱或暱稱（「幫我撈取賴瑞總歷史訂單」「賴瑞」），
+ * 就查這位客人；看得出面向就用那個面向，否則列出他的全部訂單。
+ */
+async function aboutCustomer(
+  store: Store,
+  question: string,
+  admin: boolean,
+  now: Date,
+): Promise<Omit<Reply, "suggestions"> | undefined> {
+  const q = norm(question);
+  const hits = (await store.customers()).filter((c) =>
+    [c.name, c.nickname ?? ""].some((k) => norm(k).length >= 2 && q.includes(norm(k))),
+  );
+  if (!hits.length) return;
+  const plan = parseQuestion(question, { page: "customer", selected: ["customer"] });
+  const action: Action =
+    plan.state === "ready" && plan.action.startsWith("customer.")
+      ? plan.action
+      : "customer.payments";
+  if (hits.length > 1)
+    return {
+      state: "clarify",
+      action,
+      answer: `找到 ${hits.length} 位名稱相近的客人，請選擇要查詢哪一位：`,
+      choices: hits.slice(0, 20).map((c) => ({
+        label: fullLabel(c),
+        reference: `customer:${c.id}`,
+      })),
+    };
+  const ref: Ref = { kind: "customer", id: hits[0].id, label: fullLabel(hits[0]) };
+  return report(store, action, ref, admin, now);
+}
+
 export async function answer(
   store: Store,
   ask: Ask,
@@ -526,8 +570,21 @@ export async function answer(
         outcome: ask.outcome,
       });
 
-  if (plan.state === "delegate_inventory")
-    return finish({ state: "search", search: await store.search(ask.question!) });
+  if (plan.state === "delegate_inventory") {
+    const search = await store.search(ask.question!);
+    if (search.state !== "no_results") return finish({ state: "search", search });
+    const customer = await aboutCustomer(store, ask.question!, admin, now);
+    if (customer) return finish(customer);
+    return PRODUCT_HINT.test(ask.question!)
+      ? finish({ state: "search", search })
+      : finish({ state: "unsupported", answer: NOT_UNDERSTOOD });
+  }
+  if (plan.state === "clarify" && ask.question) {
+    const customer = await aboutCustomer(store, ask.question, admin, now);
+    if (customer) return finish(customer);
+    if (GENERIC_CLARIFY.test(plan.message))
+      return finish({ state: "unsupported", answer: NOT_UNDERSTOOD });
+  }
   if (plan.state !== "ready") return finish({ state: plan.state, answer: plan.message });
 
   const { action } = plan;
@@ -556,7 +613,14 @@ export async function answer(
       plan.subject === "explicit" ? plan.terms[0] : undefined,
       plan.subject === "selected" ? ask.subject : undefined,
     );
-    if ("reply" in found) return finish(found.reply);
+    if ("reply" in found) {
+      // 「賴瑞總歷史」之類多抓了字的名字：改用問題裡出現的客人名稱再找一次。
+      if (kind === "customer" && found.reply.state === "empty" && ask.question) {
+        const customer = await aboutCustomer(store, ask.question, admin, now);
+        if (customer) return finish(customer);
+      }
+      return finish(found.reply);
+    }
     ref = found.ref;
   }
   return finish(await report(store, action, ref, admin, now));
