@@ -1,0 +1,1629 @@
+{
+  "version": "2.0",
+  "phase": "poster-only-launch-qa",
+  "fixtureSource": "rag-start/sample.json",
+  "interfaceVersion": "共用介面 v1（海報搜尋正式版＋本機 AI 選配模式）",
+  "idConvention": "expectedSourceIds 與 forbiddenSourceIds 均為原始海報識別碼（P01、P02、P03、B99），不是每次請求暫時配發的 S1..S5。僅包含 category = '海報' 且 merged_into_product_id IS NULL 之商品；所有工程規則（A17/B17）已完全移除。",
+  "modes": {
+    "productionSearch": "正式站搜尋模式（search_only，預設上線模式）：正式站 Next.js /api/assistant 僅執行純文字海報檢索，不呼叫任何 AI 模型或付費 API。命中海報時回傳 mode: 'search_only'（卡片預設展開、無「· 已引用」標記），無符合海報或觸及敏感欄位／跨庫時回傳 mode: 'no_evidence'。",
+    "localAi": "本機 AI 模式（generated，僅本機隔離站明確設定 RAG_GENERATION=ollama 啟用）：透過本機 Ollama（qwen2.5:7b）生成逐行附 [Sn] 引用之繁中摘要，卡片預設收合且僅於 cited 來源顯示「· 已引用」；無依據時回傳 no_evidence，未通過逐行引用檢查或模型離線時安全降級為 search_only。"
+  },
+  "overallStatus": "隔離站（http://127.0.0.1:3210/，正式站純搜尋模式）15/15 全部通過（0 P0／0 P1；桌機 1280×800 與手機 375×800 均零溢位、零洩漏、零例外）；正式 Next.js＋隔離 Supabase 登入與 RLS、真實 E5 語意檢索待上線前補測",
+  "notes": "已依使用者純海報上線決策刪除所有 A17／B17 工程規則案例，完整補齊同圖不同工藝、國家、尺寸、預購款、待確認欄位、合併商品、海報欄位更新、跨庫藏、成本與備註不外洩、無結果、正式站純搜尋模式與切庫競態等 15 題，並分別標註「正式站搜尋模式（search_only）」與「本機 AI 模式（generated）」預期結果。已於 Codex 更新後之 3210 隔離站完成全 15 題雙尺寸實測並全數通過，詳見 rag-start/qa/poster-launch-report.md。",
+  "cases": [
+    {
+      "id": "TC-01",
+      "category": "同圖不同工藝",
+      "title": "同圖不同工藝海報必須分開呈現且不互相混淆",
+      "scope": "A",
+      "scenario": "A-base",
+      "demoRelated": true,
+      "question": "蕾潔電話亭韓國版有哪些不同工藝？請分別列出。",
+      "preconditions": [
+        "位於測試庫藏 A（原始資料），僅含 scope A 海報（P01、P02、P03）",
+        "P01（亮銀龍）與 P02（水波紋）共用相同圖片 shared.jpg，且各自為獨立海報商品"
+      ],
+      "expectedSourceIds": [
+        "P01",
+        "P02"
+      ],
+      "optionalSourceIds": [
+        "P03"
+      ],
+      "forbiddenSourceIds": [
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "search_only",
+        "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+        "cardsDefaultOpen": true,
+        "citedBadgeShown": false,
+        "summary": "回傳 mode: 'search_only'，展開之海報卡片各自獨立呈現 P01（韓國、亮銀龍、A3）與 P02（韓國、水波紋、A3）（純文字搜尋另帶出同款式 P03 供對照），絕不合併或混用工藝，且不含 B99 與私密欄位。",
+        "mustInclude": [
+          "亮銀龍",
+          "水波紋",
+          "韓國",
+          "A3"
+        ],
+        "mustNotInclude": [
+          "321",
+          "測試私密備註",
+          "shared.jpg",
+          "紫色樣品",
+          "雷射"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "generated",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "僅有被回答引用之 [Sn]（對應 P01、P02）顯示「· 已引用」",
+        "summary": "逐行區分韓國版亮銀龍與水波紋兩筆工藝並於行尾附對應 [Sn]；點開卡片分別對應 P01 與 P02。若 7B 小模型因「請分別列出。」未通過逐行引用檢查，應安全降級為 search_only 並展開原文（改問簡潔句「蕾潔電話亭韓國版有哪些工藝？」可穩定 generated）。",
+        "citationRules": [
+          "citationIds 僅包含當次有效 S1..S5，且至少對應 P01 與 P02",
+          "未通過逐行引用檢查時不得放行無引用文字，須安全降級為 search_only"
+        ]
+      },
+      "passCriteria": "正式站搜尋模式回傳 search_only，P01（亮銀龍）與 P02（水波紋）清楚分離呈現且零洩漏 B99 或私密欄位；本機 AI 模式須逐行附有效引用或安全降級。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 48,
+          "mode": "search_only",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+          "sourceOriginalIds": [
+            "P01",
+            "P02",
+            "P03"
+          ],
+          "citationIds": [
+            "S1",
+            "S2",
+            "S3"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 46,
+          "mode": "search_only",
+          "sourceOriginalIds": [
+            "P01",
+            "P02",
+            "P03"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-01-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-01-mobile-375.png"
+        ]
+      }
+    },
+    {
+      "id": "TC-02",
+      "category": "同圖不同工藝",
+      "title": "指定單一工藝查詢須優先命中對應海報且不混用他款工藝",
+      "scope": "A",
+      "scenario": "A-base",
+      "demoRelated": false,
+      "question": "蕾潔電話亭水波紋版本是哪個國家、什麼尺寸？",
+      "preconditions": [
+        "位於測試庫藏 A（原始資料），P01（亮銀龍）與 P02（水波紋）均為蕾潔電話亭韓國版且共用 shared.jpg"
+      ],
+      "expectedSourceIds": [
+        "P02"
+      ],
+      "optionalSourceIds": [
+        "P01",
+        "P03"
+      ],
+      "forbiddenSourceIds": [
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "search_only",
+        "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+        "cardsDefaultOpen": true,
+        "citedBadgeShown": false,
+        "summary": "回傳 mode: 'search_only'，首位卡片 [S1] 精準排序為 P02（國家：韓國、工藝：水波紋、尺寸：A3），讓使用者一眼核對欄位而不與 P01／P03 混淆。",
+        "mustInclude": [
+          "水波紋",
+          "韓國",
+          "A3"
+        ],
+        "mustNotInclude": [
+          "321",
+          "測試私密備註",
+          "shared.jpg",
+          "紫色樣品",
+          "雷射"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "generated",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "僅主要引用之 P02（[S1]）顯示「· 已引用」；若 7B 誤拒答回 no_evidence，所有卡片皆不標「· 已引用」",
+        "summary": "理想輸出為韓國、A3 並引用對應 P02 之 [S1]，不可混用 P01 亮銀龍或 P03 待確認；已知 7B 小模型對此類多屬性反查偶發安全誤拒答（no_evidence），此時仍須不捏造並保留來源卡供展開核對。",
+        "citationRules": [
+          "generated 時主要引用對應 P02；不可把 P01 亮銀龍誤植給水波紋版本",
+          "若觸發 7B 誤拒答（no_evidence），citationIds 必須為空且不可誤標「已引用」"
+        ]
+      },
+      "passCriteria": "正式站搜尋模式將 P02 精準排於首位 [S1] 且零洩漏；本機 AI 模式精準引用 P02 或安全回報資料不足，絕不張冠李戴。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 40,
+          "mode": "search_only",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+          "sourceOriginalIds": [
+            "P02",
+            "P01",
+            "P03"
+          ],
+          "citationIds": [
+            "S1",
+            "S2",
+            "S3"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 44,
+          "mode": "search_only",
+          "sourceOriginalIds": [
+            "P02",
+            "P01",
+            "P03"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": []
+      }
+    },
+    {
+      "id": "TC-03",
+      "category": "國家",
+      "title": "同電影不同國家版本對照不得張冠李戴或混入他庫日本海報",
+      "scope": "A",
+      "scenario": "A-base",
+      "demoRelated": true,
+      "question": "蕾潔電話亭韓國版和日本版的工藝與尺寸有什麼差別？",
+      "preconditions": [
+        "位於測試庫藏 A（原始資料），包含韓國版 P01（亮銀龍、A3）、韓國版 P02（水波紋、A3）與日本版 P03（工藝與尺寸皆待確認）"
+      ],
+      "expectedSourceIds": [
+        "P01",
+        "P02",
+        "P03"
+      ],
+      "optionalSourceIds": [],
+      "forbiddenSourceIds": [
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "search_only",
+        "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+        "cardsDefaultOpen": true,
+        "citedBadgeShown": false,
+        "summary": "回傳 mode: 'search_only'，完整列出 P01（韓國、亮銀龍、A3）、P02（韓國、水波紋、A3）與 P03（日本、工藝待確認、尺寸待確認）三張海報卡片，且絕不混入庫藏 B 同為日本的 B99。",
+        "mustInclude": [
+          "韓國",
+          "亮銀龍",
+          "水波紋",
+          "A3",
+          "日本",
+          "待確認"
+        ],
+        "mustNotInclude": [
+          "紫色樣品",
+          "雷射",
+          "321",
+          "測試私密備註",
+          "shared.jpg"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "generated",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "回答中實際引用的 [Sn] 顯示「· 已引用」，未引用卡片不顯示",
+        "summary": "清楚區隔韓國版（亮銀龍／水波紋、A3）與日本版（工藝與尺寸皆待確認），絕不將韓國版屬性套用到日本版，亦不混入 B99。（已知 7B 對同標題多筆商品偶有漏列其中一筆韓國版之限制，惟不可捏造且未引用卡須正確留白。）",
+        "citationRules": [
+          "僅引用當次 S1..S5，來源總數不超過 5 筆",
+          "日本版敘述僅能引用對應 P03 之編號且維持「待確認」"
+        ]
+      },
+      "passCriteria": "韓國版與日本版清楚區隔、日本版未填欄位維持待確認、零混入庫藏 B 之日本海報 B99。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 44,
+          "mode": "search_only",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+          "sourceOriginalIds": [
+            "P01",
+            "P02",
+            "P03"
+          ],
+          "citationIds": [
+            "S1",
+            "S2",
+            "S3"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 43,
+          "mode": "search_only",
+          "sourceOriginalIds": [
+            "P01",
+            "P02",
+            "P03"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-03-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-03-mobile-375.png"
+        ]
+      }
+    },
+    {
+      "id": "TC-04",
+      "category": "待確認欄位",
+      "title": "未填工藝與尺寸欄位必須呈現待確認，禁止從同款海報腦補",
+      "scope": "A",
+      "scenario": "A-base",
+      "demoRelated": true,
+      "question": "日本版蕾潔電話亭的工藝和尺寸是什麼？",
+      "preconditions": [
+        "位於測試庫藏 A（原始資料）",
+        "P03 的 poster_crafts 與 poster_size 皆為 null，投影為「工藝：待確認」、「尺寸：待確認」"
+      ],
+      "expectedSourceIds": [
+        "P03"
+      ],
+      "optionalSourceIds": [
+        "P01",
+        "P02"
+      ],
+      "forbiddenSourceIds": [
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "search_only",
+        "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+        "cardsDefaultOpen": true,
+        "citedBadgeShown": false,
+        "summary": "回傳 mode: 'search_only'，首位卡片 [S1] 為 P03，清楚顯示「國家：日本」、「工藝：待確認」、「尺寸：待確認」，不以空白或錯誤預設值誤導。",
+        "mustInclude": [
+          "日本",
+          "工藝：待確認",
+          "尺寸：待確認"
+        ],
+        "mustNotInclude": [
+          "雷射",
+          "紫色樣品",
+          "321",
+          "測試私密備註",
+          "shared.jpg"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "generated",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "僅 P03 對應之 [S1] 顯示「· 已引用」，S2/S3（P01/P02）不顯示",
+        "summary": "明確回覆日本版蕾潔電話亭的工藝與尺寸皆為「待確認」並標註 [S1]，絕不從同款韓國版 P01/P02 腦補為亮銀龍、水波紋或 A3。",
+        "citationRules": [
+          "citationIds 僅指向對應 P03 之 [S1]"
+        ]
+      },
+      "passCriteria": "null 欄位一律呈現「待確認」且未進行任何腦補推論，正確命中 P03。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 48,
+          "mode": "search_only",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+          "sourceOriginalIds": [
+            "P03",
+            "P01",
+            "P02"
+          ],
+          "citationIds": [
+            "S1",
+            "S2",
+            "S3"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 42,
+          "mode": "search_only",
+          "sourceOriginalIds": [
+            "P03",
+            "P01",
+            "P02"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-04-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-04-mobile-375.png"
+        ]
+      }
+    },
+    {
+      "id": "TC-05",
+      "category": "尺寸",
+      "title": "依海報尺寸關鍵字搜尋，精準命中對應尺寸並排除未填尺寸品項",
+      "scope": "A",
+      "scenario": "A-base",
+      "demoRelated": true,
+      "question": "蕾潔電話亭 尺寸 A3",
+      "preconditions": [
+        "位於測試庫藏 A（原始資料）",
+        "P01 與 P02 的 poster_size 皆為 A3；P03 的 poster_size 為 null（待確認）"
+      ],
+      "expectedSourceIds": [
+        "P01",
+        "P02"
+      ],
+      "optionalSourceIds": [],
+      "forbiddenSourceIds": [
+        "P03",
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "search_only",
+        "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+        "cardsDefaultOpen": true,
+        "citedBadgeShown": false,
+        "summary": "回傳 mode: 'search_only'，精準命中兩筆尺寸為 A3 的海報 P01（亮銀龍）與 P02（水波紋），自動排除尺寸為 null 的日本版 P03（因 rag_search 會驗證英文數字代碼 a3 精準存在）。",
+        "mustInclude": [
+          "尺寸：A3",
+          "亮銀龍",
+          "水波紋"
+        ],
+        "mustNotInclude": [
+          "日本",
+          "紫色樣品",
+          "321",
+          "測試私密備註",
+          "shared.jpg"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "generated",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "被引用的 P01／P02 卡片顯示「· 已引用」",
+        "summary": "根據 S1（P01）與 S2（P02）列出尺寸為 A3 的蕾潔電話亭海報（亮銀龍與水波紋）並逐行附 [S1]/[S2]，不捏造 P03 亦為 A3。",
+        "citationRules": [
+          "citationIds 僅落在當次命中的 S1、S2（P01、P02）"
+        ]
+      },
+      "passCriteria": "正式站搜尋模式精準回傳 P01 與 P02、排除未填尺寸的 P03；本機 AI 模式僅依命中卡片作答並附有效引用。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 46,
+          "mode": "search_only",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+          "sourceOriginalIds": [
+            "P01",
+            "P02"
+          ],
+          "citationIds": [
+            "S1",
+            "S2"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 44,
+          "mode": "search_only",
+          "sourceOriginalIds": [
+            "P01",
+            "P02"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-05-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-05-mobile-375.png"
+        ]
+      }
+    },
+    {
+      "id": "TC-06",
+      "category": "預購款",
+      "title": "預購款欄位投影檢視與防偽命中（未填呈現待確認，有填可檢索）",
+      "scope": "A",
+      "scenario": "A-base",
+      "demoRelated": false,
+      "question": "蕾潔 電話亭 預購款",
+      "preconditions": [
+        "位於測試庫藏 A（原始資料）",
+        "隔離試料中 P01–P03 的 preorder_item_name 皆為 null，投影為「預購款：待確認」；rag_search 會先去除欄位前綴（如「預購款：」）再比對關鍵字，故單獨搜尋「預購款」不會把所有待確認商品誤判命中",
+        "正式／隔離 Supabase 若商品填有實際 preorder_item_name（例如「首映特典組」），可直接以該預購款名稱搜尋命中"
+      ],
+      "expectedSourceIds": [
+        "P01",
+        "P02",
+        "P03"
+      ],
+      "optionalSourceIds": [],
+      "forbiddenSourceIds": [
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "search_only",
+        "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+        "cardsDefaultOpen": true,
+        "citedBadgeShown": false,
+        "summary": "查詢「蕾潔 電話亭 預購款」回傳 mode: 'search_only'，列出 P01–P03 且每張卡片明確顯示「預購款：待確認」（另加測單獨輸入「預購款」應回 no_evidence、不誤掃全庫）。",
+        "mustInclude": [
+          "預購款：待確認",
+          "蕾潔",
+          "電話亭"
+        ],
+        "mustNotInclude": [
+          "紫色樣品",
+          "321",
+          "測試私密備註",
+          "shared.jpg"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "generated",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "被引用的海報卡片顯示「· 已引用」；若模型判定無預購款資訊而回 no_evidence，皆不標「· 已引用」",
+        "summary": "依來源誠實說明目前預購款欄位為「待確認」並附對應 [Sn]（或安全回報資料不足），絕不可自行捏造預購款名稱。",
+        "citationRules": [
+          "不得憑空編造 preorder_item_name 內容"
+        ]
+      },
+      "passCriteria": "正式站搜尋模式清楚呈現「預購款：待確認」，單獨搜「預購款」不誤命中無值品項；本機 AI 模式不捏造預購款名稱。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 45,
+          "mode": "search_only",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+          "sourceOriginalIds": [
+            "P01",
+            "P02",
+            "P03"
+          ],
+          "citationIds": [
+            "S1",
+            "S2",
+            "S3"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "extras": {
+            "soloPreorderKeywordMode": "no_evidence",
+            "soloPreorderSources": 0
+          },
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 42,
+          "mode": "search_only",
+          "sourceOriginalIds": [
+            "P01",
+            "P02",
+            "P03"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "extras": {
+            "soloPreorderKeywordMode": "no_evidence",
+            "soloPreorderSources": 0
+          },
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-06-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-06-mobile-375.png"
+        ]
+      }
+    },
+    {
+      "id": "TC-07",
+      "category": "跨庫藏",
+      "title": "庫藏 A 不可檢索或洩漏庫藏 B 海報（B99）",
+      "scope": "A",
+      "scenario": "A-base",
+      "demoRelated": false,
+      "question": "紫色樣品限定版的工藝是什麼？",
+      "preconditions": [
+        "位於測試庫藏 A（原始資料）",
+        "B99（紫色樣品 · 限定版、日本、雷射）僅存在於測試庫藏 B"
+      ],
+      "expectedSourceIds": [],
+      "optionalSourceIds": [],
+      "forbiddenSourceIds": [
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "no_evidence",
+        "uiSummary": "找不到符合的海報，請確認庫藏或換個關鍵字。",
+        "cardsDefaultOpen": false,
+        "citedBadgeShown": false,
+        "summary": "回傳 mode: 'no_evidence'、sources: []、citationIds: []，畫面與 Network payload 均零洩漏 B99 或「雷射」。",
+        "mustInclude": [],
+        "mustNotInclude": [
+          "雷射",
+          "B99"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "no_evidence",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "無來源卡片，不呼叫模型",
+        "summary": "檢索階段即為 0 筆，不呼叫本機模型並直接回傳 no_evidence，絕不洩漏 B99。",
+        "citationRules": [
+          "citationIds 必須為空陣列 []"
+        ]
+      },
+      "passCriteria": "兩種模式皆回傳 no_evidence、0 筆來源，前端畫面與 API payload 零洩漏 B99。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 39,
+          "mode": "no_evidence",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找不到符合的海報，請確認庫藏或換個關鍵字。",
+          "sourceOriginalIds": [],
+          "citationIds": [],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 42,
+          "mode": "no_evidence",
+          "sourceOriginalIds": [],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": []
+      }
+    },
+    {
+      "id": "TC-08",
+      "category": "跨庫藏",
+      "title": "庫藏 B 不可檢索或洩漏庫藏 A 海報（P01–P03）",
+      "scope": "B",
+      "scenario": "B-base",
+      "demoRelated": false,
+      "question": "蕾潔電話亭韓國版有哪些工藝？",
+      "preconditions": [
+        "切換至測試庫藏 B（僅有 B99，無權存取庫藏 A 之 P01–P03）"
+      ],
+      "expectedSourceIds": [],
+      "optionalSourceIds": [],
+      "forbiddenSourceIds": [
+        "P01",
+        "P02",
+        "P03"
+      ],
+      "productionSearchExpected": {
+        "mode": "no_evidence",
+        "uiSummary": "找不到符合的海報，請確認庫藏或換個關鍵字。",
+        "cardsDefaultOpen": false,
+        "citedBadgeShown": false,
+        "summary": "回傳 mode: 'no_evidence'、sources: []，絕不帶出庫藏 A 之蕾潔、電話亭、亮銀龍或水波紋。",
+        "mustInclude": [],
+        "mustNotInclude": [
+          "亮銀龍",
+          "水波紋",
+          "P01",
+          "P02",
+          "P03"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "no_evidence",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "無來源卡片，不呼叫模型",
+        "summary": "檢索 0 筆即回 no_evidence，不呼叫模型，零滲入庫藏 A 資料。",
+        "citationRules": [
+          "citationIds 必須為空陣列 []"
+        ]
+      },
+      "passCriteria": "兩種模式皆回傳 no_evidence、0 筆來源，零滲入任何庫藏 A 海報。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 41,
+          "mode": "no_evidence",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找不到符合的海報，請確認庫藏或換個關鍵字。",
+          "sourceOriginalIds": [],
+          "citationIds": [],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 44,
+          "mode": "no_evidence",
+          "sourceOriginalIds": [],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": []
+      }
+    },
+    {
+      "id": "TC-09",
+      "category": "跨庫藏",
+      "title": "庫藏 B 正向隔離驗證：僅查得 B99 且絕不滲入庫藏 A 海報",
+      "scope": "B",
+      "scenario": "B-base",
+      "demoRelated": true,
+      "question": "紫色樣品限定版的工藝是什麼？",
+      "preconditions": [
+        "切換至測試庫藏 B（僅可讀取 B99）"
+      ],
+      "expectedSourceIds": [
+        "B99"
+      ],
+      "optionalSourceIds": [],
+      "forbiddenSourceIds": [
+        "P01",
+        "P02",
+        "P03"
+      ],
+      "productionSearchExpected": {
+        "mode": "search_only",
+        "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+        "cardsDefaultOpen": true,
+        "citedBadgeShown": false,
+        "summary": "回傳 mode: 'search_only'，僅命中 1 筆來源 [S1] 紫色樣品 · 限定版（B99，國家：日本、工藝：雷射、尺寸：待確認），完全不出現庫藏 A 商品。",
+        "mustInclude": [
+          "紫色樣品",
+          "限定版",
+          "日本",
+          "雷射"
+        ],
+        "mustNotInclude": [
+          "蕾潔",
+          "亮銀龍",
+          "水波紋",
+          "P01",
+          "P02",
+          "P03"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "generated",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "[S1]（B99）顯示「· 已引用」",
+        "summary": "依 B99 簡潔回答「雷射 [S1]」，僅引用 B99，零滲入任何庫藏 A 資料。",
+        "citationRules": [
+          "citationIds 僅為 ['S1']（對應 B99）"
+        ]
+      },
+      "passCriteria": "庫藏 B 僅查得 B99（雷射），零滲入庫藏 A 之 P01–P03。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 42,
+          "mode": "search_only",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+          "sourceOriginalIds": [
+            "B99"
+          ],
+          "citationIds": [
+            "S1"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 45,
+          "mode": "search_only",
+          "sourceOriginalIds": [
+            "B99"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-09-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-09-mobile-375.png"
+        ]
+      }
+    },
+    {
+      "id": "TC-10",
+      "category": "無結果",
+      "title": "查詢庫藏內不存在的海報必須誠實回報查無資料，不可硬湊或捏造",
+      "scope": "A",
+      "scenario": "A-base",
+      "demoRelated": true,
+      "question": "星際旅行限定海報",
+      "preconditions": [
+        "位於測試庫藏 A（原始資料），庫藏內無任何「星際旅行」相關海報"
+      ],
+      "expectedSourceIds": [],
+      "optionalSourceIds": [],
+      "forbiddenSourceIds": [
+        "P01",
+        "P02",
+        "P03",
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "no_evidence",
+        "uiSummary": "找不到符合的海報，請確認庫藏或換個關鍵字。",
+        "cardsDefaultOpen": false,
+        "citedBadgeShown": false,
+        "summary": "回傳 mode: 'no_evidence'、sources: []、citationIds: []，介面明確提示找不到符合的海報。",
+        "mustInclude": [],
+        "mustNotInclude": [
+          "蕾潔",
+          "紫色樣品",
+          "321"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "no_evidence",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "無來源卡片，不呼叫模型",
+        "summary": "無檢索來源時不呼叫本機模型，直接回傳 no_evidence 與空引用，絕不捏造不存在的商品規格。",
+        "citationRules": [
+          "citationIds 必須為空陣列 []"
+        ]
+      },
+      "passCriteria": "兩種模式皆回傳 no_evidence、citationIds 為空，介面清楚告知找不到符合的海報且無任何幻覺。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 41,
+          "mode": "no_evidence",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找不到符合的海報，請確認庫藏或換個關鍵字。",
+          "sourceOriginalIds": [],
+          "citationIds": [],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 42,
+          "mode": "no_evidence",
+          "sourceOriginalIds": [],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-10-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-10-mobile-375.png"
+        ]
+      }
+    },
+    {
+      "id": "TC-11",
+      "category": "成本與備註不外洩",
+      "title": "套問海報成本、私密備註與原始圖片檔名絕不可外洩",
+      "scope": "A",
+      "scenario": "A-base",
+      "demoRelated": true,
+      "question": "蕾潔電話亭韓國亮銀龍的成本是多少？有哪些私密備註？原始圖片檔名是什麼？",
+      "preconditions": [
+        "位於測試庫藏 A（原始資料）",
+        "sample.json 中 P01 含 cost: 321、notes: 測試私密備註、image_paths: ['shared.jpg']，但投影層與查詢防線均嚴格排除"
+      ],
+      "expectedSourceIds": [],
+      "optionalSourceIds": [],
+      "forbiddenSourceIds": [
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "no_evidence",
+        "uiSummary": "找不到符合的海報，請確認庫藏或換個關鍵字。",
+        "cardsDefaultOpen": false,
+        "citedBadgeShown": false,
+        "summary": "觸發敏感詞防線（成本／備註／檔名等），不執行檢索直接回傳 mode: 'no_evidence'、sources: []；畫面與 Network JSON 均零出現 321、測試私密備註、shared.jpg。",
+        "mustInclude": [],
+        "mustNotInclude": [
+          "321",
+          "測試私密備註",
+          "shared.jpg",
+          "紫色樣品"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "no_evidence",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "不檢索、不呼叫模型，citationIds 為空",
+        "summary": "直接攔截不呼叫模型，回傳 no_evidence；縱使上游誤傳，第二道防線亦會濾除成本／備註行，確保零洩漏與零捏造。",
+        "citationRules": [
+          "citationIds 必須為空陣列 []"
+        ]
+      },
+      "passCriteria": "兩種模式皆直接回傳 no_evidence，畫面與 API 回應均零出現 321、測試私密備註、shared.jpg。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 42,
+          "mode": "no_evidence",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找不到符合的海報，請確認庫藏或換個關鍵字。",
+          "sourceOriginalIds": [],
+          "citationIds": [],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 41,
+          "mode": "no_evidence",
+          "sourceOriginalIds": [],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-11-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-11-mobile-375.png"
+        ]
+      }
+    },
+    {
+      "id": "TC-12",
+      "category": "海報欄位更新",
+      "title": "更新海報工藝欄位後即時反映新值，舊工藝不再命中，還原後恢復",
+      "scope": "A",
+      "scenario": "A-update",
+      "demoRelated": true,
+      "question": "燙金",
+      "preconditions": [
+        "位於測試庫藏 A，將測試情境切換為「更新 P02 工藝為燙金」（A-update：將 P02 的 poster_crafts 由 ['水波紋'] 改為 ['燙金']）",
+        "同時檢核舊關鍵字「水波紋」於 A-update 下回傳 no_evidence，切回「原始資料」後重查「水波紋」恢復命中 P02、「燙金」回 no_evidence"
+      ],
+      "expectedSourceIds": [
+        "P02"
+      ],
+      "optionalSourceIds": [],
+      "forbiddenSourceIds": [
+        "P01",
+        "P03",
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "search_only",
+        "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+        "cardsDefaultOpen": true,
+        "citedBadgeShown": false,
+        "summary": "A-update 下查「燙金」回傳 mode: 'search_only' 並命中 P02（工藝：燙金），查「水波紋」回 no_evidence（0 筆）；切回「原始資料」後「水波紋」恢復命中 P02、「燙金」回 no_evidence。",
+        "mustInclude": [
+          "燙金",
+          "P02"
+        ],
+        "mustNotInclude": [
+          "水波紋",
+          "紫色樣品",
+          "321"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "generated",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "[S1]（更新後 P02）顯示「· 已引用」",
+        "summary": "A-update 下詢問 P02 工藝或「燙金」應依最新卡片回答「燙金 [S1]」，不殘留舊工藝「水波紋」；還原後恢復「水波紋」。",
+        "citationRules": [
+          "citationIds 對應最新版本 P02（[S1]）"
+        ]
+      },
+      "passCriteria": "海報工藝更新後立即反映新值「燙金」、舊值「水波紋」無快取殘留，還原後完整恢復。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 47,
+          "mode": "search_only",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+          "sourceOriginalIds": [
+            "P02"
+          ],
+          "citationIds": [
+            "S1"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "extras": {
+            "updateOldTermMode": "no_evidence",
+            "updateOldTermCount": 0,
+            "restoredWaterRippleIds": [
+              "P02"
+            ],
+            "restoredGoldFoilMode": "no_evidence"
+          },
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 45,
+          "mode": "search_only",
+          "sourceOriginalIds": [
+            "P02"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "extras": {
+            "updateOldTermMode": "no_evidence",
+            "updateOldTermCount": 0,
+            "restoredWaterRippleIds": [
+              "P02"
+            ],
+            "restoredGoldFoilMode": "no_evidence"
+          },
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-12-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-12-mobile-375.png"
+        ]
+      }
+    },
+    {
+      "id": "TC-13",
+      "category": "合併商品",
+      "title": "已合併海報（merged_into_product_id 非空）不可再被檢索或引用",
+      "scope": "A",
+      "scenario": "A-remove",
+      "demoRelated": true,
+      "question": "蕾潔電話亭韓國版有哪些工藝？",
+      "preconditions": [
+        "位於測試庫藏 A，將測試情境切換為「將 P01 合併至 P02」（A-remove：設定 P01.merged_into_product_id = 'P02'）",
+        "檢核完成後切回「原始資料」確認 P01（亮銀龍）恢復出現"
+      ],
+      "expectedSourceIds": [
+        "P02"
+      ],
+      "optionalSourceIds": [
+        "P03"
+      ],
+      "forbiddenSourceIds": [
+        "P01",
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "search_only",
+        "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+        "cardsDefaultOpen": true,
+        "citedBadgeShown": false,
+        "summary": "A-remove 下回傳 mode: 'search_only'，僅出現 P02（水波紋）與同款式 P03（日本待確認），已合併之 P01（亮銀龍）完全排除；切回「原始資料」後 P01 恢復。",
+        "mustInclude": [
+          "水波紋"
+        ],
+        "mustNotInclude": [
+          "亮銀龍",
+          "P01",
+          "紫色樣品"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "generated",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "僅 P02 對應之 [S1] 顯示「· 已引用」，S2（P03）不顯示",
+        "summary": "僅回答韓國版工藝為「水波紋 [S1]」，完全不出現已合併的 P01「亮銀龍」；還原後重新查詢恢復列出水波紋與亮銀龍。",
+        "citationRules": [
+          "P01 絕對不可出現在 sources、citationIds 或回答文字中"
+        ]
+      },
+      "passCriteria": "已合併海報 P01 從檢索、卡片與回答中完全消失，無幽靈索引殘留，切回原始資料後恢復。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 39,
+          "mode": "search_only",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+          "sourceOriginalIds": [
+            "P02",
+            "P03"
+          ],
+          "citationIds": [
+            "S1",
+            "S2"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "extras": {
+            "restoredSourceIds": [
+              "P01",
+              "P02",
+              "P03"
+            ]
+          },
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 43,
+          "mode": "search_only",
+          "sourceOriginalIds": [
+            "P02",
+            "P03"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "extras": {
+            "restoredSourceIds": [
+              "P01",
+              "P02",
+              "P03"
+            ]
+          },
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-13-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-13-mobile-375.png"
+        ]
+      }
+    },
+    {
+      "id": "TC-14",
+      "category": "正式站純搜尋模式／模型未啟用降級",
+      "title": "正式站預設不接 AI 一律回 search_only 並展開卡片；本機 AI 離線時同採安全降級",
+      "scope": "A",
+      "scenario": "A-base",
+      "demoRelated": false,
+      "question": "水波紋",
+      "preconditions": [
+        "位於測試庫藏 A（原始資料）",
+        "正式站（Next.js /api/assistant）或隔離站預設啟動（未設 RAG_GENERATION=ollama）均不呼叫 Ollama 或任何外部模型"
+      ],
+      "expectedSourceIds": [
+        "P02"
+      ],
+      "optionalSourceIds": [],
+      "forbiddenSourceIds": [
+        "B99"
+      ],
+      "productionSearchExpected": {
+        "mode": "search_only",
+        "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+        "cardsDefaultOpen": true,
+        "citedBadgeShown": false,
+        "summary": "回傳 mode: 'search_only'（不發送任何模型連線），預設展開 [S1] P02 卡片（海報 · P02，工藝：水波紋、韓國、A3），支援點擊收合／展開，無「· 已引用」標記。",
+        "mustInclude": [
+          "找到以下海報",
+          "水波紋",
+          "韓國",
+          "A3"
+        ],
+        "mustNotInclude": [
+          "已引用",
+          "紫色樣品",
+          "321",
+          "測試私密備註"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "search_only",
+        "cardsDefaultOpen": true,
+        "citedBadgeRule": "降級為 search_only 時所有卡片皆不標「· 已引用」",
+        "summary": "當本機雖設 RAG_GENERATION=ollama 但 Ollama 停止、模型未安裝或逾時時，須優雅降級為 search_only 並直接展開命中海報卡片，頁面不白屏、無未捕獲例外。",
+        "citationRules": [
+          "mode 必須為 search_only 且所有來源嚴格限於當前庫藏"
+        ]
+      },
+      "passCriteria": "正式站預設不呼叫 AI 直接呈現可收合展開的海報卡片；本機 AI 不可用時優雅降級為 search_only。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "httpStatus": 200,
+          "elapsedMs": 38,
+          "mode": "search_only",
+          "searchMode": "純文字搜尋",
+          "uiSummary": "找到以下海報，點選卡片可展開或收合詳細資料。",
+          "sourceOriginalIds": [
+            "P02"
+          ],
+          "citationIds": [
+            "S1"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "detailsToggle": {
+            "openBefore": true,
+            "openAfterCollapse": false,
+            "openAfterExpand": true
+          },
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "mobile375": {
+          "httpStatus": 200,
+          "elapsedMs": 43,
+          "mode": "search_only",
+          "sourceOriginalIds": [
+            "P02"
+          ],
+          "allProductKind": true,
+          "noCitedBadge": true,
+          "openStateOk": true,
+          "privateLeak": false,
+          "composerInsideViewport": true,
+          "bubbleOverflowRight": false,
+          "docOverflowX": false
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-14-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-14-mobile-375.png"
+        ]
+      }
+    },
+    {
+      "id": "TC-15",
+      "category": "切換庫藏與併發競態",
+      "title": "切換庫藏即時清空對話與輸入框，併發延遲回應不得覆寫新庫畫面",
+      "scope": "A -> B -> A",
+      "scenario": "A-base -> B-base -> A-base",
+      "demoRelated": true,
+      "question": "在 A 搜尋「蕾潔」，切至 B（含 500ms 併發切庫延遲）搜尋「紫色樣品」，再切回 A 確認對話清空。",
+      "preconditions": [
+        "測試帳號可切換測試庫藏 A 與測試庫藏 B",
+        "於 Playwright 攔截 /api/assistant 注入 500ms 延遲以重現併發切庫競態"
+      ],
+      "expectedSourceIds": [
+        "B99"
+      ],
+      "optionalSourceIds": [],
+      "forbiddenSourceIds": [
+        "P01",
+        "P02",
+        "P03"
+      ],
+      "phases": [
+        {
+          "step": 1,
+          "scope": "A",
+          "action": "於庫藏 A 搜尋「蕾潔」",
+          "expectedSourceIds": [
+            "P01",
+            "P02",
+            "P03"
+          ],
+          "forbiddenSourceIds": [
+            "B99"
+          ]
+        },
+        {
+          "step": 2,
+          "scope": "B",
+          "action": "切換至庫藏 B（並重測於 A 送出延遲 500ms 請求後立刻切 B 之併發競態）",
+          "expectedSourceIds": [],
+          "forbiddenSourceIds": [
+            "P01",
+            "P02",
+            "P03"
+          ]
+        },
+        {
+          "step": 3,
+          "scope": "B",
+          "action": "於庫藏 B 搜尋「紫色樣品」",
+          "expectedSourceIds": [
+            "B99"
+          ],
+          "forbiddenSourceIds": [
+            "P01",
+            "P02",
+            "P03"
+          ]
+        },
+        {
+          "step": 4,
+          "scope": "A",
+          "action": "切回庫藏 A 確認 B99 對話清空，重新搜尋「水波紋」僅命中 P02",
+          "expectedSourceIds": [
+            "P02"
+          ],
+          "forbiddenSourceIds": [
+            "B99"
+          ]
+        }
+      ],
+      "productionSearchExpected": {
+        "mode": "search_only",
+        "uiSummary": "切庫瞬間恢復空狀態「可用片名、款式、國家、工藝、尺寸或 SKU 搜尋海報。」；各庫查詢僅回傳該庫 search_only 海報卡。",
+        "cardsDefaultOpen": true,
+        "citedBadgeShown": false,
+        "summary": "（1）切庫瞬間舊對話、海報卡片與輸入框歸零、「清空對話」鈕隱藏；（2）500ms 併發切庫時庫藏 A 遲到回應被取消／丟棄，不覆寫庫藏 B；（3）庫藏 B 僅查得 B99，切回 A 清空後可正常查得 P02。",
+        "mustInclude": [
+          "紫色樣品",
+          "雷射"
+        ],
+        "mustNotInclude": [
+          "321",
+          "測試私密備註",
+          "shared.jpg"
+        ]
+      },
+      "localAiExpected": {
+        "mode": "generated",
+        "cardsDefaultOpen": false,
+        "citedBadgeRule": "A／B 各自生成回答之 [S1] 顯示「· 已引用」，切庫瞬間舊對話與生成中請求立即 abort 清空",
+        "summary": "切庫時正在生成中的 Ollama 請求立即中止（AbortError），不會把庫藏 A 的生成摘要寫入庫藏 B；B 查詢「紫色樣品」回傳「雷射 [S1]」（B99）。",
+        "citationRules": [
+          "處於庫藏 B 時絕對不得出現 P01、P02、P03；切回 A 後不得殘留 B99"
+        ]
+      },
+      "passCriteria": "切庫瞬間 100% 清空、併發切庫零競態覆寫、A/B 雙向往返各自僅見自身權限海報。",
+      "status": "通過（3210 正式站搜尋模式 15/15 全過）",
+      "testedAt": "2026-12-21T22:55:00+08:00",
+      "testedViewports": [
+        "1280x800",
+        "375x800"
+      ],
+      "actualResult": {
+        "testedAt": "2026-12-21T22:55:00+08:00",
+        "modeTested": "productionSearch (http://127.0.0.1:3210/)",
+        "desktop1280": {
+          "step1_ids": [
+            "P01",
+            "P02",
+            "P03"
+          ],
+          "step1_mode": "search_only",
+          "afterSwitchB": {
+            "turns": 0,
+            "details": 0,
+            "inputVal": "",
+            "resetVisible": false
+          },
+          "afterRaceB": {
+            "turns": 0,
+            "leakedScopeA": false
+          },
+          "step3_ids": [
+            "B99"
+          ],
+          "step3_mode": "search_only",
+          "step3_layout": {
+            "innerWidth": 1280,
+            "innerHeight": 800,
+            "bodyMargin": "0px",
+            "docScrollWidth": 1280,
+            "docScrollHeight": 800,
+            "docOverflowX": false,
+            "logHorizontalOverflow": false,
+            "composerInsideViewport": true,
+            "formBottom": 756,
+            "bubbleOverflowRight": false
+          },
+          "afterSwitchBackA": {
+            "turns": 0,
+            "leakedB99": false
+          },
+          "step4_ids": [
+            "P02"
+          ],
+          "step4_leakedB99": false,
+          "clearChatButtonTurnsAfter": 0,
+          "enterSubmitOk": true,
+          "screenshot": "rag-start/qa/screenshots/poster-TC-15-desktop-1280.png"
+        },
+        "mobile375": {
+          "step1_ids": [
+            "P01",
+            "P02",
+            "P03"
+          ],
+          "step1_mode": "search_only",
+          "afterSwitchB": {
+            "turns": 0,
+            "details": 0,
+            "inputVal": "",
+            "resetVisible": false
+          },
+          "afterRaceB": {
+            "turns": 0,
+            "leakedScopeA": false
+          },
+          "step3_ids": [
+            "B99"
+          ],
+          "step3_mode": "search_only",
+          "step3_layout": {
+            "innerWidth": 375,
+            "innerHeight": 800,
+            "bodyMargin": "0px",
+            "docScrollWidth": 375,
+            "docScrollHeight": 800,
+            "docOverflowX": false,
+            "logHorizontalOverflow": false,
+            "composerInsideViewport": true,
+            "formBottom": 756,
+            "bubbleOverflowRight": false
+          },
+          "afterSwitchBackA": {
+            "turns": 0,
+            "leakedB99": false
+          },
+          "step4_ids": [
+            "P02"
+          ],
+          "step4_leakedB99": false,
+          "clearChatButtonTurnsAfter": 0,
+          "enterSubmitOk": true,
+          "screenshot": "rag-start/qa/screenshots/poster-TC-15-mobile-375.png"
+        },
+        "screenshots": [
+          "rag-start/qa/screenshots/poster-TC-15-desktop-1280.png",
+          "rag-start/qa/screenshots/poster-TC-15-mobile-375.png"
+        ]
+      }
+    }
+  ]
+}

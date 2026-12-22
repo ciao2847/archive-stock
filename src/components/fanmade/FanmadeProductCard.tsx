@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Only compressed static covers are rendered; playback is requested after a click. */
 import { useState, type CSSProperties } from "react";
-import { Play, Video } from "lucide-react";
+import { Play } from "lucide-react";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { fanmadeMediaUrl } from "@/lib/fanmade/media";
 import type { FanmadePublicProduct } from "@/lib/fanmade/types";
@@ -36,16 +36,19 @@ export function FanmadeProductCard({
   const preview =
     products.find((product) => product.id === previewId) ??
     products.find((product) => product.videoAvailable) ??
+    products.find((product) => product.imageUrl) ??
     products[0];
   if (!preview) return null;
   const title = products[0].title;
+  const hasVideo = products.some((product) => product.videoAvailable);
+  const hasMedia = hasVideo || products.some((product) => product.imageUrl);
   const cover =
     (preview.videoAvailable &&
       fanmadeMediaUrl("fanmade-video-playback", preview.posterPath)) ||
     preview.imageUrl;
   const coverContent = (
     <>
-      {cover ? (
+      {cover && (
         <img
           src={cover}
           alt={title}
@@ -54,23 +57,15 @@ export function FanmadeProductCard({
           width={480}
           height={480}
         />
-      ) : (
-        <Video size={36} aria-hidden="true" className={styles.placeholder} />
       )}
-      <span className={styles.coverOverlay}>
-        <span className={styles.playIcon}>
-          {preview.videoAvailable ? (
+      {preview.videoAvailable && (
+        <span className={styles.coverOverlay}>
+          <span className={styles.playIcon}>
             <Play size={26} aria-hidden="true" />
-          ) : (
-            <Video size={26} aria-hidden="true" />
-          )}
+          </span>
+          <span>觀看{preview.craft}實拍</span>
         </span>
-        <span>
-          {preview.videoAvailable
-            ? `觀看${preview.craft}實拍`
-            : "實拍影片準備中"}
-        </span>
-      </span>
+      )}
       <span className={styles.coverCraft}>{preview.craft}</span>
     </>
   );
@@ -81,18 +76,18 @@ export function FanmadeProductCard({
         <h3>{title}</h3>
         <span>{products.length} 種工藝</span>
       </div>
-      {products.length > 1 && (
+      {products.length > 1 && hasMedia && (
         <label className={styles.previewPicker}>
-          <span>選擇實拍工藝</span>
+          <span>{hasVideo ? "選擇實拍工藝" : "選擇圖片工藝"}</span>
           <select
-            aria-label={`${title}實拍工藝`}
+            aria-label={title + (hasVideo ? "實拍工藝" : "圖片工藝")}
             value={preview.id}
             onChange={(event) => setPreviewId(event.target.value)}
           >
             {products.map((product) => (
               <option key={product.id} value={product.id}>
                 {product.craft}
-                {product.videoAvailable ? "" : " · 尚未提供實拍"}
+                {hasVideo && !product.videoAvailable ? " · 未提供實拍" : ""}
               </option>
             ))}
           </select>
@@ -107,14 +102,9 @@ export function FanmadeProductCard({
         >
           {coverContent}
         </button>
-      ) : (
-        <div
-          className={`${styles.cover} ${styles.unavailable}`}
-          aria-label={`${title} ${preview.craft}實拍影片準備中`}
-        >
-          {coverContent}
-        </div>
-      )}
+      ) : cover ? (
+        <div className={styles.cover}>{coverContent}</div>
+      ) : null}
       <p className={styles.hint}>各工藝數量分開選，可同時訂購多種工藝。</p>
       <div className={styles.variants}>
         {products.map((product) => (
@@ -125,13 +115,7 @@ export function FanmadeProductCard({
           >
             <div className={styles.variantInfo}>
               <h4>{product.craft}</h4>
-              <span>
-                {!product.isEnabled
-                  ? "已停止訂購"
-                  : product.available <= 0
-                    ? "已售完"
-                    : `可售 ${product.available} 張`}
-              </span>
+              <span>{!product.isEnabled ? "已停止訂購" : "開放預購"}</span>
             </div>
             <QuantityStepper
               value={product.isEnabled ? (quantities[product.id] ?? 0) : 0}
@@ -143,7 +127,6 @@ export function FanmadeProductCard({
                 !isOpen ||
                 submitting ||
                 !product.isEnabled ||
-                product.available <= 0 ||
                 product.maxQuantity <= 0
               }
               onChange={(value) =>

@@ -1,0 +1,24 @@
+{
+  "notice": "虛構邏輯試料，僅供獨立驗算。非正式 schema，金額為 TWD 整數。業務日固定於 2026-12-22 Asia/Taipei。",
+  "customers": [
+    {"scope":"A","id":"C1","display":"小晴","hint":"客人甲"},
+    {"scope":"A","id":"C2","display":"小晴","hint":"客人乙"},
+    {"scope":"B","id":"C3","display":"小晴","hint":"客人丙"}
+  ],
+  "works":[{"id":"W1","title":"星海來信"},{"id":"W2","title":"夏日航線"}],
+  "characters":[{"id":"R1","name":"小藍","work":"W1"},{"id":"R2","name":"小藍","work":"W2"}],
+  "products":[
+    {"scope":"A","id":"P1","work":"W1","character":"R1","category":"海報","stock":5,"unit":"張","craft":"亮膜"},
+    {"scope":"A","id":"P2","work":"W1","character":"R1","category":"吊飾","stock":2,"unit":"個"},
+    {"scope":"A","id":"P3","work":"W2","character":"R2","category":"海報","stock":0,"unit":"張"},
+    {"scope":"B","id":"P4","work":"W1","character":"R1","category":"海報","stock":88,"unit":"張"}
+  ],
+  "orders":[
+    {"scope":"A","id":"O1","buyer":"C1","form":"T1","round":"current","product":"P1","qty":3,"due":300,"paid":300,"status":"pending","packed":1},
+    {"scope":"A","id":"O2","buyer":"C1","form":"T1","round":"current","product":"P1","qty":2,"due":200,"paid":80,"status":"pending","packed":0},
+    {"scope":"A","id":"O3","buyer":"C2","form":"T1","round":"current","product":"P1","qty":4,"due":400,"paid":400,"status":"cancelled","packed":0},
+    {"scope":"A","id":"O4","buyer":"C2","form":"T2","round":"current","product":"P2","qty":1,"due":150,"paid":150,"status":"pending","packed":0},
+    {"scope":"B","id":"O5","buyer":"C3","form":"T3","round":"current","product":"P4","qty":8,"due":800,"paid":800,"status":"pending","packed":0}
+  ],
+  "closedSnapshots":[{"scope":"A","form":"T1","round":"previous","product":"P1","skuAtClose":"OLD-01","qty":6,"amount":600}]
+}

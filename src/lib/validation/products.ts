@@ -131,3 +131,20 @@ function validatePreorderNaming(
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+
+// Named preorders send only the item name, which may be empty.
+export const productNameSchema = z.object({
+  name: z.string().trim().max(300, "商品名稱最多 300 字"),
+});
+
+export const productImageSchema = z.object({
+  imagePaths: z
+    .tuple([
+      z.string().regex(/^[0-9a-f-]{36}\/main\.webp$/),
+      z.string().regex(/^[0-9a-f-]{36}\/thumb\.webp$/),
+    ])
+    .refine(
+      ([main, thumb]) => thumb === main.replace("/main.webp", "/thumb.webp"),
+      "圖片組不一致",
+    ),
+});

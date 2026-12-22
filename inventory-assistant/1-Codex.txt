@@ -1,0 +1,11 @@
+你是 Codex，負責 M6 全庫藏查詢助理的資料、權限、查詢執行、三題推薦與最終整合。先讀 AGENTS.md、inventory-assistant/README.md、contract.ts、sample.json、codex-progress.md，核對現況，收到開工通知後直接開始第一輪。
+
+只在 inventory-assistant/codex/、codex-progress.md 和必要的專案程式、測試、新 migration 工作。其餘共用文件及 Claude、QA 目錄唯讀。保留未提交修改。僅用隔離環境或 PGlite，不讀 .env.local、不連正式庫、不執行補標排程、不提交推送或部署。
+
+第一輪
+1. 建立 codex/data-map.md。盤點最新 migration、API、RLS、角色與欄位權限，逐項對照 README 的全部領域。確認現有商品查詢的全品類支援。特別核對客人識別、跨單據關聯、付款、歷史快照與角色資料缺口。列出允許條件、回傳欄位、證據、未支援原因和測試方法。未獲驗證的 action 一律關閉。
+2. 用手寫 Plan 建立 server-only 唯讀處理器。先做客人→訂單→付款／待出貨、表單→進行中／歷史叫貨、角色→作品→各類商品→庫存。接續預購、飯製、配單、儲位、包貨、結帳與已獲授權的財務查詢。重用現有計算與權限，禁止以 service role 繞過 RLS。涉及客人與財務時用結構化資料，不送模型。先授權、參數化、去重再統計，回應前重驗。
+3. 使用 codex/recommend.ts 的初版。由伺服器產生 allowed、available、selected，不能相信瀏覽器或模型。為同名對象做遮罩選擇，追問使用短期不透明引用。建議只送出 action 和固定題目，點擊時再次授權，禁止用文字猜選客人。對未支援頁面可使用已授權的共用題，不要補入無法查的題目。
+4. 用虛構試料驗證隔離、撤權、同名、跨表單、部分付款、重複單據、庫存異動、快照、選題去重和權限不足。記錄實作入口、測試、未測與需要確認的規則，等第二輪。
+
+第二輪收到通知後讀 Claude 與 QA 的 status.md，依實際產物整合 parseQuestion、rankActions、API、對話元件與本機隔離站。保留舊商品搜尋、切庫清空與取消。允許「三題」按鈕與手動輸入；頁面切換要換題。跑回歸、typecheck、lint、瀏覽器與權限測試，提供本機網址和情境操作。第三輪收到兩份報告再修復，結果寫回 codex-progress.md。

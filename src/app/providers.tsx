@@ -5,6 +5,7 @@ import { Provider } from "react-redux";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { makeStore, type AppStore } from "@/store";
+import { shouldClearInventoryPreference } from "@/lib/inventory-preference";
 import { createClient } from "@/utils/supabase/client";
 
 function AuthQueryCacheGuard({ queryClient }: { queryClient: QueryClient }) {
@@ -24,9 +25,11 @@ function AuthQueryCacheGuard({ queryClient }: { queryClient: QueryClient }) {
       }
       if (userId.current === nextUserId) return;
 
+      if (shouldClearInventoryPreference(userId.current, nextUserId)) {
+        window.localStorage.removeItem("archive-stock-owner-id");
+      }
       userId.current = nextUserId;
       queryClient.clear();
-      window.localStorage.removeItem("archive-stock-owner-id");
 
       if (event === "SIGNED_OUT") router.replace("/login");
       router.refresh();

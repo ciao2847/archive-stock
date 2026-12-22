@@ -40,10 +40,10 @@ const makeProduct = (i, variant = 0) => ({
   category: "飯製海報",
   price: 350,
   available: i === 2 && variant === 1 ? 0 : variant ? 6 : 10,
-  maxQuantity: i === 2 && variant === 1 ? 0 : variant ? 6 : 10,
+  maxQuantity: i === 2 && variant === 1 ? 99 : variant ? 6 : 10,
   isEnabled: !(i === 3 && variant === 1),
   crafts: [],
-  imageUrl: `/fixture/thumb-${i}.webp`,
+  imageUrl: i === 2 ? undefined : `/fixture/thumb-${i}.webp`,
   thumbnailPath: `${id(100 + i)}/thumb.webp`,
   posterPath: i === 0 ? "fixture/poster.webp" : null,
   videoAvailable: i === 0 || (i === 4 && variant === 1),
@@ -383,7 +383,8 @@ try {
       name: "夜景1 工藝選擇",
       exact: true,
     });
-    assert.match(await unready.innerText(), /實拍影片準備中/);
+    assert.doesNotMatch(await unready.innerText(), /實拍影片準備中/);
+    assert.equal(await unready.getByRole("img").count(), 1);
     assert.equal(
       await unready.getByRole("button", { name: /觀看實拍影片/ }).count(),
       0,
@@ -392,9 +393,16 @@ try {
     assert.match(await page.getByLabel("飯製訂購總額").innerText(), /共 1 張/);
     await unready.getByLabel("夜景1｜亮銀龍數量", { exact: true }).fill("0");
     assert.equal(
-      await page.getByLabel("夜景2｜水波紋數量", { exact: true }).isDisabled(),
-      true,
+      await page
+        .getByRole("article", { name: "夜景2 工藝選擇", exact: true })
+        .getByRole("img")
+        .count(),
+      0,
     );
+    const zeroStock = page.getByLabel("夜景2｜水波紋數量", { exact: true });
+    await zeroStock.fill("2");
+    assert.match(await page.getByLabel("飯製訂購總額").innerText(), /共 2 張/);
+    await zeroStock.fill("0");
     assert.equal(
       await page.getByLabel("夜景3｜水波紋數量", { exact: true }).isDisabled(),
       true,
@@ -594,6 +602,7 @@ try {
         },
       }),
     );
+    let conversionStatus = "pending";
     await page.route("**/api/fanmade**", async (route) => {
       if (route.request().method() === "GET")
         return route.fulfill({
@@ -607,7 +616,11 @@ try {
                 ip: "蜘蛛人",
                 ipId: id(10),
                 stock: variant ? 6 : 10,
-                videoStatus: variant ? "ready" : "pending",
+                videoStatus: variant ? "ready" : conversionStatus,
+                videoPath:
+                  variant || conversionStatus === "ready"
+                    ? "ready/video.mp4"
+                    : null,
                 reserved: variant ? 1 : 2,
                 active: true,
                 listed: true,
@@ -676,9 +689,7 @@ try {
     const uniformPrice = page.getByLabel("飯製統一售價", { exact: true });
     await page.getByRole("tablist", { name: "飯製管理分頁" }).waitFor();
     await procurementPanel.waitFor();
-    await procurementPanel
-      .getByRole("button", { name: /第 1 批/ })
-      .waitFor();
+    await procurementPanel.getByRole("button", { name: /第 1 批/ }).waitFor();
     const batchStatistics = procurementPanel.getByRole("region", {
       name: "本批商品統計",
       exact: true,
@@ -727,7 +738,7 @@ try {
     assert.equal(await uniformPrice.isVisible(), false);
     assert.equal(
       await page
-        .getByRole("button", { name: "文字批量上架", exact: true })
+        .getByRole("button", { name: "新增飯製商品", exact: true })
         .isVisible(),
       false,
       "procurement displays the round summary separately from product settings",
@@ -762,67 +773,93 @@ try {
     await page.getByLabel("飯製統一售價", { exact: true }).waitFor();
     assert.equal(await settingsTab.getAttribute("aria-selected"), "true");
     assert.equal(await procurementPanel.isVisible(), false);
-    await page.getByRole("button", { name: /蜘蛛人.*本頁/ }).click();
-    const adminDesign = page.getByRole("region", {
-      name: "夜景0 工藝與庫存",
+    const uniformFields = page.getByLabel("統一售價 (TWD)", { exact: true });
+    assert.equal(await uniformFields.count(), 2);
+    assert.equal(await uniformFields.first().inputValue(), "350");
+    assert.equal(await uniformFields.first().isEditable(), false);
+    const oldSearch = page.getByLabel("搜尋品名、作品、SKU 或類別", {
       exact: true,
     });
-    assert.equal(await adminDesign.getByRole("img").count(), 1);
-    assert.equal(await adminDesign.getByRole("article").count(), 2);
-    await page.getByLabel("影片尚未公開提醒", { exact: true }).waitFor();
-    assert.match(
-      await adminDesign.innerText(),
-      /已上傳，等待轉檔；目前尚未對客人公開/,
+    await oldSearch.fill("舊飯製資料");
+    await page.getByRole("button", { name: "加入所有篩選結果" }).click();
+    const transfer = page.getByRole("button", { name: "確認整筆轉入" });
+    assert.equal(await transfer.isDisabled(), true);
+    await page.getByLabel("舊飯製資料轉入工藝").fill("水波紋");
+    assert.equal(await transfer.isEnabled(), true);
+    await page
+      .getByRole("button", { name: "已選入", exact: true })
+      .filter({ has: page.locator("svg") })
+      .click();
+    assert.equal(await transfer.count(), 0);
+    await oldSearch.fill("");
+    assert.equal(
+      await page.getByRole("heading", { name: "飯製庫存與工藝" }).count(),
+      0,
     );
-    assert.match(await adminDesign.innerText(), /已轉檔，可在目前表單觀看/);
-    await page.getByLabel("選取 夜景0 全部工藝", { exact: true }).check();
-    assert.match(
-      await page.getByRole("button", { name: /選取商品加入表單/ }).innerText(),
-      /2/,
-    );
-    const editProduct = adminDesign.getByRole("article", {
-      name: "夜景0 亮銀龍庫存",
+    const adminDesign = page.getByRole("group", {
+      name: "夜景0｜水波紋",
       exact: true,
     });
-    await editProduct.locator("summary").click();
-    await editProduct
-      .getByLabel("商品名稱", { exact: true })
-      .fill("商品名稱草稿");
-    await editProduct.getByLabel("盤點後實際庫存", { exact: true }).fill("18");
-    await editProduct
-      .getByLabel("調整原因", { exact: true })
-      .fill("尚未送出的盤點");
+    await adminDesign.waitFor();
+    // No explanatory notices; the tiles beside each card show the media state.
+    assert.equal(
+      await page.getByLabel("影片尚未公開提醒", { exact: true }).count(),
+      0,
+    );
+    // A converted video shows its first frame (poster.webp) in the left tile.
+    assert.match(
+      await adminDesign
+        .getByRole("button", { name: "更換 夜景0｜水波紋 的實拍影片" })
+        .locator("img")
+        .getAttribute("src"),
+      /fanmade-video-playback\/ready\/poster\.webp$/,
+    );
+    await adminDesign.getByRole("button", { name: "預覽影片" }).click();
+    const videoDialog = page.getByRole("dialog", {
+      name: "夜景0 水波紋影片預覽",
+    });
+    await videoDialog.waitFor();
+    assert.match(
+      await videoDialog.locator("video").getAttribute("src"),
+      /fanmade-video-playback\/ready\/video.mp4/,
+    );
+    await videoDialog.getByRole("button", { name: "關閉預覽" }).click();
+    await videoDialog.waitFor({ state: "hidden" });
+    await page.getByText("已選 2 項", { exact: true }).waitFor();
+    const clearSelection = page.getByRole("button", { name: "清空已選商品" });
+    dismissNextConfirm = true;
+    await clearSelection.click();
+    assert.match(confirmations.pop(), /移出本頁 2 項/);
+    // Listed products stay in the order list, not in the existing-data picker.
+    assert.equal(
+      await page
+        .getByRole("article", { name: "夜景0 亮銀龍商品資料", exact: true })
+        .count(),
+      0,
+    );
+    assert.equal(
+      await page.getByLabel("盤點後實際庫存", { exact: true }).count(),
+      0,
+    );
     await uniformPrice.fill("420");
+    if (width === 375) {
+      const tile = page.getByRole("button", {
+        name: "更換 夜景0｜亮銀龍 的實拍影片",
+      });
+      assert.match(await tile.innerText(), /排隊中/);
+      conversionStatus = "processing";
+      await tile.getByText("轉檔中").waitFor({ timeout: 16000 });
+      conversionStatus = "ready";
+      await tile.locator("img").waitFor({ timeout: 16000 });
+      assert.equal(await uniformPrice.inputValue(), "420");
+    }
     await procurementTab.click();
     await procurementPanel.waitFor();
     assert.equal(await adminDesign.isVisible(), false);
     await settingsTab.click();
     assert.equal(await uniformPrice.inputValue(), "420");
-    assert.equal(
-      await page.getByLabel("選取 夜景0 全部工藝", { exact: true }).isChecked(),
-      true,
-      "switching management tabs must retain product selection",
-    );
-    assert.equal(
-      await editProduct.getByLabel("商品名稱", { exact: true }).inputValue(),
-      "商品名稱草稿",
-    );
-    assert.equal(
-      await editProduct
-        .getByLabel("盤點後實際庫存", { exact: true })
-        .inputValue(),
-      "18",
-    );
-    assert.equal(
-      await editProduct.getByLabel("調整原因", { exact: true }).inputValue(),
-      "尚未送出的盤點",
-    );
-    await editProduct.getByLabel("商品名稱", { exact: true }).fill("夜景0");
-    await editProduct.getByLabel("盤點後實際庫存", { exact: true }).fill("10");
-    await editProduct.getByLabel("調整原因", { exact: true }).fill("");
-    await editProduct.locator("summary").click();
     await uniformPrice.fill("350");
-    await page.getByLabel("選取 夜景0 全部工藝", { exact: true }).uncheck();
+
     await page
       .getByRole("button", { name: "新增飯製表單", exact: true })
       .click();
@@ -854,1296 +891,235 @@ try {
       fullPage: true,
       animations: "disabled",
     });
-    const batchDialog = page.getByRole("dialog", {
-      name: "飯製文字批量上架",
-      exact: true,
-    });
-    const openBatch = page.getByRole("button", {
-      name: "文字批量上架",
-      exact: true,
-    });
-    assert.equal(await batchDialog.isVisible(), false);
-    assert.equal(
-      await page.getByLabel("批次 IP", { exact: true }).isVisible(),
-      false,
-      "batch fields are hidden until the dialog is opened",
-    );
-    await openBatch.click();
-    await batchDialog.waitFor();
-    const closeBatch = batchDialog.getByRole("button", {
-      name: "關閉飯製文字批量上架",
-      exact: true,
-    });
-    const example = batchDialog.getByRole("button", {
-      name: "帶入範例",
-      exact: true,
-    });
-    const batchIp = batchDialog.getByLabel("批次 IP", { exact: true });
-    const defaultStock = batchDialog.getByLabel("預設庫存", { exact: true });
-    const craftText = batchDialog.getByLabel("預設工藝文字批量", {
-      exact: true,
-    });
-    const mode = batchDialog.getByLabel("工藝套用方式", { exact: true });
-    const applyCrafts = batchDialog.getByRole("button", {
-      name: "辨識並套用到本批圖片",
-      exact: true,
-    });
-    const batchHelp = batchDialog.locator("#fanmade-batch-help");
-    const batchError = batchDialog.locator("#fanmade-batch-error");
-    const createBatch = batchDialog.getByRole("button", {
-      name: "建立本批飯製商品",
-      exact: true,
-    });
-    const retryBatch = batchDialog.getByRole("button", {
-      name: "重試本批未完成項目",
-      exact: true,
-    });
-    const batchCount = batchDialog.getByLabel("本批商品數", { exact: true });
-    const row = (title, craft) =>
-      batchDialog.getByRole("group", {
-        name: `${title}｜${craft}上架資料`,
-        exact: true,
-      });
-    assert.equal(
-      await createBatch.getAttribute("aria-describedby"),
-      "fanmade-batch-help",
-    );
-    assert.equal(await createBatch.isDisabled(), true);
-    assert.equal(await batchHelp.isVisible(), true);
-    assert.match(await batchHelp.innerText(), /圖片/);
-    await batchIp.fill("測試預設");
-    await defaultStock.fill("9");
-    await craftText.fill("測試工藝｜1");
-    await mode.selectOption("in_order");
-    const confirmationsBeforeEmptyExample = confirmations.length;
-    await example.click();
-    assert.equal(await batchIp.inputValue(), "蜘蛛人");
-    assert.equal(
-      await craftText.inputValue(),
-      "亮銀龍｜10\n水波紋｜6\n雷射｜3",
-    );
-    assert.equal(await defaultStock.inputValue(), "0");
-    assert.equal(await mode.inputValue(), "per_image");
-    assert.equal(await batchCount.innerText(), "0 件商品");
-    assert.equal(confirmations.length, confirmationsBeforeEmptyExample);
-    assert.equal(
-      actions.length,
-      0,
-      "loading the example must not submit API actions",
-    );
-    assert.equal(await page.evaluate(() => window.imageUploads || 0), 0);
-    assert.equal(await page.evaluate(() => window.videoUploads || 0), 0);
-    await page.keyboard.press("Escape");
-    await batchDialog.waitFor({ state: "hidden" });
-    await openBatch.click();
-    assert.equal(
-      await craftText.inputValue(),
-      "亮銀龍｜10\n水波紋｜6\n雷射｜3",
-    );
-    assert.equal(await batchIp.inputValue(), "蜘蛛人");
-    await batchIp.fill("");
-    await defaultStock.fill("10");
-    await mode.selectOption("per_image");
-    await craftText.fill("亮銀龍｜10\n水波紋｜6");
     const png = Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
       "base64",
     );
-    await craftText.fill(
-      Array.from({ length: 26 }, (_, i) => `工藝${i}｜1`).join("\n"),
-    );
-    await page.getByLabel("批次上傳飯製圖片").setInputFiles([
-      { name: "超量一.png", mimeType: "image/png", buffer: png },
-      { name: "超量二.png", mimeType: "image/png", buffer: png },
-    ]);
-    await batchError.waitFor();
-    assert.match(
-      await batchError.innerText(),
-      /依工藝展開後每批最多 50 件商品/,
-    );
-    assert.equal(await batchCount.innerText(), "0 件商品");
-    assert.equal(await page.evaluate(() => window.imageUploads || 0), 0);
-    await craftText.fill("亮銀龍｜10\n水波紋｜6");
-    await page.getByLabel("批次上傳飯製圖片").setInputFiles([
-      { name: "夜景.png", mimeType: "image/png", buffer: png },
-      { name: "晨光.png", mimeType: "image/png", buffer: png },
-    ]);
-    assert.equal(await batchCount.innerText(), "4 件商品");
-    assert.equal(
-      await row("夜景", "亮銀龍")
-        .getByLabel("現貨庫存", { exact: true })
-        .inputValue(),
-      "10",
-    );
-    assert.equal(
-      await row("夜景", "水波紋")
-        .getByLabel("現貨庫存", { exact: true })
-        .inputValue(),
-      "6",
-    );
-    const customizedRow = row("夜景", "水波紋");
-    const customizedStock = customizedRow.getByLabel("現貨庫存", {
+
+    const openBatch = page.getByRole("button", {
+      name: "新增飯製商品",
       exact: true,
     });
-    const customizedIp = customizedRow.getByLabel("IP", { exact: true });
-    const customizedVideo = customizedRow.getByLabel("夜景 水波紋實拍影片", {
-      exact: true,
-    });
-    assert.equal(await customizedIp.inputValue(), "");
-    await customizedStock.fill("7");
-    await customizedRow
-      .locator("summary")
-      .filter({ hasText: /個別修改.*IP.*名稱.*工藝/ })
-      .click();
-    await customizedIp.fill("自訂 IP");
-    await page
-      .getByLabel("夜景 水波紋實拍影片", { exact: true })
-      .setInputFiles({
-        name: "夜景.mov",
-        mimeType: "video/quicktime",
-        buffer: Buffer.from("video fixture"),
-      });
-    const customizedPreview = await customizedRow
-      .getByRole("img")
-      .getAttribute("src");
-    await batchIp.fill("蜘蛛人");
+    assert.equal(await openBatch.count(), 1);
     assert.equal(
-      await createBatch.isEnabled(),
-      true,
-      "filling the batch IP after selecting images must not require rebuilding crafts",
-    );
-    for (const [title, craft] of [
-      ["夜景", "亮銀龍"],
-      ["晨光", "亮銀龍"],
-      ["晨光", "水波紋"],
-    ]) {
-      assert.equal(
-        await row(title, craft).getByLabel("IP", { exact: true }).inputValue(),
-        "蜘蛛人",
-        "late batch IP input must fill the existing blank draft IPs",
-      );
-    }
-    assert.equal(await customizedIp.inputValue(), "自訂 IP");
-    await batchIp.fill("更新後的批次 IP");
-    assert.equal(
-      await row("晨光", "亮銀龍")
-        .getByLabel("IP", { exact: true })
-        .inputValue(),
-      "更新後的批次 IP",
-      "rows following the previous batch IP must follow its next value",
-    );
-    await batchIp.fill("蜘蛛人");
-    assert.equal(await customizedIp.inputValue(), "自訂 IP");
-    assert.equal(await customizedStock.inputValue(), "7");
-    assert.equal(
-      await customizedVideo.evaluate((input) => input.files[0]?.name),
-      "夜景.mov",
-      "editing the batch IP must preserve the selected per-row video",
-    );
-    assert.equal(
-      await customizedRow.getByRole("img").getAttribute("src"),
-      customizedPreview,
-    );
-    assert.equal(await batchCount.innerText(), "4 件商品");
-    await customizedIp.fill("蜘蛛人");
-    await customizedStock.fill("6");
-    await defaultStock.fill("11");
-    assert.equal(await createBatch.isEnabled(), true);
-    assert.equal(await batchHelp.isVisible(), true);
-    assert.equal(await customizedStock.inputValue(), "6");
-    await defaultStock.fill("10");
-    assert.equal(await createBatch.isEnabled(), true);
-    const confirmationsBeforeExample = confirmations.length;
-    dismissNextConfirm = true;
-    await example.click();
-    assert.equal(confirmations.length, confirmationsBeforeExample + 1);
-    assert.equal(await craftText.inputValue(), "亮銀龍｜10\n水波紋｜6");
-    assert.equal(await defaultStock.inputValue(), "10");
-    assert.equal(await batchCount.innerText(), "4 件商品");
-    await example.click();
-    assert.equal(confirmations.length, confirmationsBeforeExample + 2);
-    assert.equal(
-      await craftText.inputValue(),
-      "亮銀龍｜10\n水波紋｜6\n雷射｜3",
-    );
-    assert.equal(await defaultStock.inputValue(), "0");
-    assert.equal(await batchCount.innerText(), "4 件商品");
-    assert.equal(
-      await row("夜景", "水波紋")
-        .getByLabel("現貨庫存", { exact: true })
-        .inputValue(),
-      "6",
-      "loading an example must retain existing draft rows until explicitly applied",
-    );
-    assert.equal(await createBatch.isEnabled(), true);
-    assert.equal(actions.length, 0);
-    assert.equal(await page.evaluate(() => window.imageUploads || 0), 0);
-    assert.equal(await page.evaluate(() => window.videoUploads || 0), 0);
-    await craftText.fill("亮銀龍｜10\n水波紋｜6");
-    await defaultStock.fill("10");
-    assert.equal(
-      await createBatch.isEnabled(),
-      true,
-      "global defaults must not force existing customized images to be rebuilt",
-    );
-    assert.equal(await batchHelp.isVisible(), true);
-    await closeBatch.click();
-    await batchDialog.waitFor({ state: "hidden" });
-    await procurementTab.click();
-    await procurementPanel.waitFor();
-    await settingsTab.click();
-    await openBatch.click();
-    assert.equal(await craftText.inputValue(), "亮銀龍｜10\n水波紋｜6");
-    assert.equal(await batchCount.innerText(), "4 件商品");
-    assert.equal(
-      await row("夜景", "水波紋")
-        .getByLabel("現貨庫存", { exact: true })
-        .inputValue(),
-      "6",
-    );
-    assert.equal(
-      await customizedVideo.evaluate((input) => input.files[0]?.name),
-      "夜景.mov",
-      "switching management tabs must retain the selected draft video file",
-    );
-    await page.keyboard.press("Escape");
-    await batchDialog.waitFor({ state: "hidden" });
-    await openBatch.click();
-    assert.equal(await craftText.inputValue(), "亮銀龍｜10\n水波紋｜6");
-    assert.equal(await batchCount.innerText(), "4 件商品");
-    await applyCrafts.click();
-    assert.equal(
-      await createBatch.isEnabled(),
-      true,
-      "applying global defaults remains an explicit action",
-    );
-    await applyCrafts.click();
-    assert.equal(
-      await batchCount.innerText(),
-      "4 件商品",
-      "reapplying the same craft text cannot multiply drafts",
-    );
-    const sharedPreview = await row("夜景", "水波紋")
-      .getByRole("img")
-      .getAttribute("src");
-    await row("夜景", "亮銀龍")
-      .getByRole("button", { name: "移除此列", exact: true })
-      .click();
-    assert.equal(await batchCount.innerText(), "3 件商品");
-    await row("夜景", "水波紋")
-      .getByRole("img")
-      .evaluate((img) => img.decode());
-    assert.equal(
-      await row("夜景", "水波紋").getByRole("img").getAttribute("src"),
-      sharedPreview,
-    );
-    assert.equal(
-      await row("夜景", "水波紋")
-        .getByRole("img")
-        .evaluate((img) => img.naturalWidth > 0),
-      true,
-      "removing a sibling craft must keep the shared preview alive",
-    );
-    await applyCrafts.click();
-    assert.equal(await batchCount.innerText(), "4 件商品");
-    await craftText.fill(
-      Array.from({ length: 26 }, (_, i) => `工藝${i}｜1`).join("\n"),
-    );
-    assert.equal(
-      await applyCrafts.isDisabled(),
-      true,
-      "52 expanded products exceed the 50-item batch limit",
-    );
-    assert.equal(
-      await page
-        .getByRole("button", { name: "建立本批飯製商品", exact: true })
-        .isEnabled(),
-      true,
-      "over-limit defaults must not block the existing valid image-specific preview",
-    );
-    assert.equal(await batchCount.innerText(), "4 件商品");
-    assert.equal(
-      await page.evaluate(() => window.imageUploads || 0),
+      await page.getByRole("button", { name: /整圖多款上架/ }).count(),
       0,
-      "over-limit drafts must fail before uploading images",
     );
-    assert.equal(batches.length, 0);
-    await craftText.fill("亮銀龍｜10\n水波紋｜6");
-    await batchDialog.evaluate((dialog) => {
-      for (const element of dialog.querySelectorAll("*")) element.scrollTop = 0;
+    const batchDialog = page.getByRole("dialog", {
+      name: "新增飯製商品",
+      exact: true,
     });
-    await batchDialog.screenshot({
-      path: `/tmp/archive-fanmade-batch-modal-${width}.png`,
+    const closeBatch = batchDialog.getByRole("button", {
+      name: "關閉新增飯製商品",
+      exact: true,
     });
+    const createBatch = batchDialog.getByRole("button", {
+      name: "上架飯製商品",
+      exact: true,
+    });
+    const retryBatch = batchDialog.getByRole("button", {
+      name: "重試上架",
+      exact: true,
+    });
+    const row = (title, craft) =>
+      batchDialog.getByRole("group", {
+        name: title + "｜" + craft + "上架資料",
+        exact: true,
+      });
+    const fileInput = batchDialog.getByLabel("上傳飯製圖片", { exact: true });
+    const batchIp = batchDialog.getByLabel("IP", { exact: true });
+    const photo = { name: "夜景.png", mimeType: "image/png", buffer: png };
+    await openBatch.click();
+    await batchDialog.waitFor();
+    assert.equal(await createBatch.isDisabled(), true);
+    assert.equal(await fileInput.evaluate((input) => input.multiple), false);
+    assert.equal(await batchDialog.locator("textarea").count(), 0);
+    await fileInput.setInputFiles(photo);
+    await batchDialog.getByRole("button", { name: "移除商品草稿" }).click();
+    await fileInput.setInputFiles(photo);
+    const draft = row("夜景", "亮銀龍");
+    await draft.waitFor();
+    assert.equal(await draft.getByLabel("現貨庫存").count(), 0);
+    await createBatch.click();
+    await batchDialog.getByRole("button", { name: "查看問題欄位" }).click();
     assert.equal(
-      await batchDialog.evaluate((dialog) => {
-        const bounds = dialog.getBoundingClientRect();
-        return (
-          bounds.left >= 0 &&
-          bounds.top >= 0 &&
-          bounds.right <= innerWidth &&
-          bounds.bottom <= innerHeight
-        );
-      }),
+      await batchIp.evaluate((input) => document.activeElement === input),
       true,
-      "the dialog must fit within the viewport",
+    );
+    await batchIp.fill("蜘蛛人");
+    await draft.getByLabel("夜景 亮銀龍實拍影片").setInputFiles({
+      name: "demo.mov",
+      mimeType: "video/quicktime",
+      buffer: Buffer.from("video fixture"),
+    });
+    await closeBatch.click();
+    await openBatch.click();
+    assert.equal(await batchIp.inputValue(), "蜘蛛人");
+    assert.equal(
+      await draft
+        .getByLabel("夜景 亮銀龍實拍影片")
+        .evaluate((input) => input.files[0].name),
+      "demo.mov",
     );
     assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
+      await batchDialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
       true,
     );
     await createBatch.click();
     await firstBatchStarted;
     assert.equal(await closeBatch.isDisabled(), true);
-    assert.equal(
-      await batchDialog
-        .getByRole("button", { name: "返回飯製管理", exact: true })
-        .isDisabled(),
-      true,
-    );
     await page.keyboard.press("Escape");
-    assert.equal(
-      await batchDialog.isVisible(),
-      true,
-      "busy batches cannot close on Escape",
-    );
+    assert.equal(await batchDialog.isVisible(), true);
     releaseBatch();
     await retryBatch.waitFor();
-    await batchError.waitFor();
-    assert.equal((await batchError.innerText()).trim().length > 0, true);
-    assert.equal(await page.evaluate(() => window.imageUploads), 2);
-    assert.equal(await craftText.isDisabled(), true);
-    assert.equal(await mode.isDisabled(), true);
+    assert.equal(await batchIp.isDisabled(), true);
     await closeBatch.click();
-    await batchDialog.waitFor({ state: "hidden" });
     await openBatch.click();
-    await retryBatch.waitFor();
-    assert.equal(await craftText.inputValue(), "亮銀龍｜10\n水波紋｜6");
-    assert.equal(await batchCount.innerText(), "4 件商品");
-    assert.equal(await page.evaluate(() => window.imageUploads), 2);
     await retryBatch.click();
-    await page
-      .getByRole("status")
-      .filter({ hasText: "已建立 4 件獨立飯製商品" })
-      .waitFor();
-    assert.equal(await page.evaluate(() => window.imageUploads), 2);
+    await batchDialog.waitFor({ state: "hidden" });
+    assert.equal(await page.evaluate(() => window.imageUploads), 1);
     assert.equal(await page.evaluate(() => window.videoUploads), 1);
-    assert.equal(await batchDialog.isVisible(), true);
-    assert.equal(await batchCount.innerText(), "0 件商品");
     assert.deepEqual(batches[0], batches[1]);
     assert.deepEqual(
-      batches[0].items.map(({ ip, craft, stock }) => ({ ip, craft, stock })),
-      [
-        { ip: "蜘蛛人", craft: "亮銀龍", stock: 10 },
-        { ip: "蜘蛛人", craft: "水波紋", stock: 6 },
-        { ip: "蜘蛛人", craft: "亮銀龍", stock: 10 },
-        { ip: "蜘蛛人", craft: "水波紋", stock: 6 },
-      ],
-    );
-    assert.deepEqual(
-      batches[0].items[0].imagePaths,
-      batches[0].items[1].imagePaths,
-    );
-    assert.deepEqual(
-      batches[0].items[2].imagePaths,
-      batches[0].items[3].imagePaths,
-    );
-    assert.notDeepEqual(
-      batches[0].items[0].imagePaths,
-      batches[0].items[2].imagePaths,
-    );
-    assert.equal(actions.find((a) => a.action === "video").productId, id(201));
-    assert.equal(
-      actions.filter((a) => a.action === "video").length,
-      1,
-      "craft expansion cannot copy another craft's actual demonstration video",
-    );
-    // Different photos can pair to one craft per line, including repeated crafts with independent stock.
-    await mode.selectOption("in_order");
-    await craftText.fill("亮銀龍｜4\n水波紋｜9");
-    await page.getByLabel("批次上傳飯製圖片").setInputFiles([
-      { name: "順序一.png", mimeType: "image/png", buffer: png },
-      { name: "順序二.png", mimeType: "image/png", buffer: png },
-    ]);
-    assert.equal(await batchCount.innerText(), "2 件商品");
-    assert.equal(
-      await row("順序一", "亮銀龍")
-        .getByLabel("現貨庫存", { exact: true })
-        .inputValue(),
-      "4",
-    );
-    assert.equal(
-      await row("順序二", "水波紋")
-        .getByLabel("現貨庫存", { exact: true })
-        .inputValue(),
-      "9",
-    );
-    await craftText.fill("亮銀龍｜4\n亮銀龍｜9");
-    await applyCrafts.click();
-    assert.equal(await batchCount.innerText(), "2 件商品");
-    assert.equal(
-      await row("順序二", "亮銀龍")
-        .getByLabel("現貨庫存", { exact: true })
-        .inputValue(),
-      "9",
-    );
-    await page
-      .getByRole("button", { name: "建立本批飯製商品", exact: true })
-      .click();
-    await page
-      .getByRole("status")
-      .filter({ hasText: "已建立 2 件獨立飯製商品" })
-      .waitFor();
-    assert.deepEqual(
-      batches[2].items.map(({ title, craft, stock }) => ({
-        title,
-        craft,
-        stock,
-      })),
-      [
-        { title: "順序一", craft: "亮銀龍", stock: 4 },
-        { title: "順序二", craft: "亮銀龍", stock: 9 },
-      ],
-    );
-    assert.equal(await page.evaluate(() => window.imageUploads), 4);
-    assert.equal(await page.evaluate(() => window.videoUploads), 1);
-    // A persisted pending request can be reopened manually and retried after reload.
-    await mode.selectOption("per_image");
-    await craftText.fill("亮銀龍｜2");
-    await batchDialog.getByLabel("批次上傳飯製圖片").setInputFiles({
-      name: "重新整理.png",
-      mimeType: "image/png",
-      buffer: png,
-    });
-    assert.equal(await batchCount.innerText(), "1 件商品");
-    failNextBatch = true;
-    await createBatch.click();
-    await retryBatch.waitFor();
-    assert.equal(await page.evaluate(() => window.imageUploads), 5);
-    assert.equal(batches.length, 4);
-    await page.reload();
-    await settingsTab.click();
-    await openBatch.waitFor();
-    assert.equal(await batchDialog.isVisible(), false);
-    assert.equal(await page.evaluate(() => window.imageUploads || 0), 0);
-    await openBatch.click();
-    await retryBatch.waitFor();
-    assert.equal(await batchCount.innerText(), "1 件商品");
-    assert.equal(await craftText.isDisabled(), true);
-    await retryBatch.click();
-    await batchDialog
-      .getByRole("status")
-      .filter({ hasText: "已建立 1 件獨立飯製商品" })
-      .waitFor();
-    assert.equal(await page.evaluate(() => window.imageUploads || 0), 0);
-    assert.deepEqual(batches[3], batches[4]);
-    assert.equal(await batchCount.innerText(), "0 件商品");
-    assert.equal(actions.filter((a) => a.action === "migrate").length, 0);
-    await closeBatch.click();
-    // Every image owns its craft list; changing one cannot rewrite the other image's stock or video.
-    await page.unroute("**/api/fanmade**");
-    const ownBatches = [],
-      ownActions = [];
-    let releaseOwnBatch, notifyOwnBatchStarted;
-    const ownBatchStarted = new Promise((done) => {
-      notifyOwnBatchStarted = done;
-    });
-    await page.route("**/api/fanmade**", async (route) => {
-      if (route.request().method() === "GET")
-        return route.fulfill({
-          json: {
-            success: true,
-            data: {
-              price: 350,
-              forms: [{ id: 1, title: "飯製表單", token: id(2), isOpen: true }],
-              products: [],
-              total: 0,
-              variantTotal: 0,
-              legacy: [],
-            },
-          },
-        });
-      const input = route.request().postDataJSON();
-      ownActions.push(input);
-      if (input.action === "batch") {
-        ownBatches.push(input);
-        if (ownBatches.length === 1) {
-          await new Promise((done) => {
-            releaseOwnBatch = done;
-            notifyOwnBatchStarted();
-          });
-          return route.abort("failed");
-        }
-        const productIds = input.items.map((_, index) => id(700 + index));
-        return route.fulfill({
-          json: {
-            success: true,
-            data: {
-              productIds,
-              versions: Object.fromEntries(
-                productIds.map((productId) => [
-                  productId,
-                  "2026-11-16T00:00:00Z",
-                ]),
-              ),
-            },
-          },
-        });
-      }
-      return route.fulfill({ json: { success: true, data: { saved: true } } });
-    });
-    await page.goto(`${base}/admin`);
-    await procurementPanel.waitFor();
-    await settingsTab.click();
-    await openBatch.click();
-    await batchIp.fill("蜘蛛人");
-    await defaultStock.fill("9");
-    await craftText.fill("亮銀龍｜10\n水波紋｜6\n雷射｜3");
-    await batchDialog.getByLabel("批次上傳飯製圖片").setInputFiles([
-      { name: "圖一.png", mimeType: "image/png", buffer: png },
-      { name: "圖二.png", mimeType: "image/png", buffer: png },
-    ]);
-    assert.equal(await batchCount.innerText(), "6 件商品");
-    const ownImage = (title) =>
-      batchDialog.getByRole("region", {
-        name: `${title}圖片工藝設定`,
-        exact: true,
-      });
-    const imageText = (title) =>
-      ownImage(title).getByLabel(`${title}圖片工藝文字`, { exact: true });
-    const applyImage = (title) =>
-      ownImage(title).getByRole("button", {
-        name: `套用${title}圖片工藝`,
-        exact: true,
-      });
-    await imageText("圖二").fill("亮銀龍\n水波紋");
-    assert.equal(await createBatch.isDisabled(), true);
-    assert.match(await batchHelp.innerText(), /1 張圖片.*尚未套用/);
-    await applyImage("圖二").click();
-    assert.equal(await batchCount.innerText(), "5 件商品");
-    assert.equal(
-      await ownImage("圖一")
-        .getByRole("group", { name: /上架資料$/ })
-        .count(),
-      3,
-    );
-    assert.equal(
-      await ownImage("圖二")
-        .getByRole("group", { name: /上架資料$/ })
-        .count(),
-      2,
-    );
-    assert.equal(
-      await row("圖二", "水波紋")
-        .getByLabel("現貨庫存", { exact: true })
-        .inputValue(),
-      "6",
-      "omitting stock in an image's craft list must retain that craft's current stock",
-    );
-    await row("圖二", "水波紋")
-      .getByLabel("現貨庫存", { exact: true })
-      .fill("8");
-    const secondVideo = row("圖二", "水波紋").getByLabel(
-      "圖二 水波紋實拍影片",
-      {
-        exact: true,
-      },
-    );
-    await secondVideo.setInputFiles({
-      name: "圖二-water.mov",
-      mimeType: "video/quicktime",
-      buffer: Buffer.from("second image video"),
-    });
-    const secondPreview = await row("圖二", "水波紋")
-      .getByRole("img")
-      .getAttribute("src");
-    await imageText("圖一").fill("亮銀龍\n水波紋\n雷射\n燙金｜2");
-    await applyImage("圖一").click();
-    assert.equal(await batchCount.innerText(), "6 件商品");
-    assert.equal(
-      await row("圖二", "水波紋")
-        .getByLabel("現貨庫存", { exact: true })
-        .inputValue(),
-      "8",
-    );
-    assert.equal(
-      await secondVideo.evaluate((input) => input.files[0]?.name),
-      "圖二-water.mov",
-    );
-    assert.equal(
-      await row("圖二", "水波紋").getByRole("img").getAttribute("src"),
-      secondPreview,
-    );
-    assert.equal(
-      await row("圖一", "燙金")
-        .getByLabel("圖一 燙金實拍影片", { exact: true })
-        .evaluate((input) => input.files.length),
-      0,
-      "a newly added craft must never inherit another craft's video",
-    );
-    await row("圖一", "雷射")
-      .getByLabel("圖一 雷射實拍影片", { exact: true })
-      .setInputFiles({
-        name: "remove-laser.mov",
-        mimeType: "video/quicktime",
-        buffer: Buffer.from("removed craft video"),
-      });
-    await imageText("圖一").fill("亮銀龍\n水波紋\n燙金｜2");
-    const beforeOwnRemoval = confirmations.length;
-    dismissNextConfirm = true;
-    await applyImage("圖一").click();
-    assert.equal(confirmations.length, beforeOwnRemoval + 1);
-    assert.equal(await batchCount.innerText(), "6 件商品");
-    assert.equal(
-      await row("圖一", "雷射")
-        .getByLabel("圖一 雷射實拍影片", { exact: true })
-        .evaluate((input) => input.files[0]?.name),
-      "remove-laser.mov",
-      "cancelling craft removal must retain its selected video file",
-    );
-    await applyImage("圖一").click();
-    assert.equal(confirmations.length, beforeOwnRemoval + 2);
-    assert.equal(await batchCount.innerText(), "5 件商品");
-    assert.equal(await row("圖一", "雷射").count(), 0);
-    assert.equal(
-      await ownImage("圖一")
-        .getByRole("group", { name: /上架資料$/ })
-        .count(),
-      3,
-    );
-    assert.equal(
-      await ownImage("圖二")
-        .getByRole("group", { name: /上架資料$/ })
-        .count(),
-      2,
-    );
-    await imageText("圖一").fill("亮銀龍｜-1");
-    assert.equal(await applyImage("圖一").isDisabled(), true);
-    assert.equal(await createBatch.isDisabled(), true);
-    assert.equal(await batchCount.innerText(), "5 件商品");
-    await imageText("圖一").fill(
-      Array.from({ length: 49 }, (_, index) => `獨立工藝${index}｜1`).join(
-        "\n",
-      ),
-    );
-    assert.equal(await applyImage("圖一").isDisabled(), true);
-    assert.equal(await batchCount.innerText(), "5 件商品");
-    assert.match(await ownImage("圖一").innerText(), /50/);
-    await imageText("圖一").fill("亮銀龍｜10\n水波紋｜6\n燙金｜2");
-    assert.equal(await createBatch.isEnabled(), true);
-    await craftText.fill("霧面｜1");
-    assert.equal(await createBatch.isEnabled(), true);
-    assert.equal(await batchCount.innerText(), "5 件商品");
-    assert.equal(
-      await ownImage("圖一")
-        .getByRole("group", { name: /上架資料$/ })
-        .count(),
-      3,
-    );
-    assert.equal(
-      await ownImage("圖二")
-        .getByRole("group", { name: /上架資料$/ })
-        .count(),
-      2,
-    );
-    await batchDialog.getByLabel("批次上傳飯製圖片").setInputFiles({
-      name: "新圖.png",
-      mimeType: "image/png",
-      buffer: png,
-    });
-    assert.equal(await batchCount.innerText(), "6 件商品");
-    assert.equal(
-      await ownImage("新圖")
-        .getByRole("group", { name: /上架資料$/ })
-        .count(),
-      1,
-    );
-    await row("新圖", "霧面")
-      .getByRole("button", { name: "移除此列", exact: true })
-      .click();
-    assert.equal(await batchCount.innerText(), "5 件商品");
-    await ownImage("圖二").evaluate((element) =>
-      element.scrollIntoView({ block: "start" }),
-    );
-    assert.equal(
-      await batchDialog.evaluate((dialog) => {
-        const body = dialog.children[1];
-        return body.scrollWidth <= body.clientWidth;
-      }),
-      true,
-      "per-image craft editors must fit the dialog without horizontal scrolling",
-    );
-    await batchDialog.screenshot({
-      path: `/tmp/archive-fanmade-per-image-${width}.png`,
-      animations: "disabled",
-    });
-    assert.equal(await page.evaluate(() => window.imageUploads || 0), 0);
-    await createBatch.click();
-    await ownBatchStarted;
-    assert.equal(await imageText("圖一").isDisabled(), true);
-    assert.equal(await imageText("圖二").isDisabled(), true);
-    assert.equal(await applyImage("圖一").isDisabled(), true);
-    assert.equal(await secondVideo.isDisabled(), true);
-    releaseOwnBatch();
-    await retryBatch.waitFor();
-    assert.equal(await imageText("圖一").isDisabled(), true);
-    assert.equal(await page.evaluate(() => window.imageUploads), 2);
-    await retryBatch.click();
-    await batchDialog
-      .getByRole("status")
-      .filter({ hasText: "已建立 5 件獨立飯製商品" })
-      .waitFor();
-    assert.deepEqual(ownBatches[0], ownBatches[1]);
-    assert.deepEqual(
-      ownBatches[0].items.map(({ title, craft, stock }) => ({
-        title,
-        craft,
-        stock,
-      })),
-      [
-        { title: "圖一", craft: "亮銀龍", stock: 10 },
-        { title: "圖一", craft: "水波紋", stock: 6 },
-        { title: "圖一", craft: "燙金", stock: 2 },
-        { title: "圖二", craft: "亮銀龍", stock: 10 },
-        { title: "圖二", craft: "水波紋", stock: 8 },
-      ],
-    );
-    assert.equal(await page.evaluate(() => window.imageUploads), 2);
-    assert.equal(await page.evaluate(() => window.videoUploads), 1);
-    assert.equal(
-      ownActions.filter((input) => input.action === "video").length,
-      1,
-    );
-    assert.equal(
-      ownActions.find((input) => input.action === "video").productId,
-      id(704),
-    );
-    assert.equal(await batchCount.innerText(), "0 件商品");
-    await closeBatch.click();
-    // A single IP owns many images, which can be selected together, appended, or dropped.
-    await page.unroute("**/api/fanmade**");
-    const ipBatches = [],
-      ipActions = [];
-    let releaseIpBatch, notifyIpBatchStarted;
-    const ipBatchStarted = new Promise((done) => {
-      notifyIpBatchStarted = done;
-    });
-    await page.route("**/api/fanmade**", async (route) => {
-      if (route.request().method() === "GET")
-        return route.fulfill({
-          json: {
-            success: true,
-            data: {
-              price: 350,
-              forms: [{ id: 1, title: "飯製表單", token: id(2), isOpen: true }],
-              products: [],
-              total: 0,
-              variantTotal: 0,
-              legacy: [],
-            },
-          },
-        });
-      const input = route.request().postDataJSON();
-      ipActions.push(input);
-      if (input.action === "batch") {
-        ipBatches.push(input);
-        await new Promise((done) => {
-          releaseIpBatch = done;
-          notifyIpBatchStarted();
-        });
-        const productIds = input.items.map((_, index) => id(800 + index));
-        return route.fulfill({
-          json: {
-            success: true,
-            data: {
-              productIds,
-              versions: Object.fromEntries(
-                productIds.map((productId) => [
-                  productId,
-                  "2026-11-16T00:00:00Z",
-                ]),
-              ),
-            },
-          },
-        });
-      }
-      return route.fulfill({ json: { success: true, data: { saved: true } } });
-    });
-    await page.goto(`${base}/admin`);
-    await procurementPanel.waitFor();
-    await settingsTab.click();
-    await openBatch.click();
-    await batchIp.fill("");
-    await defaultStock.fill("9");
-    await craftText.fill("亮銀龍｜10\n水波紋｜6");
-    await batchDialog.getByLabel("批次上傳飯製圖片").setInputFiles([
-      { name: "蜘蛛夜景.png", mimeType: "image/png", buffer: png },
-      { name: "蜘蛛晨光.png", mimeType: "image/png", buffer: png },
-    ]);
-    const ipGroup = batchDialog.getByRole("region", {
-      name: "本批IP與海報",
-      exact: true,
-    });
-    await ipGroup
-      .getByRole("heading", { name: "尚未填寫IP", exact: true })
-      .waitFor();
-    assert.match(await ipGroup.innerText(), /2 張海報圖片.*4 件工藝商品/);
-    const firstIpVideo = row("蜘蛛夜景", "水波紋").getByLabel(
-      "蜘蛛夜景 水波紋實拍影片",
-      { exact: true },
-    );
-    await row("蜘蛛夜景", "水波紋")
-      .getByLabel("現貨庫存", { exact: true })
-      .fill("7");
-    await firstIpVideo.setInputFiles({
-      name: "蜘蛛夜景-water.mov",
-      mimeType: "video/quicktime",
-      buffer: Buffer.from("night water craft video"),
-    });
-    const firstIpPreview = await row("蜘蛛夜景", "水波紋")
-      .getByRole("img")
-      .getAttribute("src");
-    await batchIp.fill("蜘蛛人");
-    await ipGroup
-      .getByRole("heading", { name: "蜘蛛人", exact: true })
-      .waitFor();
-    assert.equal(
-      await firstIpVideo.evaluate((input) => input.files[0]?.name),
-      "蜘蛛夜景-water.mov",
-      "filling the shared IP must not remount selected video inputs",
-    );
-    await ownImage("蜘蛛夜景")
-      .getByLabel("蜘蛛夜景海報名稱", { exact: true })
-      .fill("蜘蛛夜景改名");
-    assert.equal(await row("蜘蛛夜景改名", "亮銀龍").count(), 1);
-    assert.equal(await row("蜘蛛夜景改名", "水波紋").count(), 1);
-    assert.equal(
-      await row("蜘蛛夜景改名", "水波紋")
-        .getByLabel("蜘蛛夜景改名 水波紋實拍影片", { exact: true })
-        .evaluate((input) => input.files[0]?.name),
-      "蜘蛛夜景-water.mov",
-      "renaming one poster must preserve the selected video for every craft",
-    );
-    assert.equal(
-      await row("蜘蛛夜景改名", "水波紋")
-        .getByLabel("現貨庫存", { exact: true })
-        .inputValue(),
-      "7",
-    );
-    await ownImage("蜘蛛夜景改名")
-      .getByLabel("蜘蛛夜景改名海報名稱", { exact: true })
-      .fill("蜘蛛夜景");
-    assert.equal(
-      await firstIpVideo.evaluate((input) => input.files[0]?.name),
-      "蜘蛛夜景-water.mov",
-    );
-    await imageText("蜘蛛晨光").fill("亮銀龍");
-    await applyImage("蜘蛛晨光").click();
-    const secondIpVideo = row("蜘蛛晨光", "亮銀龍").getByLabel(
-      "蜘蛛晨光 亮銀龍實拍影片",
-      { exact: true },
-    );
-    await secondIpVideo.setInputFiles({
-      name: "蜘蛛晨光-bright.mp4",
-      mimeType: "video/mp4",
-      buffer: Buffer.from("morning bright craft video"),
-    });
-    const addIpImages = ipGroup.getByRole("button", {
-      name: "繼續加入圖片",
-      exact: true,
-    });
-    const [appendChooser] = await Promise.all([
-      page.waitForEvent("filechooser"),
-      addIpImages.click(),
-    ]);
-    await appendChooser.setFiles({
-      name: "蜘蛛屋頂.png",
-      mimeType: "image/png",
-      buffer: png,
-    });
-    assert.equal(await batchCount.innerText(), "5 件商品");
-    assert.match(await ipGroup.innerText(), /3 張海報圖片.*5 件工藝商品/);
-    for (const [input, filename] of [
-      [firstIpVideo, "蜘蛛夜景-water.mov"],
-      [secondIpVideo, "蜘蛛晨光-bright.mp4"],
-    ])
-      assert.equal(
-        await input.evaluate((element) => element.files[0]?.name),
-        filename,
-        "appending more images must preserve existing craft video File objects",
-      );
-    assert.equal(
-      await row("蜘蛛夜景", "水波紋")
-        .getByLabel("現貨庫存", { exact: true })
-        .inputValue(),
-      "7",
-    );
-    assert.equal(
-      await row("蜘蛛夜景", "水波紋").getByRole("img").getAttribute("src"),
-      firstIpPreview,
-    );
-    for (const craft of ["亮銀龍", "水波紋"])
-      assert.equal(
-        await row("蜘蛛屋頂", craft)
-          .getByLabel(`蜘蛛屋頂 ${craft}實拍影片`, { exact: true })
-          .evaluate((input) => input.files.length),
-        0,
-        "new images must not inherit existing craft videos",
-      );
-    await craftText.fill("雷射｜2");
-    const ipDropZone = batchDialog.getByLabel("IP海報批量選圖", {
-      exact: true,
-    });
-    const dropImages = async (names) => {
-      const dataTransfer = await page.evaluateHandle(
-        ({ bytes, filenames }) => {
-          const transfer = new DataTransfer();
-          for (const filename of filenames)
-            transfer.items.add(
-              new File([new Uint8Array(bytes)], filename, {
-                type: "image/png",
-              }),
-            );
-          return transfer;
-        },
-        { bytes: [...png], filenames: names },
-      );
-      await ipDropZone.dispatchEvent("dragover", { dataTransfer });
-      await ipDropZone.dispatchEvent("drop", { dataTransfer });
-      await dataTransfer.dispose();
-    };
-    await dropImages(["蜘蛛街景.png", "蜘蛛天台.png"]);
-    assert.equal(await batchCount.innerText(), "7 件商品");
-    assert.match(await ipGroup.innerText(), /5 張海報圖片.*7 件工藝商品/);
-    assert.equal(
-      await firstIpVideo.evaluate((input) => input.files[0]?.name),
-      "蜘蛛夜景-water.mov",
-    );
-    assert.equal(
-      await secondIpVideo.evaluate((input) => input.files[0]?.name),
-      "蜘蛛晨光-bright.mp4",
-    );
-    assert.equal(await page.evaluate(() => window.imageUploads || 0), 0);
-    assert.equal(await page.evaluate(() => window.videoUploads || 0), 0);
-    await ipGroup.evaluate((element) =>
-      element.scrollIntoView({ block: "start" }),
-    );
-    assert.equal(
-      await batchDialog.evaluate((dialog) => {
-        const body = dialog.children[1];
-        return body.scrollWidth <= body.clientWidth;
-      }),
-      true,
-      "the shared IP and multiple images must fit the batch dialog",
-    );
-    await batchDialog.screenshot({
-      path: `/tmp/archive-fanmade-ip-batch-${width}.png`,
-      animations: "disabled",
-    });
-    await createBatch.click();
-    await ipBatchStarted;
-    assert.equal(await addIpImages.isDisabled(), true);
-    await dropImages(["busy-ignored.png"]);
-    assert.equal(await batchCount.innerText(), "7 件商品");
-    releaseIpBatch();
-    await batchDialog
-      .getByRole("status")
-      .filter({ hasText: "已建立 7 件獨立飯製商品" })
-      .waitFor();
-    assert.equal(ipBatches.length, 1);
-    assert.deepEqual(
-      ipBatches[0].items.map(({ ip, title, craft, stock }) => ({
+      batches[0].items.map(({ ip, title, craft, stock }) => ({
         ip,
         title,
         craft,
         stock,
       })),
-      [
-        { ip: "蜘蛛人", title: "蜘蛛夜景", craft: "亮銀龍", stock: 10 },
-        { ip: "蜘蛛人", title: "蜘蛛夜景", craft: "水波紋", stock: 7 },
-        { ip: "蜘蛛人", title: "蜘蛛晨光", craft: "亮銀龍", stock: 10 },
-        { ip: "蜘蛛人", title: "蜘蛛屋頂", craft: "亮銀龍", stock: 10 },
-        { ip: "蜘蛛人", title: "蜘蛛屋頂", craft: "水波紋", stock: 6 },
-        { ip: "蜘蛛人", title: "蜘蛛街景", craft: "雷射", stock: 2 },
-        { ip: "蜘蛛人", title: "蜘蛛天台", craft: "雷射", stock: 2 },
-      ],
+      [{ ip: "蜘蛛人", title: "夜景", craft: "亮銀龍", stock: 0 }],
     );
-    assert.deepEqual(
-      ipBatches[0].items[0].imagePaths,
-      ipBatches[0].items[1].imagePaths,
-    );
-    assert.deepEqual(
-      ipBatches[0].items[3].imagePaths,
-      ipBatches[0].items[4].imagePaths,
-    );
-    assert.equal(await page.evaluate(() => window.imageUploads), 5);
-    assert.equal(await page.evaluate(() => window.videoUploads), 2);
-    const uploadedVideos = await page.evaluate(() => window.uploadedVideoFiles);
-    assert.deepEqual(
-      ipActions
-        .filter((input) => input.action === "video")
-        .map(({ productId, sourcePath }) => ({
-          productId,
-          filename: uploadedVideos.find((file) => file.path === sourcePath)
-            ?.name,
-        }))
-        .sort((a, b) => a.productId.localeCompare(b.productId)),
-      [
-        { productId: id(801), filename: "蜘蛛夜景-water.mov" },
-        { productId: id(802), filename: "蜘蛛晨光-bright.mp4" },
-      ],
-      "each craft must upload its own selected video and bind it to the correct created SKU",
-    );
-    assert.equal(await batchCount.innerText(), "0 件商品");
-    await closeBatch.click();
-    // Equivalent craft text must not make a complete batch look blocked, and real errors stay beside Create.
-    await page.unroute("**/api/fanmade**");
-    const grayBatches = [],
-      grayActions = [];
-    await page.route("**/api/fanmade**", async (route) => {
-      if (route.request().method() === "GET")
-        return route.fulfill({
-          json: {
-            success: true,
-            data: {
-              price: 350,
-              forms: [{ id: 1, title: "飯製表單", token: id(2), isOpen: true }],
-              products: [],
-              total: 0,
-              variantTotal: 0,
-              legacy: [],
-            },
-          },
-        });
-      const input = route.request().postDataJSON();
-      grayActions.push(input);
-      if (input.action === "batch") {
-        grayBatches.push(input);
-        const productIds = input.items.map((_, index) => id(1000 + index));
-        return route.fulfill({
-          json: {
-            success: true,
-            data: {
-              productIds,
-              versions: Object.fromEntries(
-                productIds.map((productId) => [
-                  productId,
-                  "2026-11-16T00:00:00Z",
-                ]),
-              ),
-            },
-          },
-        });
-      }
-      return route.fulfill({ json: { success: true, data: { saved: true } } });
-    });
-    await page.goto(`${base}/admin`);
-    await procurementPanel.waitFor();
-    await settingsTab.click();
-    await openBatch.click();
-    await batchIp.fill("蜘蛛人");
-    await defaultStock.fill("5");
-    await craftText.fill("亮銀龍｜10\n水波紋｜6");
-    await batchDialog.getByLabel("批次上傳飯製圖片").setInputFiles({
-      name: "等效測試.png",
-      mimeType: "image/png",
-      buffer: png,
-    });
-    const grayText = imageText("等效測試");
-    const grayStock = row("等效測試", "水波紋").getByLabel("現貨庫存", {
-      exact: true,
-    });
-    const grayVideo = row("等效測試", "水波紋").getByLabel(
-      "等效測試 水波紋實拍影片",
-      { exact: true },
-    );
-    await grayStock.fill("8");
-    await grayVideo.setInputFiles({
-      name: "equivalent-water.mov",
-      mimeType: "video/quicktime",
-      buffer: Buffer.from("equivalent-text video fixture"),
-    });
-    for (const text of [
-      "亮銀龍｜10\n水波紋｜8\n",
-      " 亮銀龍 ｜ 10 \n 水波紋 ｜ 8 ",
-      "亮銀龍、水波紋",
-      "亮銀龍, 水波紋",
-      "亮銀龍\t10\n水波紋\t8",
-    ]) {
-      await grayText.fill(text);
-      assert.equal(
-        await createBatch.isEnabled(),
-        true,
-        "whitespace, trailing newlines and equivalent separators must not block a complete batch",
-      );
-      assert.equal(await grayStock.isEnabled(), true);
-      assert.equal(await grayStock.inputValue(), "8");
-      assert.equal(
-        await grayVideo.evaluate((input) => input.files[0]?.name),
-        "equivalent-water.mov",
-      );
-    }
-    await grayText.fill("亮銀龍、水波紋\n");
-    await grayText.press("Tab");
-    await grayStock.fill("9");
-    assert.equal(
-      await createBatch.isEnabled(),
-      true,
-      "after equivalent text loses focus, editing stock must not revive a stale text draft",
-    );
-    await grayText.fill("亮銀龍｜10\n水波紋｜9");
-    await grayText.press("End");
-    await grayText.press("Enter");
-    assert.equal(await grayText.inputValue(), "亮銀龍｜10\n水波紋｜9\n");
-    assert.equal(await createBatch.isEnabled(), true);
-    await grayText.pressSequentially("雷射｜2");
-    assert.equal(await grayText.inputValue(), "亮銀龍｜10\n水波紋｜9\n雷射｜2");
-    assert.equal(await createBatch.isDisabled(), true);
-    await batchDialog
-      .getByRole("button", { name: "前往未套用的圖片", exact: true })
-      .click();
-    await page.waitForFunction(
-      (element) => element === document.activeElement,
-      await grayText.elementHandle(),
-    );
-    await applyImage("等效測試").click();
-    assert.equal(await batchCount.innerText(), "3 件商品");
-    assert.equal(await createBatch.isEnabled(), true);
-    assert.equal(await grayStock.inputValue(), "9");
-    assert.equal(
-      await grayVideo.evaluate((input) => input.files[0]?.name),
-      "equivalent-water.mov",
-    );
-    await craftText.fill("霧面｜2\n燙金｜3");
-    const longTitle = "長".repeat(201);
-    await batchDialog.getByLabel("批次上傳飯製圖片").setInputFiles({
-      name: `${longTitle}.png`,
-      mimeType: "image/png",
-      buffer: png,
-    });
-    assert.equal(await batchCount.innerText(), "5 件商品");
-    await row(longTitle, "霧面")
-      .getByLabel(`${longTitle} 霧面實拍影片`, { exact: true })
-      .setInputFiles({
-        name: "long-name-matte.mov",
-        mimeType: "video/quicktime",
-        buffer: Buffer.from("retained while fixing the shared poster name"),
-      });
-    await createBatch.click();
-    await batchError.waitFor();
-    assert.match(await batchError.innerText(), /名稱/);
-    assert.match(await batchError.innerText(), /200/);
-    assert.equal(
-      await batchError.evaluate((element) => {
-        const bounds = element.getBoundingClientRect();
-        return (
-          bounds.top >= 0 &&
-          bounds.bottom <= innerHeight &&
-          bounds.left >= 0 &&
-          bounds.right <= innerWidth
-        );
-      }),
-      true,
-      "validation errors must be visible beside Create without scrolling to the top",
-    );
-    await batchDialog.screenshot({
-      path: `/tmp/archive-fanmade-batch-error-${width}.png`,
-      animations: "disabled",
-    });
-    if (width === 375) {
-      await page.setViewportSize({ width, height: 420 });
-      for (const control of [
-        batchError,
-        createBatch,
-        batchDialog.getByRole("button", { name: "查看問題欄位", exact: true }),
-      ])
-        assert.equal(
-          await control.evaluate((element) => {
-            const bounds = element.getBoundingClientRect();
-            return (
-              bounds.top >= 0 &&
-              bounds.bottom <= innerHeight &&
-              bounds.left >= 0 &&
-              bounds.right <= innerWidth
-            );
-          }),
-          true,
-          "errors and corrective actions must remain visible with a short mobile viewport",
-        );
-      assert.equal(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-        true,
-      );
-      await batchDialog.screenshot({
-        path: "/tmp/archive-fanmade-batch-error-short.png",
-        animations: "disabled",
-      });
-      await page.setViewportSize({ width, height: 950 });
-    }
-    assert.equal(await page.evaluate(() => window.imageUploads || 0), 0);
-    assert.equal(await page.evaluate(() => window.videoUploads || 0), 0);
-    assert.equal(grayBatches.length, 0);
-    const invalidName = ownImage(longTitle).getByLabel(`${longTitle}海報名稱`, {
-      exact: true,
-    });
-    await batchDialog
-      .getByRole("button", { name: "查看問題欄位", exact: true })
-      .click();
-    await invalidName.waitFor({ state: "visible" });
-    await page.waitForFunction(
-      (element) => element === document.activeElement,
-      await invalidName.elementHandle(),
-    );
-    assert.equal(
-      await row(longTitle, "霧面").locator("details").getAttribute("open"),
-      "",
-      "the issue action must reveal the advanced field that needs correction",
-    );
-    await invalidName.fill("修正名稱");
-    assert.equal(await row("修正名稱", "霧面").count(), 1);
-    assert.equal(await row("修正名稱", "燙金").count(), 1);
-    assert.equal(
-      await row("修正名稱", "霧面")
-        .getByLabel("修正名稱 霧面實拍影片", { exact: true })
-        .evaluate((input) => input.files[0]?.name),
-      "long-name-matte.mov",
-      "fixing a shared long poster name must retain every craft's selected video",
-    );
-    await createBatch.click();
-    await batchDialog
-      .getByRole("status")
-      .filter({ hasText: "已建立 5 件獨立飯製商品" })
+    assert.equal(actions.find((a) => a.action === "video").productId, id(200));
+    assert.deepEqual(actions.find((a) => a.action === "publish").productIds, [
+      id(200),
+    ]);
+    // The tile under the image uploads the chosen video directly.
+    await adminDesign
+      .getByRole("button", { name: "更換 夜景0｜水波紋 的實拍影片" })
       .waitFor();
-    assert.equal(grayBatches.length, 1);
+    assert.equal(await page.evaluate(() => window.videoUploads), 1);
+    const update = adminDesign.getByLabel("夜景0 水波紋商品實拍");
+    await update.setInputFiles({
+      name: "replacement.mp4",
+      mimeType: "video/mp4",
+      buffer: Buffer.from("replacement"),
+    });
+    await page
+      .getByText("影片已排入背景轉檔，完成後才會出現在公開頁。", {
+        exact: true,
+      })
+      .waitFor();
+    assert.equal(
+      actions.filter((a) => a.action === "video").at(-1).productId,
+      makeProduct(0, 1).id,
+    );
+    const textButton = page.getByRole("button", {
+      name: "文字批量上架",
+      exact: true,
+    });
+    await textButton.click();
+    const textDialog = page.getByRole("dialog", { name: "飯製文字批量上架" });
+    await textDialog.waitFor();
+    // Same dialog as the order-management text import; the first line is the IP.
+    assert.equal(await textDialog.getByLabel("共用 IP").count(), 0);
+    await textDialog.getByRole("button", { name: "帶入範例" }).waitFor();
+    await textDialog
+      .getByLabel("貼上商品文字")
+      .fill("範例，全部 A3\n晨光｜霧面\n晚霞\t雷射");
+    await textDialog.getByRole("button", { name: "辨識商品" }).click();
+    await textDialog.getByText("商品預覽 · 共 2 項", { exact: true }).waitFor();
+    await textDialog
+      .getByRole("region", { name: "飯製商品第 2 項" })
+      .getByLabel("工藝")
+      .waitFor();
+    const submitText = textDialog.getByRole("button", {
+      name: "建立並加入 2 項",
+    });
+    // Text batches need only text; images and videos are uploaded later.
+    assert.equal(await submitText.isEnabled(), true);
+    assert.equal(await textDialog.locator('input[type="file"]').count(), 0);
+    assert.equal(
+      await textDialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      true,
+    );
+    await submitText.click();
+    await textDialog.waitFor({ state: "hidden" });
     assert.deepEqual(
-      grayBatches[0].items.map(({ title, craft, stock }) => ({
-        title,
-        craft,
-        stock,
-      })),
+      batches
+        .at(-1)
+        .items.map(({ ip, title, craft, stock }) => [ip, title, craft, stock]),
       [
-        { title: "等效測試", craft: "亮銀龍", stock: 10 },
-        { title: "等效測試", craft: "水波紋", stock: 9 },
-        { title: "等效測試", craft: "雷射", stock: 2 },
-        { title: "修正名稱", craft: "霧面", stock: 2 },
-        { title: "修正名稱", craft: "燙金", stock: 3 },
+        ["範例", "晨光", "霧面", 0],
+        ["範例", "晚霞", "雷射", 0],
       ],
     );
-    assert.equal(await page.evaluate(() => window.imageUploads), 2);
-    assert.equal(await page.evaluate(() => window.videoUploads), 2);
     assert.deepEqual(
-      grayActions
-        .filter((input) => input.action === "video")
-        .map((input) => input.productId)
-        .sort(),
-      [id(1001), id(1003)],
+      batches.at(-1).items.map((item) => item.imagePaths),
+      [[], []],
     );
-    assert.equal(await batchError.isVisible(), false);
-    await closeBatch.click();
+    assert.equal(await page.evaluate(() => window.videoUploads), 2);
+    const imagesBefore = await page.evaluate(() => window.imageUploads);
+    // Like order management, clicking the card image replaces it directly.
+    await adminDesign
+      .getByRole("button", { name: "更換 夜景0｜水波紋 的商品圖片" })
+      .waitFor();
+    assert.equal(
+      await adminDesign.getByRole("button", { name: "上傳圖片" }).count(),
+      0,
+    );
+    await adminDesign
+      .getByLabel("夜景0｜水波紋商品圖片", { exact: true })
+      .setInputFiles({ ...photo, name: "replacement.png" });
+    await page.getByText("商品圖片已更新", { exact: true }).waitFor();
+    const imageAction = actions.filter((a) => a.action === "image").at(-1);
+    assert.equal(imageAction.productId, makeProduct(0, 1).id);
+    assert.equal(imageAction.imagePaths.length, 2);
+    assert.equal(
+      await page.evaluate(() => window.imageUploads),
+      imagesBefore + 1,
+    );
+    // Either attachment, both, or neither may be provided.
+    for (const kind of ["none", "video", "image"]) {
+      await openBatch.click();
+      await batchIp.fill("測試");
+      const title = batchDialog.getByLabel("商品名稱", { exact: true });
+      await title.fill("選填" + kind);
+      if (kind !== "video") await fileInput.setInputFiles(photo);
+      if (kind !== "image")
+        await batchDialog
+          .getByLabel("選填" + kind + " 亮銀龍實拍影片", { exact: true })
+          .setInputFiles({
+            name: "demo.mov",
+            mimeType: "video/quicktime",
+            buffer: Buffer.from("video fixture"),
+          });
+      if (kind === "none") {
+        await batchDialog
+          .getByRole("button", { name: "移除圖片", exact: true })
+          .click();
+        await batchDialog
+          .getByRole("button", { name: "移除影片", exact: true })
+          .click();
+      }
+      assert.equal(await title.inputValue(), "選填" + kind);
+      const before = await page.evaluate(() => [
+        window.imageUploads,
+        window.videoUploads,
+      ]);
+      await createBatch.click();
+      await batchDialog.waitFor({ state: "hidden" });
+      assert.equal(
+        batches.at(-1).items[0].imagePaths.length,
+        kind === "image" ? 2 : 0,
+      );
+      assert.deepEqual(
+        await page.evaluate(() => [window.imageUploads, window.videoUploads]),
+        [
+          before[0] + Number(kind === "image"),
+          before[1] + Number(kind === "video"),
+        ],
+      );
+    }
     // A new inventory can upload before creating any form, then save its shared price and first form.
     await page.unroute("**/api/fanmade**");
     let setupPrice = 350;
@@ -2186,9 +1162,7 @@ try {
       return route.fulfill({ json: { success: true, data: { saved: true } } });
     });
     await page.goto(`${base}/admin`);
-    await page
-      .getByText("目前沒有符合條件的飯製商品。", { exact: true })
-      .waitFor();
+    await page.getByText("沒有符合條件的商品資料", { exact: true }).waitFor();
     assert.equal(await procurementTab.isDisabled(), true);
     assert.equal(await settingsTab.getAttribute("aria-selected"), "true");
     assert.equal(
@@ -2198,7 +1172,7 @@ try {
     assert.equal(await openBatch.isEnabled(), true);
     await openBatch.click();
     await batchDialog.waitFor();
-    assert.match(await batchDialog.innerText(), /本批商品先存入飯製庫存/);
+    assert.match(await batchDialog.innerText(), /商品建立後，可再選擇加入表單/);
     await closeBatch.click();
     await page.getByLabel("新表單名稱", { exact: true }).fill("第一份飯製表單");
     await page
@@ -2216,7 +1190,7 @@ try {
     await settingsTab.click();
     await page.getByLabel("表單名稱", { exact: true }).fill("重新命名飯製表單");
     await page
-      .getByRole("button", { name: "儲存表單設定", exact: true })
+      .getByRole("button", { name: "儲存商品設定", exact: true })
       .click();
     await page
       .getByRole("option", { name: "重新命名飯製表單 · 接單中", exact: true })
@@ -2250,12 +1224,12 @@ try {
       /請先在飯製管理主頁儲存統一價格/,
     );
     assert.equal(await createBatch.isDisabled(), true);
-    await batchIp.fill("蜘蛛人");
-    await batchDialog.getByLabel("批次上傳飯製圖片").setInputFiles({
+    await fileInput.setInputFiles({
       name: "待定售價.png",
       mimeType: "image/png",
       buffer: png,
     });
+    await batchIp.fill("蜘蛛人");
     const priceVideo = row("待定售價", "亮銀龍").getByLabel(
       "待定售價 亮銀龍實拍影片",
       { exact: true },
@@ -2286,7 +1260,7 @@ try {
     assert.equal(setupActions[2].action, "price");
     assert.equal(setupActions[2].price, 350);
     await openBatch.click();
-    assert.equal(await batchCount.innerText(), "1 件商品");
+    assert.equal(await batchIp.inputValue(), "蜘蛛人");
     assert.equal(
       await row("待定售價", "亮銀龍").getByRole("img").getAttribute("src"),
       pricePreview,
@@ -2300,7 +1274,7 @@ try {
     assert.equal(errors.length, 0, errors.join("\n"));
     await page.close();
     console.log(
-      `飯製 UI ${width}px：管理分頁與草稿保留、按需載入、送單收據、批量對話框與範例、多工藝展開與依序配對、共用圖片、獨立庫存與影片、上限保護及重開／重載重試通過`,
+      `飯製 UI ${width}px：管理分頁與草稿保留、按需載入、送單收據、單品及文字批量上架、無庫存預購、影片預覽更新與失敗重試通過`,
     );
   }
 } finally {

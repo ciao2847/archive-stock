@@ -25,26 +25,88 @@ async function all<T>(query: (from: number, to: number) => Rows<T>) {
 const one = <T>(v: T | T[] | null): T | null =>
   Array.isArray(v) ? (v[0] ?? null) : v;
 const num = (v: unknown) => {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : 0;
+  if (
+    (typeof v !== "string" && typeof v !== "number") ||
+    String(v).trim() === "" ||
+    !Number.isFinite(Number(v))
+  )
+    throw Error("Missing numeric value");
+  return Number(v);
 };
 
+type CustomerRow = Customer & { owner_id: string; contact: string | null };
+type ClaimRow = {
+  claim_forms: { owner_id: string } | { owner_id: string }[];
+  claim_submission_items: { quantity: number; unit_price: number | string }[];
+  claim_submission_payments: { amount: number | string }[];
+};
+type BundleRow = { owner_id: string; total_amount: number | string };
 type OrderRow = {
+  claim_submission_id: number | null;
+  bundle_claim_order_id: number | null;
+  claim_submissions: ClaimRow | ClaimRow[] | null;
+  bundle_claim_orders: BundleRow | BundleRow[] | null;
   id: string;
   order_no: string;
   status: string;
   payment_status: string;
   created_at: string;
+  shipped_at: string | null;
   discount: number | string;
   shipping_income: number | string;
-  customers: Customer | Customer[] | null;
+  customers: CustomerRow | CustomerRow[] | null;
   order_items: {
     quantity: number;
     packed_quantity: number;
     unit_price: number | string;
-    products: { sku: string; name: string } | { sku: string; name: string }[] | null;
+    products:
+      | { owner_id: string; sku: string; name: string }
+      | { owner_id: string; sku: string; name: string }[]
+      | null;
   }[];
 };
+// Match existing mobile numbers only within one request. Never expose contact data.
+function customerProjection(owner: string) {
+  const aliases = new Map<string, string>();
+  return ({ id, owner_id, name, nickname, contact }: CustomerRow): Customer => {
+    if (owner_id !== owner) throw Error("Customer scope mismatch");
+    const mobile = contact?.trim().replace(/[ -]/g, "");
+    if (!mobile || !/^09[0-9]{8}$/.test(mobile)) return { id, name, nickname };
+    if (!aliases.has(mobile)) aliases.set(mobile, id);
+    return { id, name, nickname, identity: aliases.get(mobile) };
+  };
+}
+function sourcePayment(row: OrderRow, owner: string) {
+  const claim = one(row.claim_submissions),
+    bundle = one(row.bundle_claim_orders);
+  if (row.claim_submission_id != null) {
+    if (
+      !claim ||
+      one(claim.claim_forms)?.owner_id !== owner ||
+      !claim?.claim_submission_items?.length ||
+      !Array.isArray(claim.claim_submission_payments)
+    )
+      throw Error("Missing claim");
+    const total = claim.claim_submission_items.reduce(
+      (n, i) => n + num(i.quantity) * Math.round(num(i.unit_price) * 100),
+      0,
+    );
+    const payments = claim.claim_submission_payments;
+    const paid = payments.reduce(
+      (n, p) => n + Math.round(num(p.amount) * 100),
+      0,
+    );
+    return {
+      sourceTotal: total / 100,
+      ...(payments.length ? { received: paid / 100, paid: paid >= total } : {}),
+    };
+  }
+  if (row.bundle_claim_order_id != null) {
+    if (!bundle || bundle.owner_id !== owner) throw Error("Missing bundle");
+    return { sourceTotal: num(bundle.total_amount) };
+  }
+  return {};
+}
 type RawLine = {
   sku?: string;
   name?: string;
@@ -52,7 +114,12 @@ type RawLine = {
   quantity?: number;
   paidQuantity?: number;
 };
-type RawRound = { number: number; closedAt?: string; productTotals?: RawLine[] };
+type RawRound = {
+  id: string;
+  number: number;
+  closedAt?: string;
+  productTotals?: RawLine[];
+};
 type RawProcurement = {
   current: RawRound & { unpaidSubmissionCount?: number; id: string };
   selected?: RawRound & { status?: string };
@@ -78,27 +145,30 @@ export function supabaseStore(
   signal?: AbortSignal,
 ): Store {
   const db = client;
+  const customer = customerProjection(owner);
   const abort = <Q extends { abortSignal: (s: AbortSignal) => Q }>(q: Q) =>
     signal ? q.abortSignal(signal) : q;
   return {
     search,
-    customers: () =>
-      all<Customer>((from, to) =>
-        abort(
-          db
-            .from("customers")
-            .select("id,name,nickname")
-            .eq("owner_id", owner)
-            .order("id")
-            .range(from, to),
-        ),
-      ),
+    customers: async () =>
+      (
+        await all<CustomerRow>((from, to) =>
+          abort(
+            db
+              .from("customers")
+              .select("id,owner_id,name,nickname,contact")
+              .eq("owner_id", owner)
+              .order("id")
+              .range(from, to),
+          ),
+        )
+      ).map(customer),
     async orders(filter = {}) {
       const rows = await all<OrderRow>((from, to) => {
         let q = db
           .from("orders")
           .select(
-            "id,order_no,status,payment_status,created_at,discount,shipping_income,customers(id,name,nickname),order_items(quantity,packed_quantity,unit_price,products(sku,name))",
+            "id,order_no,status,payment_status,created_at,shipped_at,discount,shipping_income,claim_submission_id,bundle_claim_order_id,claim_submissions(claim_forms(owner_id),claim_submission_items(quantity,unit_price),claim_submission_payments(amount)),bundle_claim_orders(owner_id,total_amount),customers(id,owner_id,name,nickname,contact),order_items(quantity,packed_quantity,unit_price,products(owner_id,sku,name))",
           )
           .eq("owner_id", owner)
           .is("deleted_at", null)
@@ -113,12 +183,16 @@ export function supabaseStore(
           orderNo: o.order_no,
           status: o.status,
           paid: o.payment_status === "paid",
+          ...sourcePayment(o, owner),
           createdAt: o.created_at,
+          shippedAt: o.shipped_at,
           discount: num(o.discount),
           shippingIncome: num(o.shipping_income),
-          customer: one(o.customers),
+          customer: one(o.customers) ? customer(one(o.customers)!) : null,
           items: (o.order_items ?? []).map((i) => {
             const p = one(i.products);
+            if (p && p.owner_id !== owner)
+              throw Error("Product scope mismatch");
             return {
               sku: p?.sku ?? "",
               name: p?.name ?? "",
@@ -155,6 +229,13 @@ export function supabaseStore(
         return data as RawProcurement;
       };
       const now = await call(null);
+      if (
+        !Array.isArray(now.current.productTotals) ||
+        now.selected?.id !== now.current.id ||
+        now.selected.status !== "open" ||
+        !Array.isArray(now.history)
+      )
+        throw Error("Invalid current batch");
       const result: Procurement = {
         current: {
           id: now.current.id,
@@ -167,12 +248,22 @@ export function supabaseStore(
       const last = now.history?.[0];
       if (last) {
         const then = await call(last.id);
-        if (then.selected?.status === "closed")
-          result.previous = {
-            number: then.selected.number,
-            closedAt: then.selected.closedAt ?? last.closedAt,
-            lines: lines(then.selected.productTotals),
-          };
+        if (
+          then.selected?.status !== "closed" ||
+          then.current.id !== now.current.id ||
+          then.history?.[0]?.id !== last.id ||
+          then.selected.id !== last.id ||
+          then.selected.number !== last.number ||
+          then.selected.closedAt !== last.closedAt ||
+          !Array.isArray(then.selected.productTotals)
+        )
+          throw Error("Batch changed");
+
+        result.previous = {
+          number: then.selected.number,
+          closedAt: then.selected.closedAt ?? last.closedAt,
+          lines: lines(then.selected.productTotals),
+        };
       }
       return result;
     },
@@ -192,15 +283,17 @@ export function supabaseStore(
       const { data, error } = await abort(
         db
           .from("product_location_stocks")
-          .select("quantity,locations(code,cabinet,shelf,bin)")
+          .select("quantity,locations(code,owner_id)")
           .eq("owner_id", owner)
           .eq("product_id", productId),
       );
       if (error) throw error;
-      type Loc = { code: string; cabinet: string | null; shelf: number | null; bin: number | null };
-      return ((data ?? []) as { quantity: number; locations: Loc | Loc[] | null }[])
+      type Loc = { code: string; owner_id: string };
+      return (
+        (data ?? []) as { quantity: number; locations: Loc | Loc[] | null }[]
+      )
         .map((r) => ({ quantity: num(r.quantity), loc: one(r.locations) }))
-        .filter((r) => r.loc)
+        .filter((r) => r.loc?.owner_id === owner)
         .map(({ quantity, loc }) => ({ quantity, label: loc!.code }))
         .sort((a, b) => a.label.localeCompare(b.label));
     },

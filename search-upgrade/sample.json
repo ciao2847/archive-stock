@@ -1,0 +1,13 @@
+{
+  "products": [
+    {"scope":"A","id":"F01","category":"海報","name":"星軌","style_name":"夜景","sku":"STAR-01","country":"台灣","inventory_kind":"fanmade","hasFanmadeDetails":true,"poster_crafts":["亮膜","燙金"],"poster_size":"A3","stock":5,"reserved":2,"imageKey":"star","notes":"測試私密備註","cost":9876},
+    {"scope":"A","id":"F02","category":"海報","name":"星軌","style_name":"夜景","sku":"STAR-02","country":"飯製","inventory_kind":"standard","hasFanmadeDetails":false,"poster_crafts":["霧膜"],"poster_size":"A3","stock":2,"imageKey":"star"},
+    {"scope":"A","id":"F03","category":"海報","name":"星軌","style_name":"黎明","sku":null,"country":"飯製","inventory_kind":"fanmade","hasFanmadeDetails":true,"poster_crafts":["燙金"],"poster_size":"A2","stock":0,"preorder_item_name":"春季預購"},
+    {"scope":"A","id":"K01","category":"海報","name":"蕾潔","style_name":"電話亭","sku":"KR-01","country":"韓國","inventory_kind":"standard","originEvidence":"official","poster_crafts":["亮銀龍"],"poster_size":"A3","stock":0,"imageKey":"phone"},
+    {"scope":"A","id":"K02","category":"海報","name":"蕾潔","style_name":"電話亭","sku":"KR-02","country":"韓國","inventory_kind":"standard","originEvidence":"official","poster_crafts":["水波紋"],"poster_size":"A3","stock":4,"imageKey":"phone"},
+    {"scope":"A","id":"J01","category":"海報","name":"蕾潔","style_name":"電話亭","sku":"JP-01","country":"日本","inventory_kind":"standard","poster_crafts":null,"poster_size":null,"stock":1,"imageKey":"phone"},
+    {"scope":"A","id":"M01","category":"海報","name":"星軌","country":"飯製","stock":50,"merged_into_product_id":"F01"},
+    {"scope":"A","id":"X01","category":"徽章","name":"星軌","country":"飯製","stock":70},
+    {"scope":"B","id":"B01","category":"海報","name":"紫色樣品","style_name":"限定版","sku":"BX-01","country":"日本","inventory_kind":"fanmade","hasFanmadeDetails":true,"poster_crafts":["雷射"],"poster_size":"A3","stock":11}
+  ]
+}

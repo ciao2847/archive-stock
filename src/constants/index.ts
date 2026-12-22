@@ -20,6 +20,10 @@ export const API_ROUTES = {
   getProductImages: "/api/product-images",
   getOrder: (id: string) => `/api/orders/${encodeURIComponent(id)}`,
   getProduct: (id: string) => `/api/products/${encodeURIComponent(id)}`,
+  getProductName: (id: string) =>
+    `/api/products/${encodeURIComponent(id)}/name`,
+  getProductImage: (id: string) =>
+    `/api/products/${encodeURIComponent(id)}/image`,
   getPublicClaimForm: (token: string) =>
     `/api/public/claim-forms/${encodeURIComponent(token)}`,
   getPublicBundleClaim: (token: string) =>

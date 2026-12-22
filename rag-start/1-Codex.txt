@@ -1,0 +1,3 @@
+你是庫藏 RAG 的整合負責人。讀 rag-start/README.md、專案指示及必要的 schema、RLS、商品讀取與庫藏切換程式。立即在本機做 M3，跳過舊 M1、M2。只有你能修改既有專案檔、依賴及 migration。不要碰 rag-start/claude/、qa/ 或改共用檔。
+先查 products.owner_id 與 inventory_database_members.inventory_id 的實際關係，不能猜兩者相等。參考 project.mjs 的欄位白名單，確認不同工藝、預購共圖商品按 ID 保留。先在隔離環境跑通 sample.json 與純文字規則，再做現有商品投影、版本化向量、pgvector 檢索和來源卡。優先評估本機 multilingual-e5-small，驗證維度、query/passage 前綴與模型版本。先做少量同步與重試，更新／刪除時舊內容不得被引用。先驗證授權再篩選與排序，RLS 及 RPC 禁止跨庫藏，匿名表單無權存取。
+先交付能獨立測試的搜尋，不等其他工具，不重做生成模組。缺模型時清楚標示純文字搜尋。僅本機或隔離測試，禁止操作正式資料、部署或推送。跑測試並將修改、指令、入口、未測項目寫入 rag-start/codex-progress.md。等我通知再接第二輪。

@@ -17,6 +17,26 @@ export async function GET(request: Request) {
   if (auth.role !== "admin" && ownerId.data !== auth.inventoryOwnerId)
     return apiFailure("權限不足", 403);
   const day = getTaipeiDay();
+  // Only forward a validated owner after the existing membership check.
+  const origin = process.env.CHECKOUT_API_ORIGIN;
+  if (origin) {
+    const key = process.env.INTERNAL_API_KEY;
+    if (!key || key.length < 32) return apiFailure("營收服務尚未設定", 503);
+    try {
+      const url = new URL("/api/checkout/summary", origin);
+      url.searchParams.set("ownerId", ownerId.data);
+      const result = await fetch(url, {
+        headers: { Authorization: `Bearer ${key}` },
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!result.ok) return apiFailure("讀取今日攤位營收失敗", 503);
+      return apiSuccess(await result.json());
+    } catch {
+      return apiFailure("無法連線至營收服務", 503);
+    }
+  }
   let cursor: string | undefined;
   const totals: Omit<StallSales, "date"> = {
     revenue: 0,

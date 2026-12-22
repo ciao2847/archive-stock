@@ -81,10 +81,6 @@
   }
 }
 
-.placeholder {
-  color: var(--claim-surface-muted);
-}
-
 .coverOverlay {
   position: relative;
   display: grid;
@@ -129,17 +125,6 @@
   font-size: 11px;
   line-height: 1.6;
   overflow-wrap: anywhere;
-}
-
-.unavailable {
-  > img {
-    opacity: 0.6;
-  }
-
-  .playIcon {
-    width: 48px;
-    height: 48px;
-  }
 }
 
 .hint {

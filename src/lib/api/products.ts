@@ -31,6 +31,27 @@ export async function updateProduct(
   return readApiResponse<{ updated: boolean }>(response);
 }
 
+export async function setProductName(productId: string, name: string) {
+  const response = await fetch(API_ROUTES.getProductName(productId), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  return readApiResponse<{ name: string }>(response);
+}
+
+export async function setProductImage(
+  productId: string,
+  imagePaths: [string, string],
+) {
+  const response = await fetch(API_ROUTES.getProductImage(productId), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ imagePaths }),
+  });
+  return readApiResponse<{ updated: boolean }>(response);
+}
+
 export async function uploadProductImages(main: Blob, thumbnail: Blob) {
   // Image bytes must bypass the Vercel function. A multipart request containing
   // the main image and thumbnail can exceed Vercel's request-size limit before

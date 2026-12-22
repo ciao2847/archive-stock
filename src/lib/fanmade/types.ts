@@ -17,10 +17,12 @@ export type FanmadeProduct = {
   reserved: number;
   active: boolean;
   listed: boolean;
+  maxQuantity?: number | null;
   imagePaths: string[];
   updatedAt: string;
   videoStatus?: "pending" | "processing" | "ready" | "failed";
   videoError?: string;
+  videoPath?: string | null;
 };
 export type FanmadeManagement = {
   price: number | null;

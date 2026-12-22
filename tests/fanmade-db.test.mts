@@ -139,6 +139,30 @@ test("fanmade stock, separate craft SKUs, retry, scope, pagination, video leases
         packing.indexOf("notify pgrst"),
       ),
     );
+    await db.exec(
+      await readFile(
+        "supabase/migrations/20261220141012_fanmade_preorders.sql",
+        "utf8",
+      ),
+    );
+    await db.exec(
+      await readFile(
+        "supabase/migrations/20261220153000_fanmade_text_first_upload.sql",
+        "utf8",
+      ),
+    );
+    await db.exec(
+      await readFile(
+        "supabase/migrations/20261220170000_product_image_update.sql",
+        "utf8",
+      ),
+    );
+    await db.exec(
+      await readFile(
+        "supabase/migrations/20261220180000_product_name_update.sql",
+        "utf8",
+      ),
+    );
     await db.exec("set role authenticated");
     const manage = async (
       action: string,
@@ -303,12 +327,61 @@ test("fanmade stock, separate craft SKUs, retry, scope, pagination, video leases
       claimProducts.find((p) => p.id === result.productIds[3]).reserved,
       8,
     );
-    await assert.rejects(
-      submitClaim(id(502), 350, [
-        { product_id: result.productIds[2], quantity: 4 },
-      ]),
-      /庫存不足/,
+    await db.exec("begin");
+    const preorderId = result.productIds[2];
+    await manage("stock", {
+      productId: preorderId,
+      stock: 0,
+      reason: "尚未入庫",
+    });
+    const {
+      rows: [{ item }],
+    } = await db.query<{ item: { maxQuantity: number; available: number } }>(
+      "select item from generate_series(1,2) n, jsonb_array_elements(get_fanmade_page($1,$2,n)->'products') item where item->>'id'=$3",
+      [token, ip, preorderId],
     );
+    assert.equal(item.available, 0);
+    assert.equal(item.maxQuantity, 99);
+    await db.query("select set_fanmade_limit($1,$2,$3,4)", [
+      id(10),
+      form.formId,
+      preorderId,
+    ]);
+    const catalog = await db.query<{ item: { maxQuantity: number } }>(
+      "select item from jsonb_array_elements(get_fanmade_catalog($1,1,'',$2)->'products') item where item->>'id'=$3",
+      [id(10), form.formId, preorderId],
+    );
+    assert.equal(catalog.rows[0].item.maxQuantity, 4);
+    await db.exec("savepoint before_limit");
+    await assert.rejects(
+      submitClaim(id(504), 350, [{ product_id: preorderId, quantity: 5 }]),
+      /claim product is not available/,
+    );
+    await db.exec("rollback to before_limit");
+    const preorder = await submitClaim(id(503), 350, [
+      { product_id: preorderId, quantity: 4 },
+    ]);
+    assert.ok(preorder.confirmation_code);
+    await db.exec("set constraints all immediate");
+    const line = await db.query<{ order_id: string }>(
+      "update order_items set scanned_quantity=quantity where order_id in (select o.id from orders o join claim_submissions s on s.id=o.claim_submission_id where s.request_id=$1) returning order_id",
+      [id(503)],
+    );
+    await db.exec("savepoint before_packing");
+    await assert.rejects(
+      db.query("select complete_order_packing($1)", [line.rows[0].order_id]),
+      /insufficient stock/,
+    );
+    await db.exec("rollback to before_packing");
+    await manage("stock", { productId: preorderId, stock: 4, reason: "補貨" });
+    await db.query("select complete_order_packing($1)", [
+      line.rows[0].order_id,
+    ]);
+    assert.equal(
+      (await manage("list")).products.find((p) => p.id === preorderId).stock,
+      0,
+    );
+    await db.exec("rollback");
     await manage("price", { price: 450 });
     await assert.rejects(submitClaim(id(502)), /價格已更新/);
     assert.deepEqual(
@@ -467,6 +540,14 @@ test("fanmade stock, separate craft SKUs, retry, scope, pagination, video leases
     ).rows[0].data;
     assert.equal(media.bucket, "fanmade-video-playback");
     assert.match(media.path, new RegExp(reclaimed.leaseToken));
+    await db.exec("set role authenticated");
+    const preview = await db.query<{ item: { videoPath: string } }>(
+      "select item from jsonb_array_elements(get_fanmade_catalog($1)->'products') item where item->>'id'=$2",
+      [id(10), product],
+    );
+    assert.equal(preview.rows[0].item.videoPath, media.path);
+    assert.ok(!JSON.stringify(preview.rows).includes("source.mov"));
+    await db.exec("reset role");
     assert.equal(
       (
         await db.query<{ data: DbResult }>(
@@ -520,6 +601,124 @@ test("fanmade stock, separate craft SKUs, retry, scope, pagination, video leases
       3,
       "closing procurement must not deduct fanmade stock again",
     );
+
+    // Text batches create products without images; the image is added later.
+    const textOnly = await manage("batch", {
+      requestId: id(51),
+      items: [
+        {
+          ip: "蜘蛛人",
+          title: "純文字",
+          craft: "霧面",
+          stock: 0,
+          imagePaths: [],
+        },
+      ],
+    });
+    assert.equal(textOnly.productIds.length, 1);
+    const textProduct = textOnly.productIds[0];
+    const textImage = [`${id(300)}/main.webp`, `${id(300)}/thumb.webp`];
+    await assert.rejects(
+      manage("image", { productId: textProduct, imagePaths: textImage }),
+      /圖片不存在或無權使用/,
+    );
+    await assert.rejects(
+      manage("image", { productId: textProduct, imagePaths: [] }),
+      /請先上傳完整商品圖片/,
+    );
+    await db.exec("reset role");
+    for (const path of textImage)
+      await db.query(
+        "insert into storage.objects values('product-images',$1,$2)",
+        [path, id(1)],
+      );
+    await db.exec("set role authenticated");
+    await manage("image", { productId: textProduct, imagePaths: textImage });
+    assert.deepEqual(
+      (
+        await db.query<{ image_paths: string[] }>(
+          "select image_paths from public.products where id=$1",
+          [textProduct],
+        )
+      ).rows[0].image_paths,
+      textImage,
+    );
+
+    // Order cards replace only the image through set_product_image.
+    const setImage = (productId: string, paths: string[]) =>
+      db.query("select public.set_product_image($1,$2::text[]) data", [
+        productId,
+        paths,
+      ]);
+    const cardImage = [`${id(301)}/main.webp`, `${id(301)}/thumb.webp`];
+    await assert.rejects(
+      setImage(textProduct, cardImage),
+      /圖片不存在或無權使用/,
+    );
+    await assert.rejects(
+      setImage(textProduct, [cardImage[0], `${id(302)}/thumb.webp`]),
+      /請先上傳完整商品圖片/,
+    );
+    await db.exec("reset role");
+    for (const path of cardImage)
+      await db.query(
+        "insert into storage.objects values('product-images',$1,$2)",
+        [path, id(1)],
+      );
+    await db.exec("set role authenticated");
+    const before = (
+      await db.query<{ name: string; stock: number; price: string }>(
+        "select name,stock,price::text from public.products where id=$1",
+        [textProduct],
+      )
+    ).rows[0];
+    await setImage(textProduct, cardImage);
+    const after = (
+      await db.query<{
+        image_paths: string[];
+        name: string;
+        stock: number;
+        price: string;
+      }>(
+        "select image_paths,name,stock,price::text from public.products where id=$1",
+        [textProduct],
+      )
+    ).rows[0];
+    assert.deepEqual(after.image_paths, cardImage);
+    assert.deepEqual(
+      { name: after.name, stock: after.stock, price: after.price },
+      before,
+      "replacing the image must not change other product fields",
+    );
+    // Inline rename from the order card keeps image, stock and price.
+    const renamed = (
+      await db.query<{ data: string }>(
+        "select public.set_product_name($1,$2) data",
+        [textProduct, "  🇹🇼 新名稱 "],
+      )
+    ).rows[0].data;
+    const afterRename = (
+      await db.query<{ name: string; image_paths: string[] }>(
+        "select name,image_paths from public.products where id=$1",
+        [textProduct],
+      )
+    ).rows[0];
+    assert.equal(afterRename.name, renamed);
+    assert.deepEqual(afterRename.image_paths, cardImage);
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+      id(2),
+    ]);
+    await assert.rejects(
+      setImage(textProduct, cardImage),
+      /找不到商品|owner access required/,
+    );
+    await assert.rejects(
+      db.query("select public.set_product_name($1,'他人改名')", [textProduct]),
+      /找不到商品|owner access required/,
+    );
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+      id(1),
+    ]);
   } finally {
     await db.close();
   }

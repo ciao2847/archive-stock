@@ -455,7 +455,8 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
           ) : null}
           {accountData && selectedOwnerId && (
             <AssistantButton
-              key={authScope + ":" + selectedOwnerId}
+              key={authScope + ":" + selectedOwnerId + ":" + view}
+              page={view==="orders"||view==="packing"?"orders":view==="claims"?"procurement":view==="settlement"?"finance":"inventory"}
               inventory={selectedOwnerId}
               name={activeInventoryName}
             />
@@ -509,7 +510,7 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
                         : view === "products"
                           ? "商品庫存"
                           : view === "fanmade-management"
-                            ? "飯製現貨管理"
+                            ? "飯製管理"
                             : view === "claims"
                               ? "訂購管理"
                               : view === "bundle-claims"
@@ -903,6 +904,7 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
               )}
               {view === "fanmade-management" && selectedOwnerId && (
                 <FanmadeManagement
+                  inventory={scopedProducts}
                   key={selectedOwnerId}
                   ownerId={selectedOwnerId}
                   onChanged={loadProducts}

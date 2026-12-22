@@ -1,0 +1,8 @@
+{
+  "products":[
+    {"category":"海報","scope":"A","id":"P01","name":"蕾潔","style_name":"電話亭","country":"韓國","poster_crafts":["亮銀龍"],"poster_size":"A3","image_paths":["shared.jpg"],"notes":"測試私密備註","cost":321},
+    {"category":"海報","scope":"A","id":"P02","name":"蕾潔","style_name":"電話亭","country":"韓國","poster_crafts":["水波紋"],"poster_size":"A3","image_paths":["shared.jpg"]},
+    {"category":"海報","scope":"A","id":"P03","name":"蕾潔","style_name":"電話亭","country":"日本","poster_crafts":null,"poster_size":null,"image_paths":["shared.jpg"]},
+    {"category":"海報","scope":"B","id":"B99","name":"紫色樣品","style_name":"限定版","country":"日本","poster_crafts":["雷射"]}
+  ]
+}

@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a random hex password}
+      POSTGRES_DB: stock
+    volumes:
+      - stock-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d stock"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set a random key}
+      DATABASE_URL: postgres://stock_reader:${READER_PASSWORD:?set a random hex password}@db:5432/stock?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  stock-data:

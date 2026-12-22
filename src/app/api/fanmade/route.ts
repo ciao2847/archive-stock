@@ -66,14 +66,24 @@ export async function POST(request: Request) {
     if (auth.role !== "admin" && owner.data !== auth.inventoryOwnerId)
       return apiFailure("不可修改其他庫藏", 403);
     const { action, ...payload } = input.data;
-    const { data, error } = await (auth.supabase as SupabaseClient).rpc(
-      "manage_fanmade",
-      { p_owner_id: owner.data, p_action: action, p_input: payload },
-    );
+    const client = auth.supabase as SupabaseClient;
+    const { data, error } =
+      input.data.action === "limit"
+        ? await client.rpc("set_fanmade_limit", {
+            p_owner_id: owner.data,
+            p_form_id: input.data.formId,
+            p_product_id: input.data.productId,
+            p_limit: input.data.maxQuantity,
+          })
+        : await client.rpc("manage_fanmade", {
+            p_owner_id: owner.data,
+            p_action: action,
+            p_input: payload,
+          });
     if (error)
       return apiFailure(
         error.code === "PGRST202"
-          ? "商品多工藝分組尚未安裝，請先套用最新的 fanmade_catalog_groups migration"
+          ? "請先套用最新的飯製商品資料庫遷移"
           : error.message,
         error.code === "PGRST202" ? 503 : error.code === "22023" ? 409 : 400,
       );

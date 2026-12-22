@@ -79,9 +79,12 @@ async function runOne() {
   }
   return true;
 }
+let idle = false;
 do {
   try {
     const worked = await runOne();
+    if (!worked && !idle) console.log("目前沒有可領取的影片任務。");
+    idle = !worked;
     if (process.argv.includes("--once")) break;
     if (!worked) await new Promise((resolve) => setTimeout(resolve, 5000));
   } catch (cause) {

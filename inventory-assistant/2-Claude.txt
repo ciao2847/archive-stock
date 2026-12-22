@@ -1,0 +1,9 @@
+你是 Claude Code，負責 M6 全庫藏助理的跨領域意圖、別名、消歧、追問理解與三題排序。請讀 AGENTS.md、inventory-assistant/README.md、contract.ts、sample.json。收到開工通知後直接做第一輪，不等其他工具。
+
+只寫 inventory-assistant/claude/。禁止修改 src、其他協作資料夾、共用契約、migration、依賴與設定。僅本機虛構試料，不讀 .env.local 或正式資料，不呼叫模型與外部服務、不提交推送或部署。
+
+1. 在 claude/parse-question.ts 具名匯出符合 ParseQuestion 的 parseQuestion；在 claude/rank-actions.ts 匯出符合 RankActions 的 rankActions。使用純 TS 與 Node strip-types 可執行測試，型別從 ../contract.ts 匯入。查詢計畫不可含 SQL、實際庫藏選擇、權限、任意 URL 或資料庫欄位。
+2. 解析客人／客戶、訂購／配單、付款、欠款、包貨／出貨、叫貨／結單／歷史批次、作品、角色、全品類商品、儲位和結算。既有商品搜尋交 delegate_inventory，不破壞 src/lib/poster-search/ 已有語意。問法超出契約時列缺口，勿自行新增 action 值。保留未知名字與專有名詞，不能只依名字斷定同一客人或角色。
+3. 「他還有哪幾筆沒寄？」「上一批呢？」「這個角色還有哪些吊飾？」依 Context 判斷是否有唯一選取與前一題；缺少上下文或存在歧義時回 clarify。區分同名作品角色和帳號權限角色、付清與出貨、應叫貨與已叫貨。拒絕批量索取私密欄位、跨庫與寫入要求。敏感詞查詢不能透過一般商品搜尋繞過。
+4. rankActions 只重新排列伺服器傳入的候選 ID，依目前頁面、上一題、已選對象和結果狀態排序。不要讀客人姓名、電話、金額或全域歷史，不猜未取得的結果。要能解釋推薦理由；同一上下文結果穩定。至少涵蓋 9 個頁面，確認每個固定推薦題在相應上下文能回到原 action，未選對象時不冒用舊引用。
+5. 以 *.test.mts 測試正常、同名、簡稱、異體字、跨領域、短追問、否定、無結果、越權、取消、未知輸入及推薦去重。寫 claude/status.md，列入口、範例、限制和介面建議。第三輪再唯讀審查整合程式，寫 claude/review.md。

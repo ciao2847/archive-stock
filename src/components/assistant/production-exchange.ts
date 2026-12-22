@@ -7,20 +7,29 @@ type Context = {
   outcome?: string;
   /** 出現選項時，選完要接著查的 action。 */
   pending?: string;
+  next?: number;
+  unshipped?: boolean;
+  expires?: number;
 };
 
 /**
  * 正式站：伺服器不保存對話，上一題的對象與 action 只放在這個記憶體物件裡，
  * 關閉助理或清空對話就丟掉；不寫入網址、localStorage 或紀錄。
  */
-export function productionExchange(inventory: string): Exchange {
+export function productionExchange(
+  inventory: string,
+  page = "inventory",
+): Exchange {
   let context: Context = {};
+  let generation = 0;
   return async (input: RequestInput, signal?: AbortSignal): Promise<Reply> => {
+    const turn = ++generation;
     if ("clear" in input) {
       context = {};
       return { state: "open", suggestions: [] };
     }
-    if ("open" in input) context = {};
+    if ("open" in input || Date.now() >= (context.expires ?? Infinity))
+      context = {};
     let body: Record<string, unknown> = { inventory };
     if ("question" in input)
       body = {
@@ -31,13 +40,38 @@ export function productionExchange(inventory: string): Exchange {
         outcome: context.outcome,
       };
     else if ("action" in input)
-      body = { inventory, action: input.action, subject: context.subject, last: context.last };
+      body = {
+        inventory,
+        action: input.action,
+        subject: context.subject,
+        last: context.last,
+      };
     else if ("choice" in input) {
       const [kind, ...rest] = input.choice.split(":");
       if (!context.pending || !kind || !rest.length)
-        return { state: "clarify", message: "請重新輸入問題。", suggestions: [] };
-      body = { inventory, action: context.pending, subject: { kind, id: rest.join(":") } };
+        return {
+          state: "clarify",
+          message: "請重新輸入問題。",
+          suggestions: [],
+        };
+      body = {
+        inventory,
+        action: context.pending,
+        subject: { kind, id: rest.join(":") },
+      };
+    } else if ("next" in input) {
+      if (!context.last || !context.next)
+        return { state: "clarify", message: "請重新查詢。", suggestions: [] };
+      body = {
+        inventory,
+        subject: context.subject,
+        action: context.last,
+        offset: context.next,
+        unshipped: context.unshipped,
+      };
     }
+    body.page = page;
+    context = {};
     const response = await fetch("/api/assistant", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -45,6 +79,8 @@ export function productionExchange(inventory: string): Exchange {
       signal,
     });
     const payload = await response.json().catch(() => null);
+    signal?.throwIfAborted();
+    if (turn !== generation) throw new DOMException("Stale", "AbortError");
     if (response.status === 401 || response.status === 403)
       return {
         state: "denied",
@@ -53,10 +89,19 @@ export function productionExchange(inventory: string): Exchange {
       };
     if (!response.ok || !payload?.success)
       throw new Error(payload?.error || "查詢服務暫時無法使用");
-    const reply = payload.data as Reply & { subject?: Subject; action?: string };
-    if (reply.subject) context.subject = { kind: reply.subject.kind, id: reply.subject.id };
+    const reply = payload.data as Reply & {
+      subject?: Subject;
+      action?: string;
+      unshipped?: boolean;
+    };
+    context.expires = Date.now() + 300000;
+    context.next = reply.next ?? undefined;
+    context.unshipped = reply.unshipped;
+    if (reply.subject)
+      context.subject = { kind: reply.subject.kind, id: reply.subject.id };
     if (reply.action) context.last = reply.action;
-    if (["ok", "empty", "clarify"].includes(reply.state)) context.outcome = reply.state;
+    if (["ok", "empty", "clarify"].includes(reply.state))
+      context.outcome = reply.state;
     context.pending = reply.choices?.length ? reply.action : undefined;
     return reply;
   };

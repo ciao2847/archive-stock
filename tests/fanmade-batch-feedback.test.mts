@@ -24,7 +24,6 @@ function row(
     ip: "蜘蛛人",
     title: `夜景${index}`,
     craft: "亮銀龍",
-    stock: "10",
     ...overrides,
   };
 }
@@ -32,10 +31,10 @@ function row(
 test("pre-upload feedback accepts one poster with three crafts and another with two", () => {
   const rows = [
     row(0, { imageKey: "first", craft: "亮銀龍" }),
-    row(1, { imageKey: "first", craft: "水波紋", stock: "6" }),
-    row(2, { imageKey: "first", craft: "雷射", stock: "0" }),
+    row(1, { imageKey: "first", craft: "水波紋" }),
+    row(2, { imageKey: "first", craft: "雷射" }),
     row(3, { imageKey: "second", craft: "亮銀龍" }),
-    row(4, { imageKey: "second", craft: "水波紋", stock: "8" }),
+    row(4, { imageKey: "second", craft: "水波紋" }),
   ];
   assert.equal(validateFanmadeBatchDraft(rows), null);
   assert.ok(rows.every((item) => item.paths === undefined));
@@ -88,15 +87,8 @@ test("all individual name limits are enforced independently of the combined-name
   }
 });
 
-test("blank, fractional and out-of-range stock is never silently converted to valid zero", () => {
-  for (const stock of ["", "   ", "1.5", "-1", "1001", "NaN", "Infinity"]) {
-    const feedback = validateFanmadeBatchDraft([row(0, { stock })]);
-    assert.equal(feedback?.field, "stock", stock);
-    assert.equal(feedback?.rowKey, "row-0", stock);
-    assert.match(feedback?.message ?? "", /0 至 1000.*整數/, stock);
-  }
-  for (const stock of ["0", "1000", " 7 "])
-    assert.equal(validateFanmadeBatchDraft([row(0, { stock })]), null, stock);
+test("fanmade drafts validate without a stock field", () => {
+  assert.equal(validateFanmadeBatchDraft([row(0)]), null);
 });
 
 test("real image paths are validated and a mismatched thumbnail points at that image", () => {
@@ -147,7 +139,7 @@ test("empty and oversized batches report their actual batch limit before per-row
     null,
   );
   const feedback = validateFanmadeBatchDraft(
-    Array.from({ length: 51 }, (_, index) => row(index, { stock: "" })),
+    Array.from({ length: 51 }, (_, index) => row(index)),
   );
   assert.match(feedback?.message ?? "", /最多 50.*51/);
   assert.equal(feedback?.rowKey, undefined);
@@ -161,7 +153,7 @@ test("validation leaves frozen rows, path tuples, and selected media identities 
     "00000000-0000-4000-8000-000000000001/main.webp",
     "00000000-0000-4000-8000-000000000001/thumb.webp",
   ] as const);
-  const second = Object.freeze({ ...row(1, { paths }), file, stock: " 7 " });
+  const second = Object.freeze({ ...row(1, { paths }), file });
   const rows = Object.freeze([first, second]);
   assert.equal(validateFanmadeBatchDraft(rows), null);
   assert.equal(rows[0], first);
@@ -170,5 +162,4 @@ test("validation leaves frozen rows, path tuples, and selected media identities 
   assert.equal(first.video, video);
   assert.equal(Object.hasOwn(first, "paths"), false);
   assert.equal(second.paths, paths);
-  assert.equal(second.stock, " 7 ");
 });

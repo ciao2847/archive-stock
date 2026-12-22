@@ -6,6 +6,7 @@ import { useBackAction } from "@/components/navigation/BackNavigation";
 import styles from "../../../styles/components/fanmade/FanmadeBatchDialog.module.scss";
 
 export function FanmadeBatchDialog({
+  title,
   open,
   busy,
   onClose,
@@ -13,6 +14,7 @@ export function FanmadeBatchDialog({
   footer,
   status,
 }: {
+  title: string;
   open: boolean;
   busy: boolean;
   onClose: () => void;
@@ -59,11 +61,11 @@ export function FanmadeBatchDialog({
     >
       <div className={styles.header}>
         <div>
-          <span className="eyebrow">飯製海報 · 批量上架</span>
-          <h2 id={titleId}>飯製文字批量上架</h2>
+          <span className="eyebrow">飯製海報</span>
+          <h2 id={titleId}>{title}</h2>
         </div>
         <CloseButton
-          aria-label="關閉飯製文字批量上架"
+          aria-label={`關閉${title}`}
           disabled={busy}
           onClick={onClose}
         />

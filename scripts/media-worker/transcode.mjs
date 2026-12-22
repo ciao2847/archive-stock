@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { stat } from "node:fs/promises";
 export function runMediaCommand(
   binary,
@@ -121,6 +121,9 @@ export async function transcodeVideo(
     "120",
     video,
   ]);
+  // Some Apple Silicon builds have H.264 but omit the WebP encoder.
+  const nativeWebp = hasWebpEncoder(ffmpeg);
+  const frame = nativeWebp ? poster : poster + ".png";
   await runMediaCommand(
     ffmpeg,
     [
@@ -135,16 +138,32 @@ export async function transcodeVideo(
       "1",
       "-vf",
       "scale=w='min(480,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease",
-      "-c:v",
-      "libwebp",
-      "-quality",
-      "80",
-      poster,
+      ...(nativeWebp ? ["-c:v", "libwebp", "-quality", "80"] : ["-c:v", "png"]),
+      frame,
     ],
     { timeout: 30000 },
   );
+  if (!nativeWebp) {
+    const { default: sharp } = await import("sharp");
+    await sharp(frame).webp({ quality: 80 }).toFile(poster);
+  }
   const bytes = (await stat(video)).size;
   if (bytes > 50 * 1024 * 1024)
     throw new Error("播放檔案過大，請使用較短的影片");
   return { duration, bytes };
+}
+
+const webpSupport = new Map();
+export function hasWebpEncoder(ffmpeg) {
+  if (!webpSupport.has(ffmpeg)) {
+    const result = spawnSync(ffmpeg, ["-hide_banner", "-encoders"], {
+      encoding: "utf8",
+      timeout: 10000,
+    });
+    if (result.status !== 0) throw new Error("無法檢查 FFmpeg 編碼器");
+    if (!/\blibx264\b/.test(result.stdout))
+      throw new Error("FFmpeg 缺少 libx264 編碼器");
+    webpSupport.set(ffmpeg, /\blibwebp\b/.test(result.stdout));
+  }
+  return webpSupport.get(ffmpeg);
 }

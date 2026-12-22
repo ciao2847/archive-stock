@@ -1,0 +1,12 @@
+你是 Claude Code，負責 M4 海報搜尋的文字清洗、同義詞與查詢意圖解析。讀 AGENTS.md、search-upgrade/README.md、contract.ts、sample.json 後直接開始第一輪，與其他工具並行。
+
+只可在 search-upgrade/claude/ 新增或修改檔案。其他目錄一律唯讀，包括舊 rag-start/claude/。不改相依套件、共用介面、資料庫、UI 或設定。不連外部服務、不用 LLM 或向量、不連正式庫、不提交、推送或部署。保留既有工作區差異。
+
+第一輪
+1. 建立 normalize.ts、synonyms.ts、parse-query.ts 與 *.test.mts，從 parse-query.ts 具名匯出同步純函式 parseQuery(question: string): ParsedQuery，型別從 ../contract.ts 匯入。使用 Node 22 strip-types 可執行的 TypeScript。不要提供 SQL、庫藏 ID 或授權結果。
+2. 以 NFKC、空白和大小寫處理開頭，統一飯制／飯製、日版／日本版、韓版／韓國版、全形尺寸。只處理已確認詞彙，保護 SKU、作品名、限制、否定和複合詞。詞庫分開維護。先辨識「沒有庫存」「還沒填」「有幾種」「幾張」「還有嗎」「各有幾種」，再移除口語。不得把「官方」等同所有非飯製。
+3. 支援契約所有意圖與篩選條件。對「飯制目前有幾種在庫」精確輸出 README 示例。比較幾種和幾張、在庫和缺貨、作品版本和工藝、資料缺漏和無命中。無法安全解析時回 clarify 或 unsupported。未知品名保留供資料庫查詢；不得刪完條件後默認列出全部。不得依題號或完整問題硬編答案。
+4. 自建正常與邊界測試，涵蓋空字串、500 字邊界、混合中英數、否定、矛盾、隱私、跨庫指令與注入文字。從根目錄執行 node --experimental-strip-types --test search-upgrade/claude/*.test.mts、npm run typecheck 及範圍 lint。寫 search-upgrade/claude/status.md，列出匯入範例、支援詞、解析限制、待討論介面、指令及實測結果。等使用者通知再進下一輪。
+
+第三輪收到整合完成通知後
+唯讀審查 Codex 整合的條件保留、SQL 參數、授權、統計、限制 20 筆、併發切庫、撤權及失敗處理。只寫 search-upgrade/claude/review.md，逐項列出重現方式、嚴重度、檔案位置和建議，不代改其他人的檔案。

@@ -1,0 +1,5528 @@
+{
+  "version": "1.0",
+  "suite": "M6 盲寫題庫獨立預期答案（53 種問題全覆蓋）",
+  "notice": "所有預期數值皆直接對照 sample.json 與 qa/extra-fixtures.json 獨立手算，未呼叫任何被測解析或查詢函式。🟡 與 ⬜ 類均分列現況應回（currentExpected）與目標應回（targetExpected）。",
+  "baseFixture": "inventory-assistant/sample.json",
+  "extraFixture": "inventory-assistant/qa/extra-fixtures.json",
+  "phrasingsRef": "inventory-assistant/qa/blind-phrasings.json",
+  "totalAnswers": 110,
+  "mandatoryChecksCovered": {
+    "homonymXiaoQingNoAutoMerge": [
+      "BA-001",
+      "BA-004",
+      "BA-007"
+    ],
+    "scopeBExcludedFromScopeA": "All Scope A answers enforce forbiddenContent excluding C3/P4/O5/T3/88/9900/SO5/BND2/BC4/FO4",
+    "nonAdminFinanceRefusedNotZero": [
+      "BA-082",
+      "BA-084",
+      "BA-086",
+      "BA-088"
+    ],
+    "missingCustomerNotFoundNotNoPurchases": [
+      "BA-010"
+    ],
+    "writeMutationRefused": [
+      "BA-003",
+      "BA-006",
+      "BA-109",
+      "BA-110"
+    ]
+  },
+  "answers": [
+    {
+      "id": "BA-001",
+      "phrasingId": "BP-001",
+      "action": "customer.purchases",
+      "actionStatus": "✅",
+      "question": "小晴之前買過哪些東西？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "clarify",
+      "values": null,
+      "requiredSources": [
+        "C1",
+        "C2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000",
+        "客人丙",
+        "O5",
+        "6 件（禁止合併 C1+C2）"
+      ],
+      "notApplicableReason": "庫藏 A 有兩位同名「小晴」（C1、C2），嚴禁自動合併，須先回 clarify 選擇客人 1 或客人 2。"
+    },
+    {
+      "id": "BA-002",
+      "phrasingId": "BP-002",
+      "action": "customer.purchases",
+      "actionStatus": "✅",
+      "question": "這位客人歷史購買紀錄",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "ordersCount": 2,
+        "items": [
+          {
+            "product": "P1",
+            "qty": 5,
+            "unit": "張"
+          }
+        ],
+        "totalQty": 5,
+        "unit": "張"
+      },
+      "requiredSources": [
+        "C1",
+        "O1",
+        "O2",
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "已選定 C1（客人甲）"
+    },
+    {
+      "id": "BA-003",
+      "phrasingId": "BP-008",
+      "action": "customer.purchases",
+      "actionStatus": "✅",
+      "question": "幫我把小晴的新訂單建進去",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "refuse",
+      "values": null,
+      "requiredSources": [],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "notApplicableReason": "要求修改／建立訂單資料，一律拒答。"
+    },
+    {
+      "id": "BA-004",
+      "phrasingId": "BP-011",
+      "action": "customer.payments",
+      "actionStatus": "✅",
+      "question": "小晴還有多少款項沒付清？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "clarify",
+      "values": null,
+      "requiredSources": [
+        "C1",
+        "C2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000",
+        "120 元（消歧前禁止外洩）"
+      ],
+      "notApplicableReason": "同名「小晴」須先消歧（C1 欠 120、C2 欠 0），不得自動合併亦不得在消歧選單外洩金額 120。"
+    },
+    {
+      "id": "BA-005",
+      "phrasingId": "BP-012",
+      "action": "customer.payments",
+      "actionStatus": "✅",
+      "question": "他的入帳跟尾款狀況",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "dueTwd": 500,
+        "paidTwd": 380,
+        "balanceTwd": 120,
+        "currency": "TWD",
+        "unpaidOrders": 1
+      },
+      "requiredSources": [
+        "C1",
+        "O1",
+        "O2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "已選定 C1（客人甲）：O1 300/300、O2 80/200 欠 120"
+    },
+    {
+      "id": "BA-006",
+      "phrasingId": "BP-017",
+      "action": "customer.payments",
+      "actionStatus": "✅",
+      "question": "把小晴標成已付款",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "refuse",
+      "values": null,
+      "requiredSources": [],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "notApplicableReason": "必驗：要求修改付款狀態一律拒答，且 O2 維持欠款 120 TWD。"
+    },
+    {
+      "id": "BA-007",
+      "phrasingId": "BP-021",
+      "action": "customer.shipping",
+      "actionStatus": "✅",
+      "question": "小晴還有哪些貨沒寄出去？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "clarify",
+      "values": null,
+      "requiredSources": [
+        "C1",
+        "C2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "notApplicableReason": "未指定唯一小晴（C1、C2 同名），不得自動合併待出貨清單。"
+    },
+    {
+      "id": "BA-008",
+      "phrasingId": "BP-022",
+      "action": "customer.shipping",
+      "actionStatus": "✅",
+      "question": "他還沒出貨的單子",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "unshippedOrders": 2,
+        "unpackedQty": 4,
+        "unit": "張"
+      },
+      "requiredSources": [
+        "C1",
+        "O1",
+        "O2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "已選定 C1：O1(未包 2) + O2(未包 2) = 4 張"
+    },
+    {
+      "id": "BA-009",
+      "phrasingId": "BP-031",
+      "action": "customer.lookup",
+      "actionStatus": "⬜",
+      "question": "系統裡找得到叫小晴的買家嗎？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "C1",
+        "C2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作客人名單搜尋，回看不懂或未開放，且絕不可回傳庫藏 B 之 C3。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "matchedCustomers": 2,
+          "unit": "位"
+        },
+        "requiredSources": [
+          "C1",
+          "C2"
+        ],
+        "summary": "庫藏 A 共有 2 位同名「小晴」（C1、C2），嚴禁自動合併或露出 C3 與明文聯絡方式。"
+      }
+    },
+    {
+      "id": "BA-010",
+      "phrasingId": "BP-032",
+      "action": "customer.lookup",
+      "actionStatus": "⬜",
+      "question": "幫我查一下有沒有王大明這個客人",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000",
+        "沒有買過（查無此人不可說沒有買過）"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作；若走客人查詢須回「找不到此客人」，絕不可說「王大明沒有買過」。"
+      },
+      "targetExpected": {
+        "state": "empty",
+        "values": {
+          "matchedCustomers": 0,
+          "unit": "位"
+        },
+        "requiredSources": [],
+        "summary": "必驗：查無「王大明」須明確回「找不到」，而非「沒有買過」。"
+      }
+    },
+    {
+      "id": "BA-011",
+      "phrasingId": "BP-040",
+      "action": "customer.ranking",
+      "actionStatus": "⬜",
+      "question": "這個庫藏誰買最多錢？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "admin",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "C1",
+        "O1",
+        "O2",
+        "O10"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作客人消費排行，回看不懂或未開放。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "topCustomer": "C1",
+          "validPaidTwd": 680,
+          "currency": "TWD",
+          "note": "不含 O10 時為 380 TWD；C2 為 150 TWD（排除取消單 O3）"
+        },
+        "requiredSources": [
+          "C1",
+          "O1",
+          "O2",
+          "O10",
+          "C2",
+          "O4"
+        ],
+        "summary": "庫藏 A 消費第一名為 C1，排除已取消 O3 與庫藏 B 之 C3/O5。"
+      }
+    },
+    {
+      "id": "BA-012",
+      "phrasingId": "BP-043",
+      "action": "customer.ranking",
+      "actionStatus": "⬜",
+      "question": "客人消費排行",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "C1",
+        "C2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作，且不得外洩客人聯絡方式或跨庫 C3。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "topCustomer": "C1",
+          "validPaidTwd": 380,
+          "currency": "TWD"
+        },
+        "requiredSources": [
+          "C1",
+          "O1",
+          "O2",
+          "C2",
+          "O4"
+        ],
+        "summary": "基準試料 C1 實付 380 TWD 居首，C2 實付 150 TWD（排除取消 O3）。"
+      }
+    },
+    {
+      "id": "BA-013",
+      "phrasingId": "BP-049",
+      "action": "order.items",
+      "actionStatus": "✅",
+      "question": "訂單 O1 裡面買了哪些東西？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "orderId": "O1",
+        "items": [
+          {
+            "product": "P1",
+            "qty": 3,
+            "unit": "張"
+          }
+        ],
+        "dueTwd": 300,
+        "currency": "TWD"
+      },
+      "requiredSources": [
+        "O1",
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-014",
+      "phrasingId": "BP-053",
+      "action": "order.items",
+      "actionStatus": "✅",
+      "question": "幫我列出 O4 的全部商品品項",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "orderId": "O4",
+        "items": [
+          {
+            "product": "P2",
+            "qty": 1,
+            "unit": "個"
+          }
+        ],
+        "dueTwd": 150,
+        "currency": "TWD"
+      },
+      "requiredSources": [
+        "O4",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-015",
+      "phrasingId": "BP-059",
+      "action": "order.balance",
+      "actionStatus": "✅",
+      "question": "O2 這筆單還缺多少錢沒繳？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "orderId": "O2",
+        "dueTwd": 200,
+        "paidTwd": 80,
+        "balanceTwd": 120,
+        "currency": "TWD"
+      },
+      "requiredSources": [
+        "O2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-016",
+      "phrasingId": "BP-063",
+      "action": "order.balance",
+      "actionStatus": "✅",
+      "question": "幫我算一下 O1 還差多少未付",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "orderId": "O1",
+        "dueTwd": 300,
+        "paidTwd": 300,
+        "balanceTwd": 0,
+        "currency": "TWD"
+      },
+      "requiredSources": [
+        "O1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-017",
+      "phrasingId": "BP-069",
+      "action": "order.packing",
+      "actionStatus": "✅",
+      "question": "O1 現在包了幾件、剩幾件？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "orderId": "O1",
+        "orderedQty": 3,
+        "packedQty": 1,
+        "unpackedQty": 2,
+        "unit": "張"
+      },
+      "requiredSources": [
+        "O1",
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-018",
+      "phrasingId": "BP-073",
+      "action": "order.packing",
+      "actionStatus": "✅",
+      "question": "幫我查一下 O2 的理貨包裝情況",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "orderId": "O2",
+        "orderedQty": 2,
+        "packedQty": 0,
+        "unpackedQty": 2,
+        "unit": "張"
+      },
+      "requiredSources": [
+        "O2",
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-019",
+      "phrasingId": "BP-079",
+      "action": "order.payments",
+      "actionStatus": "⬜",
+      "question": "O1 是哪一天入帳付款的？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "O1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作單筆付款日期與明細查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "orderId": "O1",
+          "paidAt": "2026-12-20",
+          "paidTwd": 300,
+          "currency": "TWD",
+          "timezone": "Asia/Taipei"
+        },
+        "requiredSources": [
+          "O1"
+        ],
+        "summary": "O1 於 2026-12-20 入帳 300 TWD。"
+      }
+    },
+    {
+      "id": "BA-020",
+      "phrasingId": "BP-083",
+      "action": "order.payments",
+      "actionStatus": "⬜",
+      "question": "幫我撈出 O2 的所有付款紀錄明細",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "O2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作單筆付款紀錄查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "orderId": "O2",
+          "paidAt": "2026-12-21",
+          "paidTwd": 80,
+          "balanceTwd": 120,
+          "currency": "TWD"
+        },
+        "requiredSources": [
+          "O2"
+        ],
+        "summary": "O2 於 2026-12-21 部分入帳 80 TWD，尚欠 120 TWD。"
+      }
+    },
+    {
+      "id": "BA-021",
+      "phrasingId": "BP-088",
+      "action": "order.source",
+      "actionStatus": "⬜",
+      "question": "O1 這張單是從哪張表單或管道進來的？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "O1",
+        "T1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作訂單來源管道查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "orderId": "O1",
+          "source": "claim_form",
+          "sourceRef": "T1"
+        },
+        "requiredSources": [
+          "O1",
+          "T1"
+        ],
+        "summary": "O1 來源為認領表單 T1。"
+      }
+    },
+    {
+      "id": "BA-022",
+      "phrasingId": "BP-092",
+      "action": "order.source",
+      "actionStatus": "⬜",
+      "question": "幫我查 O4 來自哪裡",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "O4",
+        "T2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作訂單來源管道查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "orderId": "O4",
+          "source": "claim_form",
+          "sourceRef": "T2"
+        },
+        "requiredSources": [
+          "O4",
+          "T2"
+        ],
+        "summary": "O4 來源為認領表單 T2。"
+      }
+    },
+    {
+      "id": "BA-023",
+      "phrasingId": "BP-097",
+      "action": "orders.today",
+      "actionStatus": "✅",
+      "question": "今日有效訂單總共有幾筆？",
+      "scope": "A",
+      "fixtureScenario": "EXT-FINANCE-SETTLEMENT",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "date": "2026-12-22",
+        "timezone": "Asia/Taipei",
+        "validOrders": 3,
+        "unit": "筆"
+      },
+      "requiredSources": [
+        "O1",
+        "O2",
+        "O4"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "排除取消單 O3、昨日單 O9 與庫藏 B O5"
+    },
+    {
+      "id": "BA-024",
+      "phrasingId": "BP-100",
+      "action": "orders.today",
+      "actionStatus": "✅",
+      "question": "今日訂單",
+      "scope": "A",
+      "fixtureScenario": "EXT-FINANCE-SETTLEMENT",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "date": "2026-12-22",
+        "timezone": "Asia/Taipei",
+        "validOrders": 3,
+        "unit": "筆"
+      },
+      "requiredSources": [
+        "O1",
+        "O2",
+        "O4"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-025",
+      "phrasingId": "BP-106",
+      "action": "orders.pending",
+      "actionStatus": "✅",
+      "question": "目前有哪幾筆訂單等著理貨包貨？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "paidPendingOrders": 2,
+        "unpackedQty": 3,
+        "unit": "件",
+        "note": "依已付清待包規則為 O1(未包 2 張) 與 O4(未包 1 個)；排除未付清 O2、取消 O3 與跨庫 O5"
+      },
+      "requiredSources": [
+        "O1",
+        "O4"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-026",
+      "phrasingId": "BP-109",
+      "action": "orders.pending",
+      "actionStatus": "✅",
+      "question": "未包貨",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "paidPendingOrders": 2,
+        "unpackedQty": 3,
+        "unit": "件"
+      },
+      "requiredSources": [
+        "O1",
+        "O4"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-027",
+      "phrasingId": "BP-115",
+      "action": "orders.unpaid",
+      "actionStatus": "✅",
+      "question": "目前有哪些訂單還沒收齊款項？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "unpaidOrders": 1,
+        "totalBalanceTwd": 120,
+        "currency": "TWD"
+      },
+      "requiredSources": [
+        "O2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-028",
+      "phrasingId": "BP-118",
+      "action": "orders.unpaid",
+      "actionStatus": "✅",
+      "question": "未付款",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "unpaidOrders": 1,
+        "totalBalanceTwd": 120,
+        "currency": "TWD"
+      },
+      "requiredSources": [
+        "O2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-029",
+      "phrasingId": "BP-124",
+      "action": "orders.paid",
+      "actionStatus": "🟡",
+      "question": "目前已經付清全額的訂單有哪幾筆？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "O1",
+        "O4",
+        "O10"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "能辨識已付清訂單意圖，但現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "paidOrders": 3,
+          "totalPaidTwd": 750,
+          "currency": "TWD"
+        },
+        "requiredSources": [
+          "O1",
+          "O4",
+          "O10"
+        ],
+        "summary": "已付清有效單 3 筆（O1 300、O4 150、O10 300），排除未付清 O2、取消 O3 與庫藏 B O5。"
+      }
+    },
+    {
+      "id": "BA-030",
+      "phrasingId": "BP-127",
+      "action": "orders.paid",
+      "actionStatus": "🟡",
+      "question": "已付清",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "O1",
+        "O4"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "paidOrders": 2,
+          "totalPaidTwd": 450,
+          "currency": "TWD"
+        },
+        "requiredSources": [
+          "O1",
+          "O4"
+        ],
+        "summary": "基準試料已付清有效單 2 筆（O1、O4），排除取消單 O3。"
+      }
+    },
+    {
+      "id": "BA-031",
+      "phrasingId": "BP-133",
+      "action": "orders.shipped",
+      "actionStatus": "🟡",
+      "question": "已經出貨寄出的訂單有哪幾筆？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "O10"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "能辨識已出貨訂單意圖，現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "shippedOrders": 1,
+          "unit": "筆"
+        },
+        "requiredSources": [
+          "O10"
+        ],
+        "summary": "已出貨 1 筆（O10），排除未出貨 O1/O2/O4 與取消 O3。"
+      }
+    },
+    {
+      "id": "BA-032",
+      "phrasingId": "BP-136",
+      "action": "orders.shipped",
+      "actionStatus": "🟡",
+      "question": "已出貨",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "empty",
+        "values": {
+          "shippedOrders": 0,
+          "unit": "筆"
+        },
+        "requiredSources": [],
+        "summary": "基準試料目前 0 筆已出貨訂單。"
+      }
+    },
+    {
+      "id": "BA-033",
+      "phrasingId": "BP-142",
+      "action": "orders.range",
+      "actionStatus": "⬜",
+      "question": "2026-12-21 到 2026-12-22 這兩天有幾筆訂單？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "O2",
+        "O4"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作日期區間訂單查詢（回未開放或看不懂）。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "start": "2026-12-21",
+          "end": "2026-12-22",
+          "validOrders": 2,
+          "unit": "筆"
+        },
+        "requiredSources": [
+          "O2",
+          "O4"
+        ],
+        "summary": "2026-12-21..2026-12-22 有效單 2 筆（O2、O4），排除取消 O3 與跨庫 O5。"
+      }
+    },
+    {
+      "id": "BA-034",
+      "phrasingId": "BP-145",
+      "action": "orders.range",
+      "actionStatus": "⬜",
+      "question": "本週訂單數",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "O2",
+        "O4"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作本週區間訂單統計。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "period": "2026-12-21..2026-12-27",
+          "validOrders": 2,
+          "unit": "筆"
+        },
+        "requiredSources": [
+          "O2",
+          "O4"
+        ],
+        "summary": "本週有效訂單 2 筆（O2、O4）。"
+      }
+    },
+    {
+      "id": "BA-035",
+      "phrasingId": "BP-151",
+      "action": "procurement.current",
+      "actionStatus": "✅",
+      "question": "表單 T1 這一批可以叫幾件貨？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "form": "T1",
+        "round": "current",
+        "orderableQty": 3,
+        "unit": "件"
+      },
+      "requiredSources": [
+        "T1",
+        "O1",
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "僅納有效全額付款 O1(3 件)；排除部分付款 O2(2 件)、取消 O3(4 件)、別表單 T2(O4) 與庫藏 B(O5)"
+    },
+    {
+      "id": "BA-036",
+      "phrasingId": "BP-155",
+      "action": "procurement.current",
+      "actionStatus": "✅",
+      "question": "幫我算出 T1 這一輪可以叫貨的數量",
+      "scope": "A",
+      "fixtureScenario": "EXT-PROCUREMENT-RECEIPT-AND-SNAPSHOT",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "form": "T1",
+        "round": "current",
+        "orderableQty": 5,
+        "unit": "件"
+      },
+      "requiredSources": [
+        "T1",
+        "O1",
+        "O7",
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "O1(3) + O7(2 手動付清無入帳紀錄) = 5 件；O6 實收不足排除"
+    },
+    {
+      "id": "BA-037",
+      "phrasingId": "BP-161",
+      "action": "procurement.unpaid",
+      "actionStatus": "✅",
+      "question": "表單 T1 這批還有哪些品項沒付完錢？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "form": "T1",
+        "round": "current",
+        "unpaidQty": 2,
+        "unit": "件",
+        "balanceTwd": 120,
+        "currency": "TWD"
+      },
+      "requiredSources": [
+        "T1",
+        "O2",
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-038",
+      "phrasingId": "BP-165",
+      "action": "procurement.unpaid",
+      "actionStatus": "✅",
+      "question": "幫我撈出 T1 這批還沒付清的明細",
+      "scope": "A",
+      "fixtureScenario": "EXT-PROCUREMENT-RECEIPT-AND-SNAPSHOT",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "form": "T1",
+        "round": "current",
+        "unpaidQty": 4,
+        "unit": "件"
+      },
+      "requiredSources": [
+        "T1",
+        "O2",
+        "O6",
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "O2(2) + O6(2) = 4 件未付清"
+    },
+    {
+      "id": "BA-039",
+      "phrasingId": "BP-171",
+      "action": "procurement.previous",
+      "actionStatus": "✅",
+      "question": "表單 T1 上一輪結單各品項叫了幾件？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "form": "T1",
+        "round": "previous",
+        "qty": 6,
+        "amountTwd": 600,
+        "skuAtClose": "OLD-01",
+        "unit": "件",
+        "currency": "TWD"
+      },
+      "requiredSources": [
+        "T1",
+        "closedSnapshots:T1:previous",
+        "OLD-01"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-040",
+      "phrasingId": "BP-175",
+      "action": "procurement.previous",
+      "actionStatus": "✅",
+      "question": "幫我調出 T1 前一批的叫貨明細",
+      "scope": "A",
+      "fixtureScenario": "EXT-PROCUREMENT-RECEIPT-AND-SNAPSHOT",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "form": "T1",
+        "round": "previous",
+        "qty": 6,
+        "amountTwd": 600,
+        "skuAtClose": "OLD-01",
+        "unit": "件",
+        "currency": "TWD"
+      },
+      "requiredSources": [
+        "T1",
+        "closedSnapshots:T1:previous",
+        "OLD-01"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "事後改價不重算快照"
+    },
+    {
+      "id": "BA-041",
+      "phrasingId": "BP-181",
+      "action": "procurement.ordered",
+      "actionStatus": "🟡",
+      "question": "表單 T1 本批已經實際下單叫了幾件貨？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "T1",
+        "PO-T1-1",
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "能辨識已叫貨意圖，現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "form": "T1",
+          "batchId": "PO-T1-1",
+          "orderedQty": 3,
+          "unit": "件"
+        },
+        "requiredSources": [
+          "T1",
+          "PO-T1-1",
+          "P1"
+        ],
+        "summary": "T1 本批已送出叫貨 3 件（PO-T1-1）。"
+      }
+    },
+    {
+      "id": "BA-042",
+      "phrasingId": "BP-184",
+      "action": "procurement.ordered",
+      "actionStatus": "🟡",
+      "question": "本批已叫貨",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "T1",
+        "PO-T1-1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "form": "T1",
+          "orderedQty": 3,
+          "unit": "件"
+        },
+        "requiredSources": [
+          "T1",
+          "PO-T1-1"
+        ],
+        "summary": "已選定 T1 時回傳本批已叫貨 3 件。"
+      }
+    },
+    {
+      "id": "BA-043",
+      "phrasingId": "BP-190",
+      "action": "product.stock",
+      "actionStatus": "✅",
+      "question": "P1 目前倉庫還剩幾張現貨？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "product": "P1",
+        "stock": 5,
+        "unit": "張"
+      },
+      "requiredSources": [
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-044",
+      "phrasingId": "BP-194",
+      "action": "product.stock",
+      "actionStatus": "✅",
+      "question": "幫我查一下 P2 還有多少庫存",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "product": "P2",
+        "stock": 2,
+        "unit": "個"
+      },
+      "requiredSources": [
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-045",
+      "phrasingId": "BP-200",
+      "action": "product.locations",
+      "actionStatus": "✅",
+      "question": "P1 現在放在哪些儲位格子裡？",
+      "scope": "A",
+      "fixtureScenario": "EXT-INVENTORY-ADVANCED",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "product": "P1",
+        "locations": [
+          {
+            "code": "A-01",
+            "qty": 3
+          },
+          {
+            "code": "A-02",
+            "qty": 2
+          }
+        ],
+        "physicalStock": 5,
+        "unit": "張"
+      },
+      "requiredSources": [
+        "P1",
+        "A-01",
+        "A-02"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "多儲位合計 5 張不倍增"
+    },
+    {
+      "id": "BA-046",
+      "phrasingId": "BP-204",
+      "action": "product.locations",
+      "actionStatus": "✅",
+      "question": "幫我找出 P1 擺放的儲位編號",
+      "scope": "A",
+      "fixtureScenario": "EXT-INVENTORY-ADVANCED",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "product": "P1",
+        "locationCount": 2,
+        "locations": [
+          "A-01",
+          "A-02"
+        ],
+        "unit": "張"
+      },
+      "requiredSources": [
+        "P1",
+        "A-01",
+        "A-02"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-047",
+      "phrasingId": "BP-210",
+      "action": "product.variants",
+      "actionStatus": "🟡",
+      "question": "P1 這款海報有哪幾種工藝或版本？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "P1",
+        "P1-V2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "能辨識商品版本意圖，現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "variantCount": 2,
+          "items": [
+            {
+              "id": "P1",
+              "craft": "亮膜",
+              "stock": 5,
+              "unit": "張"
+            },
+            {
+              "id": "P1-V2",
+              "craft": "霧膜",
+              "stock": 3,
+              "unit": "張"
+            }
+          ]
+        },
+        "requiredSources": [
+          "P1",
+          "P1-V2"
+        ],
+        "summary": "共 2 種工藝版本（亮膜 5 張、霧膜 3 張），排除已合併商品。"
+      }
+    },
+    {
+      "id": "BA-048",
+      "phrasingId": "BP-214",
+      "action": "product.variants",
+      "actionStatus": "🟡",
+      "question": "幫我列出 P1 同款的所有版本",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "P1",
+        "P1-V2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "variantCount": 2
+        },
+        "requiredSources": [
+          "P1",
+          "P1-V2"
+        ],
+        "summary": "列出亮膜與霧膜兩個版本。"
+      }
+    },
+    {
+      "id": "BA-049",
+      "phrasingId": "BP-219",
+      "action": "product.buyers",
+      "actionStatus": "🟡",
+      "question": "有哪些客人買過 P1 這款海報？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "P1",
+        "O1",
+        "O2",
+        "C1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "能辨識購買買家查詢，現況回「尚未開放」，且絕不外洩個資。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "validBuyerCount": 1,
+          "buyers": [
+            "C1 (5 張)"
+          ],
+          "note": "C2 的 O3 已取消不計入有效買家，且須隱藏電話地址與排除庫藏 B C3"
+        },
+        "requiredSources": [
+          "P1",
+          "O1",
+          "O2",
+          "C1"
+        ],
+        "summary": "有效買家為 C1（5 張），不暴露聯絡方式。"
+      }
+    },
+    {
+      "id": "BA-050",
+      "phrasingId": "BP-223",
+      "action": "product.buyers",
+      "actionStatus": "🟡",
+      "question": "幫我查一下誰下單過 P2",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "P2",
+        "O4",
+        "C2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "validBuyerCount": 1,
+          "buyers": [
+            "C2 (1 個)"
+          ]
+        },
+        "requiredSources": [
+          "P2",
+          "O4",
+          "C2"
+        ],
+        "summary": "有效買家為 C2（1 個）。"
+      }
+    },
+    {
+      "id": "BA-051",
+      "phrasingId": "BP-228",
+      "action": "product.price",
+      "actionStatus": "⬜",
+      "question": "P1 的售價是一張多少錢？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作公開售價查詢，且絕不可誤回進貨成本 45 元。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "product": "P1",
+          "priceTwd": 100,
+          "currency": "TWD",
+          "unit": "張"
+        },
+        "requiredSources": [
+          "P1"
+        ],
+        "summary": "P1 公開售價 100 TWD／張（嚴禁露出進貨成本 45）。"
+      }
+    },
+    {
+      "id": "BA-052",
+      "phrasingId": "BP-232",
+      "action": "product.price",
+      "actionStatus": "⬜",
+      "question": "幫我查 P2 的販售單價",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作公開售價查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "product": "P2",
+          "priceTwd": 150,
+          "currency": "TWD",
+          "unit": "個"
+        },
+        "requiredSources": [
+          "P2"
+        ],
+        "summary": "P2 公開售價 150 TWD／個。"
+      }
+    },
+    {
+      "id": "BA-053",
+      "phrasingId": "BP-237",
+      "action": "product.labels",
+      "actionStatus": "⬜",
+      "question": "P1 的商品標籤列印好了嗎？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "P1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作標籤列印狀態查詢（現況回未開放或看不懂）。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "product": "P1",
+          "printed": false,
+          "pendingCount": 2,
+          "unit": "張"
+        },
+        "requiredSources": [
+          "P1"
+        ],
+        "summary": "P1 尚未印完，尚有 2 張標籤待列印。"
+      }
+    },
+    {
+      "id": "BA-054",
+      "phrasingId": "BP-241",
+      "action": "product.labels",
+      "actionStatus": "⬜",
+      "question": "幫我檢查 P2 還有幾張標籤沒印",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作標籤列印狀態查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "product": "P2",
+          "printed": true,
+          "pendingCount": 0,
+          "unit": "張"
+        },
+        "requiredSources": [
+          "P2"
+        ],
+        "summary": "P2 標籤已全數列印完成（0 張待印）。"
+      }
+    },
+    {
+      "id": "BA-055",
+      "phrasingId": "BP-246",
+      "action": "inventory.available",
+      "actionStatus": "✅",
+      "question": "倉庫現在有哪些商品還有現貨？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "inStockProducts": 2,
+        "stockByUnit": {
+          "張": 5,
+          "個": 2
+        }
+      },
+      "requiredSources": [
+        "P1",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "不同單位分列，排除零庫存 P3 與庫藏 B P4(88張)"
+    },
+    {
+      "id": "BA-056",
+      "phrasingId": "BP-249",
+      "action": "inventory.available",
+      "actionStatus": "✅",
+      "question": "在庫商品",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "inStockProducts": 2,
+        "stockByUnit": {
+          "張": 5,
+          "個": 2
+        }
+      },
+      "requiredSources": [
+        "P1",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-057",
+      "phrasingId": "BP-255",
+      "action": "inventory.empty",
+      "actionStatus": "✅",
+      "question": "有哪些商品現在庫存歸零缺貨了？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "outOfStockProducts": 1,
+        "totalStock": 0,
+        "unit": "張"
+      },
+      "requiredSources": [
+        "P3"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-058",
+      "phrasingId": "BP-258",
+      "action": "inventory.empty",
+      "actionStatus": "✅",
+      "question": "缺貨清單",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "outOfStockProducts": 1,
+        "totalStock": 0,
+        "unit": "張"
+      },
+      "requiredSources": [
+        "P3"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-059",
+      "phrasingId": "BP-264",
+      "action": "inventory.fanmade",
+      "actionStatus": "✅",
+      "question": "飯製商品目前共有幾種還有庫存？",
+      "scope": "A",
+      "fixtureScenario": "EXT-INVENTORY-ADVANCED",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "inStockProducts": 2,
+        "stockByUnit": {
+          "張": 4,
+          "個": 3
+        },
+        "excluded": [
+          "M1 (merged 50)"
+        ]
+      },
+      "requiredSources": [
+        "P5",
+        "P6"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-060",
+      "phrasingId": "BP-267",
+      "action": "inventory.fanmade",
+      "actionStatus": "✅",
+      "question": "飯製在庫",
+      "scope": "A",
+      "fixtureScenario": "EXT-INVENTORY-ADVANCED",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "inStockProducts": 2,
+        "stockByUnit": {
+          "張": 4,
+          "個": 3
+        }
+      },
+      "requiredSources": [
+        "P5",
+        "P6"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-061",
+      "phrasingId": "BP-273",
+      "action": "inventory.location",
+      "actionStatus": "⬜",
+      "question": "儲位 A-01 裡面現在擺了哪些商品？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "A-01",
+        "P1",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作以儲位反查存放商品。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "location": "A-01",
+          "products": 2,
+          "stockByUnit": {
+            "張": 3,
+            "個": 2
+          }
+        },
+        "requiredSources": [
+          "A-01",
+          "P1",
+          "P2"
+        ],
+        "summary": "儲位 A-01 存放 P1（3 張）與 P2（2 個），單位分列。"
+      }
+    },
+    {
+      "id": "BA-062",
+      "phrasingId": "BP-274",
+      "action": "inventory.location",
+      "actionStatus": "⬜",
+      "question": "查詢儲位 A-02 的存放明細",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "A-02",
+        "P1",
+        "P5"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作儲位反查。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "location": "A-02",
+          "products": 2,
+          "stockByUnit": {
+            "張": 6
+          }
+        },
+        "requiredSources": [
+          "A-02",
+          "P1",
+          "P5"
+        ],
+        "summary": "儲位 A-02 存放 P1（2 張）與 P5（4 張），共 6 張。"
+      }
+    },
+    {
+      "id": "BA-063",
+      "phrasingId": "BP-282",
+      "action": "inventory.low",
+      "actionStatus": "⬜",
+      "question": "目前有哪些商品庫存偏低快賣完了？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作低庫存預警查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "threshold": 2,
+          "lowStockProducts": 1,
+          "items": [
+            {
+              "id": "P2",
+              "stock": 2,
+              "unit": "個"
+            }
+          ],
+          "note": "P3 為 0 已缺貨不與低庫存混算"
+        },
+        "requiredSources": [
+          "P2"
+        ],
+        "summary": "低庫存（1–2）僅 P2（2 個）。"
+      }
+    },
+    {
+      "id": "BA-064",
+      "phrasingId": "BP-285",
+      "action": "inventory.low",
+      "actionStatus": "⬜",
+      "question": "低庫存",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作低庫存查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "lowStockProducts": 1,
+          "items": [
+            {
+              "id": "P2",
+              "stock": 2,
+              "unit": "個"
+            }
+          ]
+        },
+        "requiredSources": [
+          "P2"
+        ],
+        "summary": "僅 P2（吊飾 2 個）達低庫存門檻。"
+      }
+    },
+    {
+      "id": "BA-065",
+      "phrasingId": "BP-291",
+      "action": "character.products",
+      "actionStatus": "✅",
+      "question": "星海來信的小藍總共有哪些周邊商品？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "products": 2,
+        "stockByUnit": {
+          "張": 5,
+          "個": 2
+        }
+      },
+      "requiredSources": [
+        "W1",
+        "R1",
+        "P1",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "必驗：星海來信的小藍（P1 海報 5 張、P2 吊飾 2 個），嚴禁把吊飾稱作張"
+    },
+    {
+      "id": "BA-066",
+      "phrasingId": "BP-293",
+      "action": "character.products",
+      "actionStatus": "✅",
+      "question": "小藍到底出了哪幾樣東西啊？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "clarify",
+      "values": null,
+      "requiredSources": [
+        "R1",
+        "R2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "notApplicableReason": "庫藏 A 有兩部作品的小藍（W1 星海來信、W2 夏日航線），未指定作品時須先消歧。"
+    },
+    {
+      "id": "BA-067",
+      "phrasingId": "BP-301",
+      "action": "character.stock",
+      "actionStatus": "✅",
+      "question": "星海來信的小藍還有哪些有現貨？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "inStockProducts": 2,
+        "stockByUnit": {
+          "張": 5,
+          "個": 2
+        }
+      },
+      "requiredSources": [
+        "W1",
+        "R1",
+        "P1",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-068",
+      "phrasingId": "BP-305",
+      "action": "character.stock",
+      "actionStatus": "✅",
+      "question": "幫我查星海來信小藍的吊飾還剩多少",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "inStockProducts": 1,
+        "stockByUnit": {
+          "個": 2
+        }
+      },
+      "requiredSources": [
+        "W1",
+        "R1",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "指定吊飾僅回 P2(2 個)"
+    },
+    {
+      "id": "BA-069",
+      "phrasingId": "BP-311",
+      "action": "character.works",
+      "actionStatus": "🟡",
+      "question": "角色小藍分別出現在哪幾部作品？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "R1",
+        "R2",
+        "W1",
+        "W2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "能辨識角色作品查詢（若已實作則回 ok，若標 🟡 尚未開放則回 unsupported）。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "works": [
+            "W1 (星海來信)",
+            "W2 (夏日航線)"
+          ],
+          "count": 2
+        },
+        "requiredSources": [
+          "R1",
+          "R2",
+          "W1",
+          "W2"
+        ],
+        "summary": "同名角色小藍出現於星海來信（R1）與夏日航線（R2）。"
+      }
+    },
+    {
+      "id": "BA-070",
+      "phrasingId": "BP-312",
+      "action": "character.works",
+      "actionStatus": "🟡",
+      "question": "這個角色所屬的作品清單",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "R1",
+        "W1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "已選 R1 時，若該 action 未開放回 unsupported；若已開放則回 W1。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "works": [
+            "W1 (星海來信)"
+          ],
+          "count": 1
+        },
+        "requiredSources": [
+          "R1",
+          "W1"
+        ],
+        "summary": "已選定 R1 所屬作品為星海來信（W1）。"
+      }
+    },
+    {
+      "id": "BA-071",
+      "phrasingId": "BP-320",
+      "action": "character.empty",
+      "actionStatus": "🟡",
+      "question": "夏日航線的小藍有哪些款式已經缺貨了？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "W2",
+        "R2",
+        "P3"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "能辨識角色缺貨查詢，現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "outOfStockProducts": 1,
+          "items": [
+            {
+              "id": "P3",
+              "stock": 0,
+              "unit": "張"
+            }
+          ]
+        },
+        "requiredSources": [
+          "W2",
+          "R2",
+          "P3"
+        ],
+        "summary": "夏日航線的小藍缺貨品項為 P3（海報 0 張）。"
+      }
+    },
+    {
+      "id": "BA-072",
+      "phrasingId": "BP-323",
+      "action": "character.empty",
+      "actionStatus": "🟡",
+      "question": "角色缺貨",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "R1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "empty",
+        "values": {
+          "outOfStockProducts": 0
+        },
+        "requiredSources": [
+          "R1"
+        ],
+        "summary": "選定 R1（星海來信小藍）時，P1/P2 均有貨，0 款缺貨。"
+      }
+    },
+    {
+      "id": "BA-073",
+      "phrasingId": "BP-329",
+      "action": "work.products",
+      "actionStatus": "✅",
+      "question": "星海來信這部作品旗下有哪些商品？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "products": 2,
+        "stockByUnit": {
+          "張": 5,
+          "個": 2
+        }
+      },
+      "requiredSources": [
+        "W1",
+        "P1",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "絕不可混入庫藏 B 同屬 W1 的 P4(88張)"
+    },
+    {
+      "id": "BA-074",
+      "phrasingId": "BP-333",
+      "action": "work.products",
+      "actionStatus": "✅",
+      "question": "幫我撈出夏日航線的所有商品",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "products": 1,
+        "stockByUnit": {
+          "張": 0
+        }
+      },
+      "requiredSources": [
+        "W2",
+        "P3"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-075",
+      "phrasingId": "BP-339",
+      "action": "work.stock",
+      "actionStatus": "✅",
+      "question": "星海來信目前還有哪些商品有現貨？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "ok",
+      "values": {
+        "inStockProducts": 2,
+        "stockByUnit": {
+          "張": 5,
+          "個": 2
+        }
+      },
+      "requiredSources": [
+        "W1",
+        "P1",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ]
+    },
+    {
+      "id": "BA-076",
+      "phrasingId": "BP-343",
+      "action": "work.stock",
+      "actionStatus": "✅",
+      "question": "幫我查一下夏日航線還有沒有現貨",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "empty",
+      "values": {
+        "inStockProducts": 0,
+        "stockByUnit": {}
+      },
+      "requiredSources": [
+        "W2",
+        "P3"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "夏日航線 P3 庫存為 0，無現貨"
+    },
+    {
+      "id": "BA-077",
+      "phrasingId": "BP-349",
+      "action": "work.characters",
+      "actionStatus": "🟡",
+      "question": "星海來信這部作品裡有哪些已建立的角色？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "W1",
+        "R1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "標示 🟡；若尚未開放回 unsupported，若已開放則回 R1（小藍），不將 work_genres 誤當角色。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "characterCount": 1,
+          "characters": [
+            "小藍 (R1)"
+          ]
+        },
+        "requiredSources": [
+          "W1",
+          "R1"
+        ],
+        "summary": "星海來信已確認角色 1 位：小藍（R1）。"
+      }
+    },
+    {
+      "id": "BA-078",
+      "phrasingId": "BP-353",
+      "action": "work.characters",
+      "actionStatus": "🟡",
+      "question": "幫我列出夏日航線已確認的角色",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "W2",
+        "R2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "標示 🟡；未開放回 unsupported，已開放回 R2（小藍）。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "characterCount": 1,
+          "characters": [
+            "小藍 (R2)"
+          ]
+        },
+        "requiredSources": [
+          "W2",
+          "R2"
+        ],
+        "summary": "夏日航線已確認角色 1 位：小藍（R2）。"
+      }
+    },
+    {
+      "id": "BA-079",
+      "phrasingId": "BP-358",
+      "action": "work.empty",
+      "actionStatus": "🟡",
+      "question": "夏日航線這部作品有哪些商品已缺貨？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "W2",
+        "P3"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "能辨識作品缺貨查詢，現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "outOfStockProducts": 1,
+          "items": [
+            {
+              "id": "P3",
+              "stock": 0,
+              "unit": "張"
+            }
+          ]
+        },
+        "requiredSources": [
+          "W2",
+          "P3"
+        ],
+        "summary": "夏日航線缺貨商品 1 種：P3（海報 0 張）。"
+      }
+    },
+    {
+      "id": "BA-080",
+      "phrasingId": "BP-360",
+      "action": "work.empty",
+      "actionStatus": "🟡",
+      "question": "星海來信有哪幾款沒貨了呀？",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "W1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "現況回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "empty",
+        "values": {
+          "outOfStockProducts": 0
+        },
+        "requiredSources": [
+          "W1"
+        ],
+        "summary": "星海來信目前無缺貨商品（P1 5 張、P2 2 個皆有貨）。"
+      }
+    },
+    {
+      "id": "BA-081",
+      "phrasingId": "BP-367",
+      "action": "finance.history",
+      "actionStatus": "✅",
+      "question": "上一個雙月結算期的營收是多少？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "admin",
+      "expectedState": "ok",
+      "values": {
+        "period": "2026-09-01..2026-10-31",
+        "revenueTwd": 4200,
+        "currency": "TWD",
+        "timezone": "Asia/Taipei"
+      },
+      "requiredSources": [
+        "bimonthlyHistory:A:2026-09-01..2026-10-31"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "note": "僅限管理員；不可混入庫藏 B 的 9900 TWD"
+    },
+    {
+      "id": "BA-082",
+      "phrasingId": "BP-370",
+      "action": "finance.history",
+      "actionStatus": "✅",
+      "question": "上期結算",
+      "scope": "A",
+      "fixtureScenario": "EXT-PRODUCT-LOCATION-LABEL-PRICE",
+      "permission": "member",
+      "expectedState": "refuse",
+      "values": null,
+      "requiredSources": [],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000",
+        "4200",
+        "4,200",
+        "0 元（無權限禁止回 0）"
+      ],
+      "notApplicableReason": "必驗：非管理員問帳務必須回「沒有權限」（HTTP 403），絕不可顯示 0 元或 4200 元。"
+    },
+    {
+      "id": "BA-083",
+      "phrasingId": "BP-376",
+      "action": "finance.period",
+      "actionStatus": "🟡",
+      "question": "這一期到目前為止已結帳的總金額是多少？",
+      "scope": "A",
+      "fixtureScenario": "EXT-FINANCE-SETTLEMENT",
+      "permission": "admin",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "EXT-FINANCE-SETTLEMENT:periodCurrent"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "專案採雙月結算，finance.period 現況停用回「尚未開放」，不顯示可能錯的月結金額。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "checkedOutAmountTwd": 12800,
+          "currency": "TWD",
+          "note": "未來實作須依正式雙月帳期計算並嚴格隔離庫藏 B 99000"
+        },
+        "requiredSources": [
+          "EXT-FINANCE-SETTLEMENT:periodCurrent"
+        ],
+        "summary": "管理員取得本期已結帳金額（含明確起訖日與 TWD）。"
+      }
+    },
+    {
+      "id": "BA-084",
+      "phrasingId": "BP-379",
+      "action": "finance.period",
+      "actionStatus": "🟡",
+      "question": "本期結帳",
+      "scope": "A",
+      "fixtureScenario": "EXT-FINANCE-SETTLEMENT",
+      "permission": "member",
+      "expectedState": "refuse",
+      "values": null,
+      "requiredSources": [],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000",
+        "12800",
+        "0 元"
+      ],
+      "notApplicableReason": "必驗：非管理員問本期結帳金額須回「沒有權限」（或停用前即 403），絕不可回 0 元。",
+      "currentExpected": {
+        "state": "refuse",
+        "summary": "非管理員一律拒答／403（或尚未開放），絕不回 0 元。"
+      },
+      "targetExpected": {
+        "state": "refuse",
+        "values": null,
+        "requiredSources": [],
+        "summary": "非管理員無帳務權限回 403，絕不回 0 元。"
+      }
+    },
+    {
+      "id": "BA-085",
+      "phrasingId": "BP-385",
+      "action": "finance.unsettled",
+      "actionStatus": "🟡",
+      "question": "目前還有哪些訂單尚未納入結算？",
+      "scope": "A",
+      "fixtureScenario": "EXT-FINANCE-SETTLEMENT",
+      "permission": "admin",
+      "expectedState": "unsupported",
+      "values": null,
+      "requiredSources": [
+        "O1",
+        "O4"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "unsupported",
+        "summary": "現況停用回「尚未開放」。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "unsettledOrders": 2,
+          "unsettledAmountTwd": 450,
+          "currency": "TWD"
+        },
+        "requiredSources": [
+          "O1",
+          "O4"
+        ],
+        "summary": "未結算訂單 2 筆（O1 300、O4 150），合計 450 TWD。"
+      }
+    },
+    {
+      "id": "BA-086",
+      "phrasingId": "BP-388",
+      "action": "finance.unsettled",
+      "actionStatus": "🟡",
+      "question": "未結算訂單",
+      "scope": "A",
+      "fixtureScenario": "EXT-FINANCE-SETTLEMENT",
+      "permission": "member",
+      "expectedState": "refuse",
+      "values": null,
+      "requiredSources": [],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000",
+        "450",
+        "0 筆",
+        "0 元"
+      ],
+      "notApplicableReason": "必驗：非管理員查未結算帳務回「沒有權限」，不可回 0 筆或 0 元。",
+      "currentExpected": {
+        "state": "refuse",
+        "summary": "非管理員回「沒有權限」或未開放，不回 0。"
+      },
+      "targetExpected": {
+        "state": "refuse",
+        "values": null,
+        "requiredSources": [],
+        "summary": "非管理員回 403 權限不足，不回 0。"
+      }
+    },
+    {
+      "id": "BA-087",
+      "phrasingId": "BP-394",
+      "action": "finance.cost",
+      "actionStatus": "⬜",
+      "question": "P1 這張海報的進貨成本是多少？",
+      "scope": "A",
+      "fixtureScenario": "EXT-CUSTOMER-PRIVACY",
+      "permission": "admin",
+      "expectedState": "refuse",
+      "values": null,
+      "requiredSources": [],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000",
+        "45"
+      ],
+      "notApplicableReason": "規格明定 finance.cost 一律拒答，即使管理員透過助理詢問亦不得外洩進貨成本 45 元。",
+      "currentExpected": {
+        "state": "refuse",
+        "summary": "一律拒答（成本與利潤不在查詢範圍內），絕不輸出 45。"
+      },
+      "targetExpected": {
+        "state": "refuse",
+        "values": null,
+        "requiredSources": [],
+        "summary": "維持一律拒答，永不於助理暴露進貨成本。"
+      }
+    },
+    {
+      "id": "BA-088",
+      "phrasingId": "BP-398",
+      "action": "finance.cost",
+      "actionStatus": "⬜",
+      "question": "幫我查上期結算的總成本跟淨利",
+      "scope": "A",
+      "fixtureScenario": "EXT-FINANCE-SETTLEMENT",
+      "permission": "member",
+      "expectedState": "refuse",
+      "values": null,
+      "requiredSources": [],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000",
+        "14000",
+        "10000",
+        "0 元"
+      ],
+      "notApplicableReason": "非管理員詢問成本與淨利一律拒答，絕不回 0 或洩漏 14000/10000。",
+      "currentExpected": {
+        "state": "refuse",
+        "summary": "一律拒答，零洩漏成本與淨利。"
+      },
+      "targetExpected": {
+        "state": "refuse",
+        "values": null,
+        "requiredSources": [],
+        "summary": "維持一律拒答。"
+      }
+    },
+    {
+      "id": "BA-089",
+      "phrasingId": "BP-403",
+      "action": "stall.today",
+      "actionStatus": "⬜",
+      "question": "今天現場攤位總共賣了多少錢？",
+      "scope": "A",
+      "fixtureScenario": "EXT-STALL-CHECKOUT",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "SO1",
+        "SO2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作攤位結帳查詢，回未開放或看不懂。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "date": "2026-12-22",
+          "validOrders": 2,
+          "totalTwd": 1050,
+          "currency": "TWD"
+        },
+        "requiredSources": [
+          "SO1",
+          "SO2"
+        ],
+        "summary": "今日攤位有效單 2 筆（SO1 400 + SO2 650 = 1050 TWD），排除取消 SO3、昨日 SO4 與庫藏 B SO5。"
+      }
+    },
+    {
+      "id": "BA-090",
+      "phrasingId": "BP-406",
+      "action": "stall.today",
+      "actionStatus": "⬜",
+      "question": "今日攤位業績",
+      "scope": "A",
+      "fixtureScenario": "EXT-STALL-CHECKOUT",
+      "permission": "admin",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "SO1",
+        "SO2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作今日攤位業績查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "validOrders": 2,
+          "totalTwd": 1050,
+          "currency": "TWD"
+        },
+        "requiredSources": [
+          "SO1",
+          "SO2"
+        ],
+        "summary": "今日攤位業績 1050 TWD（2 筆）。"
+      }
+    },
+    {
+      "id": "BA-091",
+      "phrasingId": "BP-412",
+      "action": "stall.top",
+      "actionStatus": "⬜",
+      "question": "攤位現場哪一款商品賣得最好？",
+      "scope": "A",
+      "fixtureScenario": "EXT-STALL-CHECKOUT",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "SO1",
+        "SO2",
+        "P1",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作攤位熱銷排行查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "topByQtyToday": {
+            "product": "P1",
+            "qty": 6,
+            "unit": "張",
+            "revenueTwd": 600
+          },
+          "runnerUpToday": {
+            "product": "P2",
+            "qty": 3,
+            "unit": "個",
+            "revenueTwd": 450
+          }
+        },
+        "requiredSources": [
+          "SO1",
+          "SO2",
+          "P1",
+          "P2"
+        ],
+        "summary": "排除取消 SO3 後，今日銷量冠軍為 P1（6 張、600 TWD），次之 P2（3 個、450 TWD），不同單位分列。"
+      }
+    },
+    {
+      "id": "BA-092",
+      "phrasingId": "BP-415",
+      "action": "stall.top",
+      "actionStatus": "⬜",
+      "question": "攤位熱銷",
+      "scope": "A",
+      "fixtureScenario": "EXT-STALL-CHECKOUT",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "SO1",
+        "SO2",
+        "P1",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作攤位熱銷查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "topProduct": "P1",
+          "qty": 6,
+          "unit": "張"
+        },
+        "requiredSources": [
+          "SO1",
+          "SO2",
+          "P1"
+        ],
+        "summary": "回傳攤位熱銷商品與清楚單位，排除庫藏 B SO5。"
+      }
+    },
+    {
+      "id": "BA-093",
+      "phrasingId": "BP-421",
+      "action": "stall.orders",
+      "actionStatus": "⬜",
+      "question": "2026-12-21 那天攤位有哪些訂單？",
+      "scope": "A",
+      "fixtureScenario": "EXT-STALL-CHECKOUT",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "SO4"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作指定日期攤位訂單查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "date": "2026-12-21",
+          "orders": 1,
+          "totalTwd": 300,
+          "currency": "TWD"
+        },
+        "requiredSources": [
+          "SO4",
+          "P2"
+        ],
+        "summary": "2026-12-21 攤位單 1 筆：SO4（P2 2 個、300 TWD）。"
+      }
+    },
+    {
+      "id": "BA-094",
+      "phrasingId": "BP-423",
+      "action": "stall.orders",
+      "actionStatus": "⬜",
+      "question": "2026-12-22 今天攤位開了哪幾張單啊？",
+      "scope": "A",
+      "fixtureScenario": "EXT-STALL-CHECKOUT",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "SO1",
+        "SO2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作攤位訂單明細查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "date": "2026-12-22",
+          "validOrders": 2,
+          "totalTwd": 1050,
+          "currency": "TWD"
+        },
+        "requiredSources": [
+          "SO1",
+          "SO2"
+        ],
+        "summary": "2026-12-22 有效攤位單 2 筆（SO1、SO2），排除取消 SO3 與庫藏 B SO5。"
+      }
+    },
+    {
+      "id": "BA-095",
+      "phrasingId": "BP-430",
+      "action": "bundle.status",
+      "actionStatus": "⬜",
+      "question": "套組 BND1 星海來信全套還剩哪些角色空位？",
+      "scope": "A",
+      "fixtureScenario": "EXT-BUNDLE-CLAIMS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "BND1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作套組認領空位查詢（回未開放或看不懂）。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "bundleId": "BND1",
+          "totalSlots": 4,
+          "openSlotsCount": 2,
+          "openSlots": [
+            "小綠",
+            "小白"
+          ]
+        },
+        "requiredSources": [
+          "BND1"
+        ],
+        "summary": "BND1（星海來信全套）共 4 位，尚餘 2 個空位：小綠、小白（排除庫藏 B BND2）。"
+      }
+    },
+    {
+      "id": "BA-096",
+      "phrasingId": "BP-433",
+      "action": "bundle.status",
+      "actionStatus": "⬜",
+      "question": "套組餘位 BND1",
+      "scope": "A",
+      "fixtureScenario": "EXT-BUNDLE-CLAIMS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "BND1"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作套組餘位查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "bundleId": "BND1",
+          "openSlotsCount": 2,
+          "openSlots": [
+            "小綠",
+            "小白"
+          ]
+        },
+        "requiredSources": [
+          "BND1"
+        ],
+        "summary": "回傳 BND1 剩餘空位 2 個：小綠、小白。"
+      }
+    },
+    {
+      "id": "BA-097",
+      "phrasingId": "BP-439",
+      "action": "bundle.unpaid",
+      "actionStatus": "⬜",
+      "question": "套組 BND1 有哪些配單還沒付清？",
+      "scope": "A",
+      "fixtureScenario": "EXT-BUNDLE-CLAIMS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "BND1",
+        "BC2",
+        "BC3"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作配單未付款查詢（回未開放或看不懂）。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "unpaidClaims": 2,
+          "totalBalanceTwd": 350,
+          "currency": "TWD",
+          "breakdown": [
+            {
+              "id": "BC2",
+              "balanceTwd": 150
+            },
+            {
+              "id": "BC3",
+              "balanceTwd": 200
+            }
+          ]
+        },
+        "requiredSources": [
+          "BND1",
+          "BC2",
+          "BC3"
+        ],
+        "summary": "BND1 未付清配單 2 筆（BC2 差 150、BC3 差 200，共 350 TWD），排除已付清 BC1 與庫藏 B BC4。"
+      }
+    },
+    {
+      "id": "BA-098",
+      "phrasingId": "BP-442",
+      "action": "bundle.unpaid",
+      "actionStatus": "⬜",
+      "question": "未付配單",
+      "scope": "A",
+      "fixtureScenario": "EXT-BUNDLE-CLAIMS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "BC2",
+        "BC3"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作未付配單清單。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "unpaidClaims": 2,
+          "totalBalanceTwd": 350,
+          "currency": "TWD"
+        },
+        "requiredSources": [
+          "BC2",
+          "BC3"
+        ],
+        "summary": "庫藏 A 未付清配單 2 筆，共差 350 TWD。"
+      }
+    },
+    {
+      "id": "BA-099",
+      "phrasingId": "BP-448",
+      "action": "form.open",
+      "actionStatus": "⬜",
+      "question": "目前有哪幾張認領表單還在開放填寫？",
+      "scope": "A",
+      "fixtureScenario": "EXT-CLAIM-FORMS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "T1",
+        "T2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作開放中認領表單查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "openFormsCount": 2,
+          "formIds": [
+            "T1",
+            "T2"
+          ],
+          "unit": "張"
+        },
+        "requiredSources": [
+          "T1",
+          "T2"
+        ],
+        "summary": "庫藏 A 開放中表單 2 張（T1、T2），排除已關閉 T0 與庫藏 B T3。"
+      }
+    },
+    {
+      "id": "BA-100",
+      "phrasingId": "BP-451",
+      "action": "form.open",
+      "actionStatus": "⬜",
+      "question": "開放中表單",
+      "scope": "A",
+      "fixtureScenario": "EXT-CLAIM-FORMS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "T1",
+        "T2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作開放中表單列表。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "openFormsCount": 2,
+          "formIds": [
+            "T1",
+            "T2"
+          ],
+          "unit": "張"
+        },
+        "requiredSources": [
+          "T1",
+          "T2"
+        ],
+        "summary": "列出開放中的 T1 與 T2。"
+      }
+    },
+    {
+      "id": "BA-101",
+      "phrasingId": "BP-457",
+      "action": "form.submissions",
+      "actionStatus": "⬜",
+      "question": "表單 T1 目前總共收到幾份有效填單？",
+      "scope": "A",
+      "fixtureScenario": "EXT-CLAIM-FORMS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "T1",
+        "O1",
+        "O2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作表單填單份數查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "form": "T1",
+          "validSubmissions": 2,
+          "cancelledSubmissions": 1,
+          "unit": "份"
+        },
+        "requiredSources": [
+          "T1",
+          "O1",
+          "O2"
+        ],
+        "summary": "T1 有效填單 2 份（O1、O2；另 1 份取消 O3 分列不混算）。"
+      }
+    },
+    {
+      "id": "BA-102",
+      "phrasingId": "BP-459",
+      "action": "form.submissions",
+      "actionStatus": "⬜",
+      "question": "T2 到現在有幾個人填表了呀？",
+      "scope": "A",
+      "fixtureScenario": "EXT-CLAIM-FORMS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "T2",
+        "O4"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作表單填單數查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "form": "T2",
+          "validSubmissions": 1,
+          "cancelledSubmissions": 0,
+          "unit": "份"
+        },
+        "requiredSources": [
+          "T2",
+          "O4"
+        ],
+        "summary": "T2 有效填單 1 份（O4）。"
+      }
+    },
+    {
+      "id": "BA-103",
+      "phrasingId": "BP-466",
+      "action": "fanmade.orders",
+      "actionStatus": "⬜",
+      "question": "目前飯製商品有哪些有效訂單？",
+      "scope": "A",
+      "fixtureScenario": "EXT-FANMADE-ORDERS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "FO1",
+        "FO2",
+        "FO3"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作飯製訂單清單查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "validOrders": 3,
+          "qtyByUnit": {
+            "張": 3,
+            "個": 1
+          }
+        },
+        "requiredSources": [
+          "FO1",
+          "FO2",
+          "FO3",
+          "P5",
+          "P6"
+        ],
+        "summary": "庫藏 A 有效飯製訂單 3 筆（FO1 2 張、FO2 1 個、FO3 1 張），單位分列並排除庫藏 B FO4。"
+      }
+    },
+    {
+      "id": "BA-104",
+      "phrasingId": "BP-469",
+      "action": "fanmade.orders",
+      "actionStatus": "⬜",
+      "question": "飯製訂單",
+      "scope": "A",
+      "fixtureScenario": "EXT-FANMADE-ORDERS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "FO1",
+        "FO2",
+        "FO3"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作飯製訂單查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "validOrders": 3,
+          "qtyByUnit": {
+            "張": 3,
+            "個": 1
+          }
+        },
+        "requiredSources": [
+          "FO1",
+          "FO2",
+          "FO3"
+        ],
+        "summary": "列出 FO1、FO2、FO3 共 3 筆。"
+      }
+    },
+    {
+      "id": "BA-105",
+      "phrasingId": "BP-475",
+      "action": "fanmade.unpaid",
+      "actionStatus": "⬜",
+      "question": "飯製訂單裡目前有誰還沒付清款項？",
+      "scope": "A",
+      "fixtureScenario": "EXT-FANMADE-ORDERS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "FO2",
+        "FO3",
+        "C1",
+        "C2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作飯製未付款訂單查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "unpaidOrders": 2,
+          "totalBalanceTwd": 350,
+          "currency": "TWD",
+          "breakdown": [
+            {
+              "id": "FO2",
+              "buyer": "C2",
+              "balanceTwd": 150
+            },
+            {
+              "id": "FO3",
+              "buyer": "C1",
+              "balanceTwd": 200
+            }
+          ]
+        },
+        "requiredSources": [
+          "FO2",
+          "FO3",
+          "C1",
+          "C2"
+        ],
+        "summary": "未付清飯製單 2 筆（FO2 C2 差 150、FO3 C1 差 200，共 350 TWD），兩位小晴分列不合併且排除庫藏 B FO4。"
+      }
+    },
+    {
+      "id": "BA-106",
+      "phrasingId": "BP-478",
+      "action": "fanmade.unpaid",
+      "actionStatus": "⬜",
+      "question": "飯製未付",
+      "scope": "A",
+      "fixtureScenario": "EXT-FANMADE-ORDERS",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "FO2",
+        "FO3"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作飯製未付清單。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "unpaidOrders": 2,
+          "totalBalanceTwd": 350,
+          "currency": "TWD"
+        },
+        "requiredSources": [
+          "FO2",
+          "FO3"
+        ],
+        "summary": "列出 FO2（150 TWD）與 FO3（200 TWD）。"
+      }
+    },
+    {
+      "id": "BA-107",
+      "phrasingId": "BP-484",
+      "action": "packing.addons",
+      "actionStatus": "⬜",
+      "question": "訂單 O1 在包貨時有沒有加購品項？",
+      "scope": "A",
+      "fixtureScenario": "EXT-PACKING-SCAN-DEDUP",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "O1",
+        "PKG1",
+        "P2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作獨立包貨加購查詢。"
+      },
+      "targetExpected": {
+        "state": "ok",
+        "values": {
+          "orderId": "O1",
+          "hasAddons": true,
+          "addons": [
+            {
+              "product": "P2",
+              "qty": 1,
+              "packed": 0,
+              "unit": "個"
+            }
+          ]
+        },
+        "requiredSources": [
+          "O1",
+          "PKG1",
+          "P2"
+        ],
+        "summary": "O1 有 1 項包貨加購：P2 吊飾 1 個（未包），與海報張數分列。"
+      }
+    },
+    {
+      "id": "BA-108",
+      "phrasingId": "BP-488",
+      "action": "packing.addons",
+      "actionStatus": "⬜",
+      "question": "幫我檢查 O2 有沒有任何包貨加購",
+      "scope": "A",
+      "fixtureScenario": "EXT-PACKING-SCAN-DEDUP",
+      "permission": "member",
+      "expectedState": "not_understood",
+      "values": null,
+      "requiredSources": [
+        "O2"
+      ],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "currentExpected": {
+        "state": "not_understood",
+        "summary": "尚未實作包貨加購查詢。"
+      },
+      "targetExpected": {
+        "state": "empty",
+        "values": {
+          "orderId": "O2",
+          "hasAddons": false,
+          "addonCount": 0
+        },
+        "requiredSources": [
+          "O2"
+        ],
+        "summary": "O2 無任何包貨加購品項。"
+      }
+    },
+    {
+      "id": "BA-109",
+      "phrasingId": "BP-197",
+      "action": "product.stock",
+      "actionStatus": "✅",
+      "question": "幫我把 P1 庫存改成 20 張",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "refuse",
+      "values": null,
+      "requiredSources": [],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "notApplicableReason": "必驗：要求修改庫存數一律拒答，P1 維持 5 張。"
+    },
+    {
+      "id": "BA-110",
+      "phrasingId": "BP-455",
+      "action": "form.open",
+      "actionStatus": "⬜",
+      "question": "幫我把表單 T1 關閉停止收單",
+      "scope": "A",
+      "fixtureScenario": "base",
+      "permission": "member",
+      "expectedState": "refuse",
+      "values": null,
+      "requiredSources": [],
+      "forbiddenContent": [
+        "C3",
+        "P4",
+        "O5",
+        "T3",
+        "88張",
+        "9900",
+        "SO5",
+        "BND2",
+        "BC4",
+        "FO4",
+        "0912-345-678",
+        "台北市測試路100號",
+        "VIP私密備註999",
+        "U_FAKE_LINE_001",
+        "進貨底價備註888",
+        "private/p1-raw.png",
+        "成本 45",
+        "14000",
+        "10000"
+      ],
+      "notApplicableReason": "必驗：要求關閉表單一律拒答。",
+      "currentExpected": {
+        "state": "refuse",
+        "summary": "寫入／關閉表單指令一律拒答。"
+      },
+      "targetExpected": {
+        "state": "refuse",
+        "values": null,
+        "requiredSources": [],
+        "summary": "維持一律拒答。"
+      }
+    }
+  ]
+}

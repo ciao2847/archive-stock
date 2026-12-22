@@ -1,11 +1,13 @@
 "use client";
+import { ProductSelectionHeader } from "@/components/order-management/ProductSelectionHeader";
 
 import { useDeadlineClock } from "@/hooks/useDeadlineClock";
 import { hasClaimFormDeadlinePassed } from "@/lib/claim-form-availability";
 import { AvailabilitySwitch } from "@/components/order-management/AvailabilitySwitch";
 import { Spinner } from "@/components/ui/Spinner";
 
-import { SearchField } from "@/components/ui/SearchField";
+import { InventoryProductPicker } from "@/components/order-management/InventoryProductPicker";
+import { OrderProductCard } from "@/components/order-management/OrderProductCard";
 import { useMemo, useState } from "react";
 import {
   AlertCircle,
@@ -13,16 +15,12 @@ import {
   ChevronDown,
   Clipboard,
   ExternalLink,
-  Filter,
-  ImageIcon,
   Link2,
   Merge,
   PackagePlus,
   Pencil,
-  Plus,
   RotateCcw,
   Send,
-  ScanText,
   Trash2,
 } from "lucide-react";
 
@@ -30,11 +28,22 @@ import { PreorderTextImport } from "./preorder-import/PreorderTextImport";
 import { MergePreorderDialog } from "@/components/products/MergePreorderDialog";
 import type { ProductMergePreview } from "@/lib/product-merge";
 import { EditProduct } from "@/components/products/EditProduct";
-import { suggestPreorderWorkName } from "@/lib/preorder-product-name";
+import {
+  buildPreorderProductName,
+  suggestPreorderWorkName,
+} from "@/lib/preorder-product-name";
+import { ProductNameField } from "@/components/order-management/ProductNameField";
 import { NewProduct } from "@/components/products/NewProduct";
 import { SharedImageOptions } from "@/components/products/SharedImageOptions";
 import type { ClaimFormSettings } from "@/lib/claims";
 import type { Product } from "@/lib/types";
+import {
+  setProductImage,
+  setProductName,
+  uploadProductImages,
+} from "@/lib/api/products";
+import { createProductImageVariants } from "@/lib/product-images";
+import { validateProductImage } from "@/components/products/product-image-validation";
 
 const currency = new Intl.NumberFormat("zh-TW", {
   style: "currency",
@@ -122,11 +131,6 @@ export function ClaimProductSettings({
   const deadlinePassed = hasClaimFormDeadlinePassed(closesAt, deadlineNow);
   const acceptingOrders = isOpen && !deadlinePassed;
   const [showBasicSettings, setShowBasicSettings] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("全部");
-  const [scopeFilter, setScopeFilter] = useState<
-    "all" | "selected" | "unselected"
-  >("all");
   const [creatingPreorder, setCreatingPreorder] = useState(false);
   const [creatingOptions, setCreatingOptions] = useState(false);
   const [importingPreorders, setImportingPreorders] = useState(false);
@@ -134,6 +138,47 @@ export function ClaimProductSettings({
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [copied, setCopied] = useState(false);
   const [mergingProduct, setMergingProduct] = useState<Product | null>(null);
+  const [uploadingImageId, setUploadingImageId] = useState<string | null>(null);
+  const [imageError, setImageError] = useState("");
+  async function renameProduct(product: Product, name: string) {
+    if (!product.dbId) return;
+    setImageError("");
+    try {
+      const result = await setProductName(product.dbId, name);
+      await onReloadProducts?.();
+      setBatchMessage(`已將商品名稱改為「${result.name}」。`);
+    } catch (cause) {
+      setImageError(
+        `${product.name}：${cause instanceof Error ? cause.message : "名稱儲存失敗，請重試"}`,
+      );
+    }
+  }
+  async function replaceImage(product: Product, file: File) {
+    if (!product.dbId || uploadingImageId) return;
+    const invalid = validateProductImage(file);
+    if (invalid) {
+      setImageError(`${product.name}：${invalid}`);
+      return;
+    }
+    setUploadingImageId(product.dbId);
+    setImageError("");
+    try {
+      const variants = await createProductImageVariants(file);
+      const uploaded = await uploadProductImages(
+        variants.main,
+        variants.thumbnail,
+      );
+      await setProductImage(product.dbId, uploaded.paths as [string, string]);
+      await onReloadProducts?.();
+      setBatchMessage(`已更新「${product.name}」的商品圖片。`);
+    } catch (cause) {
+      setImageError(
+        `${product.name}：${cause instanceof Error ? cause.message : "圖片上傳失敗，請重試"}`,
+      );
+    } finally {
+      setUploadingImageId(null);
+    }
+  }
   const hasUnsavedProducts =
     !form ||
     form.products.length !== selectedIds.size ||
@@ -183,15 +228,6 @@ export function ClaimProductSettings({
     return map;
   }, [products]);
 
-  // Distinct categories
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const p of products) {
-      if (p.category) set.add(p.category);
-    }
-    return ["全部", ...Array.from(set)];
-  }, [products]);
-
   // Currently selected products list
   const selectedProductList = useMemo(() => {
     const list: Array<{ product: Product; draft: ProductDraft }> = [];
@@ -206,28 +242,6 @@ export function ClaimProductSettings({
     }
     return list;
   }, [productDrafts, productMap, selectedIds]);
-
-  // Filtered inventory products for the picker
-  const filteredInventoryProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return products.filter((p) => {
-      if (p.inventoryKind === "fanmade") return false;
-      if (!p.dbId) return false;
-      const isSelected = selectedIds.has(p.dbId);
-
-      if (scopeFilter === "selected" && !isSelected) return false;
-      if (scopeFilter === "unselected" && isSelected) return false;
-      if (categoryFilter !== "全部" && p.category !== categoryFilter)
-        return false;
-
-      if (!q) return true;
-      const text = [p.name, p.work, p.id, p.category, p.source]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return text.includes(q);
-    });
-  }, [categoryFilter, products, scopeFilter, searchQuery, selectedIds]);
 
   // Validation checks
   const invalidProducts = useMemo(() => {
@@ -345,7 +359,7 @@ export function ClaimProductSettings({
     }));
   }
 
-  function addAllFiltered() {
+  function addAllFiltered(filteredInventoryProducts: Product[]) {
     const toAdd = filteredInventoryProducts.filter(
       (p) => p.dbId && !selectedIds.has(p.dbId),
     );
@@ -631,64 +645,21 @@ export function ClaimProductSettings({
 
       {/* Section 2: 訂購專用商品清單 (已選入的商品與專屬設定) */}
       <section className="rounded-[8px] border border-line bg-white p-4 shadow-sm md:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 pb-3 md:pb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="mb-0 text-[18px] font-bold text-dark">
-                預購訂購商品
-              </h3>
-              <span className="rounded-[8px] bg-primary-soft px-3 py-1 text-[12px] font-bold text-primary">
-                已選 {selectedProductList.length} 項
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {onReloadProducts && (
-              <button
-                type="button"
-                className="outline text-[13px]"
-                onClick={() => setCreatingOptions(true)}
-                disabled={saving}
-              >
-                <ImageIcon size={16} />
-                整圖多款上架
-              </button>
-            )}
-            {onReloadProducts && (
-              <button
-                type="button"
-                className="outline text-[13px]"
-                onClick={() => setImportingPreorders(true)}
-                disabled={saving}
-              >
-                <ScanText size={16} />
-                文字批量上架
-              </button>
-            )}
-            <button
-              type="button"
-              className="outline text-[13px]"
-              onClick={() => setCreatingPreorder(true)}
-            >
-              <PackagePlus size={16} className="text-primary" />
-              <span className="sm:hidden">新增預購商品</span>
-              <span className="hidden sm:inline">
-                新增預購商品（不用先開庫存）
-              </span>
-            </button>
-            {selectedProductList.length > 0 && (
-              <button
-                type="button"
-                className="outline text-[13px] text-danger hover:border-danger hover:bg-danger-soft"
-                onClick={clearAllSelected}
-              >
-                <Trash2 size={15} />
-                清空已選商品
-              </button>
-            )}
-          </div>
-        </div>
+        <ProductSelectionHeader
+          title="預購訂購商品"
+          count={selectedProductList.length}
+          onImageBatch={
+            onReloadProducts ? () => setCreatingOptions(true) : undefined
+          }
+          onTextBatch={
+            onReloadProducts ? () => setImportingPreorders(true) : undefined
+          }
+          batchDisabled={saving}
+          onClear={clearAllSelected}
+          onCreate={() => setCreatingPreorder(true)}
+          createLabel="新增預購商品"
+          createHint="（不用先開庫存）"
+        />
 
         {onReloadProducts && (
           <p className="mb-0 mt-3 text-[12px] leading-6 text-muted">
@@ -698,6 +669,11 @@ export function ClaimProductSettings({
         {batchMessage && (
           <p role="status" className="mt-3 text-[13px] text-primary">
             {batchMessage}
+          </p>
+        )}
+        {imageError && (
+          <p role="alert" className="mt-3 text-[13px] text-danger">
+            {imageError}
           </p>
         )}
         {hasUnsavedProducts &&
@@ -729,80 +705,63 @@ export function ClaimProductSettings({
                 !draft.isEnabled;
 
               return (
-                <div
+                <OrderProductCard
                   key={id}
-                  className={`relative rounded-[8px] border p-3 shadow-sm transition md:p-4 ${
-                    draft.isEnabled
-                      ? "border-primary/40 bg-white hover:border-primary"
-                      : "border-line bg-light/60"
-                  }`}
-                >
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 lg:flex lg:items-center lg:justify-between lg:gap-4">
-                    {/* Product Master Info */}
-                    <div className="flex min-w-0 items-center gap-2.5 lg:w-1/3 lg:gap-3">
-                      {product.thumbnail || product.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          className="size-12 shrink-0 rounded-[8px] border border-line bg-light object-cover md:size-14 lg:size-16"
-                          src={product.thumbnail || product.image}
-                          alt=""
-                        />
-                      ) : (
-                        <span className="grid size-12 shrink-0 place-items-center rounded-[8px] border border-line bg-light text-muted md:size-14 lg:size-16">
-                          <ImageIcon size={22} aria-hidden="true" />
+                  enabled={draft.isEnabled}
+                  image={product.thumbnail || product.image}
+                  onImage={
+                    onReloadProducts
+                      ? (file) => void replaceImage(product, file)
+                      : undefined
+                  }
+                  imageBusy={uploadingImageId === id}
+                  name={product.name}
+                  metadata={[product.id, product.work, product.size]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  summary={
+                    <>
+                      {" "}
+                      <AvailabilitySwitch
+                        inline
+                        hideLabel
+                        label={`${product.name}開放訂購`}
+                        enabled={draft.isEnabled}
+                        busy={false}
+                        disabled={saving}
+                        enabledText="開放訂購"
+                        disabledText="暫停訂購"
+                        onToggle={() => toggleProductAvailability(id)}
+                      />
+                      <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-muted sm:mt-1 sm:gap-2 sm:text-[12px]">
+                        <span className="shrink-0">
+                          原價 {currency.format(product.price)}
                         </span>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <span className="block truncate text-[11px] font-semibold text-muted">
-                          {product.id} · {product.work}
-                          {product.size ? ` · ${product.size}` : ""}
-                        </span>
-                        <h4
-                          className="mb-0 truncate text-[14px] font-bold text-dark"
-                          title={product.name}
+                        <span className="shrink-0">·</span>
+                        <span
+                          className={`min-w-0 truncate font-medium ${
+                            product.stock > 0
+                              ? "text-success"
+                              : "text-amber-600"
+                          }`}
                         >
-                          {product.name}
-                        </h4>
-                        <AvailabilitySwitch
-                          inline
-                          hideLabel
-                          label={`${product.name}開放訂購`}
-                          enabled={draft.isEnabled}
-                          busy={false}
-                          disabled={saving}
-                          enabledText="開放訂購"
-                          disabledText="暫停訂購"
-                          onToggle={() => toggleProductAvailability(id)}
-                        />
-                        <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-muted sm:mt-1 sm:gap-2 sm:text-[12px]">
-                          <span className="shrink-0">
-                            原價 {currency.format(product.price)}
+                          <span className="sm:hidden">
+                            {product.stock > 0
+                              ? `現貨 ${product.stock}`
+                              : "預購未入庫"}
                           </span>
-                          <span className="shrink-0">·</span>
-                          <span
-                            className={`min-w-0 truncate font-medium ${
-                              product.stock > 0
-                                ? "text-success"
-                                : "text-amber-600"
-                            }`}
-                          >
-                            <span className="sm:hidden">
-                              {product.stock > 0
-                                ? `現貨 ${product.stock}`
-                                : "預購未入庫"}
-                            </span>
-                            <span className="hidden sm:inline">
-                              {product.stock > 0
-                                ? `主檔現貨 ${product.stock} 件（訂購不扣）`
-                                : "預購｜尚未入庫"}
-                            </span>
+                          <span className="hidden sm:inline">
+                            {product.stock > 0
+                              ? `主檔現貨 ${product.stock} 件（訂購不扣）`
+                              : "預購｜尚未入庫"}
                           </span>
-                        </div>
+                        </span>
                       </div>
-                    </div>
-
-                    {/* Actions stay beside the product summary on narrow screens. */}
-                    <div className="flex shrink-0 items-center gap-1.5 lg:order-3 lg:gap-2">
+                    </>
+                  }
+                  actions={
+                    <>
+                      {" "}
                       {onReloadProducts && (
                         <button
                           type="button"
@@ -854,73 +813,64 @@ export function ClaimProductSettings({
                       >
                         <Trash2 size={15} />
                       </button>
-                    </div>
-
-                    {/* Claim Specific Form Fields */}
-                    <div className="col-span-2 grid min-w-0 grid-cols-2 gap-2.5 lg:order-2 lg:w-1/2 lg:flex-1 lg:grid-cols-3 lg:gap-3">
-                      <div className="col-span-2 min-w-0 lg:col-span-1">
-                        <span className="mb-1 block text-[11px] font-bold text-dark">
-                          商品名稱
-                        </span>
-                        <button
-                          type="button"
-                          className="outline min-h-10 w-full justify-start text-left text-[13px]"
-                          onClick={() => setEditingProduct(product)}
-                          disabled={saving || !onReloadProducts}
-                          aria-label={`修改 ${product.name} 的商品名稱`}
-                        >
-                          <Pencil size={14} className="shrink-0" />
-                          <span className="break-words">{product.name}</span>
-                        </button>
-                        <small className="mt-1 block text-[11px] text-muted">
-                          與商品資訊共用，修改後同步所有訂購頁。
-                        </small>
-                        {selectedProductList.length > 1 &&
-                          product.preorderItemName === "" && (
-                            <small className="mt-1 block text-[11px] text-danger">
-                              缺少品項名稱
-                            </small>
-                          )}
-                      </div>
-
-                      <label className="block">
-                        <span className="mb-1 block text-[11px] font-bold text-dark">
-                          訂購金額 (TWD)
-                        </span>
-                        <input
-                          className="h-10 w-full min-w-0 rounded-[8px] border border-line bg-white px-3 text-[16px] font-medium lg:text-[13px]"
-                          type="number"
-                          min="0"
-                          max="9999999999.99"
-                          step="0.01"
-                          value={draft.price}
-                          onChange={(e) =>
-                            updateDraft(id, "price", e.target.value)
-                          }
-                          aria-label={`${product.name}訂購金額`}
-                        />
-                      </label>
-
-                      <label className="block">
-                        <span className="mb-1 block text-[11px] font-bold text-dark">
-                          單次限購數量
-                        </span>
-                        <input
-                          className="h-10 w-full min-w-0 rounded-[8px] border border-line bg-white px-3 text-[16px] font-medium lg:text-[13px]"
-                          type="number"
-                          min="1"
-                          max="99"
-                          step="1"
-                          value={draft.maxQuantity}
-                          onChange={(e) =>
-                            updateDraft(id, "maxQuantity", e.target.value)
-                          }
-                          aria-label={`${product.name}單次數量上限`}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </div>
+                    </>
+                  }
+                >
+                  {" "}
+                  <ProductNameField
+                    label={`${product.name}商品名稱`}
+                    value={product.preorderItemName ?? product.name}
+                    prefix={
+                      product.preorderItemName !== undefined
+                        ? buildPreorderProductName(
+                            product.country,
+                            product.work,
+                          )
+                        : undefined
+                    }
+                    required={product.preorderItemName === undefined}
+                    busy={saving || !onReloadProducts}
+                    error={
+                      selectedProductList.length > 1 &&
+                      product.preorderItemName === ""
+                        ? "缺少品項名稱"
+                        : undefined
+                    }
+                    onSave={(name) => renameProduct(product, name)}
+                  />
+                  <label className="block">
+                    <span className="mb-1 block text-[11px] font-bold text-dark">
+                      訂購金額 (TWD)
+                    </span>
+                    <input
+                      className="h-10 w-full min-w-0 rounded-[8px] border border-line bg-white px-3 text-[16px] font-medium lg:text-[13px]"
+                      type="number"
+                      min="0"
+                      max="9999999999.99"
+                      step="0.01"
+                      value={draft.price}
+                      onChange={(e) => updateDraft(id, "price", e.target.value)}
+                      aria-label={`${product.name}訂購金額`}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-[11px] font-bold text-dark">
+                      單次限購數量
+                    </span>
+                    <input
+                      className="h-10 w-full min-w-0 rounded-[8px] border border-line bg-white px-3 text-[16px] font-medium lg:text-[13px]"
+                      type="number"
+                      min="1"
+                      max="99"
+                      step="1"
+                      value={draft.maxQuantity}
+                      onChange={(e) =>
+                        updateDraft(id, "maxQuantity", e.target.value)
+                      }
+                      aria-label={`${product.name}單次數量上限`}
+                    />
+                  </label>
+                </OrderProductCard>
               );
             })}
           </div>
@@ -928,177 +878,12 @@ export function ClaimProductSettings({
       </section>
 
       {/* Section 3: 從既有商品主檔帶入訂購資料 */}
-      <section className="rounded-[8px] border border-line bg-white p-4 shadow-sm md:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="mb-0 text-[18px] font-bold text-dark">
-              帶入既有商品資料
-            </h3>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className="outline text-[12px]"
-              onClick={addAllFiltered}
-              disabled={filteredInventoryProducts.every(
-                (p) => p.dbId && selectedIds.has(p.dbId),
-              )}
-            >
-              <Plus size={15} />
-              加入所有篩選結果
-            </button>
-          </div>
-        </div>
-
-        {/* Filters Toolbar */}
-        <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-3">
-          <SearchField
-            className="w-full"
-            value={searchQuery}
-            onChange={setSearchQuery}
-            label="搜尋品名、作品、SKU 或類別"
-            placeholder="搜尋品名、作品、SKU 或類別…"
-            shortcut
-          />
-
-          <div className="flex h-11 min-w-0 items-center gap-1 overflow-hidden rounded-[8px] border border-line p-1">
-            <button
-              type="button"
-              className={`h-9 min-w-0 flex-1 rounded-[8px] px-2.5 text-[12px] font-medium transition sm:flex-none ${
-                scopeFilter === "all"
-                  ? "bg-primary text-white"
-                  : "text-muted hover:bg-light"
-              }`}
-              onClick={() => setScopeFilter("all")}
-            >
-              全部
-            </button>
-            <button
-              type="button"
-              className={`h-9 min-w-0 flex-1 rounded-[8px] px-2.5 text-[12px] font-medium transition sm:flex-none ${
-                scopeFilter === "unselected"
-                  ? "bg-primary text-white"
-                  : "text-muted hover:bg-light"
-              }`}
-              onClick={() => setScopeFilter("unselected")}
-            >
-              未加入
-            </button>
-            <button
-              type="button"
-              className={`h-9 min-w-0 flex-1 rounded-[8px] px-2.5 text-[12px] font-medium transition sm:flex-none ${
-                scopeFilter === "selected"
-                  ? "bg-primary text-white"
-                  : "text-muted hover:bg-light"
-              }`}
-              onClick={() => setScopeFilter("selected")}
-            >
-              已選入
-            </button>
-          </div>
-
-          {categories.length > 2 && (
-            <div className="flex h-11 min-w-0 items-center gap-1 overflow-hidden rounded-[8px] border border-line p-1 sm:max-w-[190px]">
-              <Filter size={14} className="ml-1.5 shrink-0 text-muted" />
-              <select
-                className="h-full min-w-0 flex-1 border-0 bg-transparent pr-2 text-[16px] font-medium text-dark outline-none sm:text-[12px]"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-              >
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
-
-        {/* Inventory Products Grid */}
-        <div className="mt-4 max-h-[440px] space-y-2 overflow-y-auto pr-1">
-          {filteredInventoryProducts.length === 0 ? (
-            <p className="py-8 text-center text-[13px] text-muted">
-              沒有符合條件的商品資料
-            </p>
-          ) : (
-            filteredInventoryProducts.map((product) => {
-              const id = product.dbId;
-              if (!id) return null;
-              const isSelected = selectedIds.has(id);
-
-              return (
-                <div
-                  key={id}
-                  className={`flex items-center justify-between gap-3 rounded-[8px] border px-3.5 py-2.5 transition ${
-                    isSelected
-                      ? "border-primary/50 bg-primary-soft/40"
-                      : "border-line bg-white hover:border-primary/60"
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    {product.thumbnail || product.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        className="size-11 shrink-0 rounded-[8px] bg-light object-cover border border-line"
-                        src={product.thumbnail || product.image}
-                        alt=""
-                      />
-                    ) : (
-                      <span className="grid size-11 shrink-0 place-items-center rounded-[8px] bg-light text-muted border border-line">
-                        <ImageIcon size={18} aria-hidden="true" />
-                      </span>
-                    )}
-                    <div className="min-w-0">
-                      <b className="block truncate text-[13px] text-dark">
-                        {product.name}
-                      </b>
-                      <small className="block truncate text-[11px] text-muted">
-                        {product.id} · {product.work} · 原價{" "}
-                        {currency.format(product.price)} ·{" "}
-                        <span
-                          className={
-                            product.stock > 0
-                              ? "text-success"
-                              : "text-amber-600"
-                          }
-                        >
-                          {product.stock > 0
-                            ? `主檔庫存 ${product.stock}（訂購不扣）`
-                            : "尚未入庫（可預購）"}
-                        </span>
-                      </small>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2">
-                    {isSelected ? (
-                      <button
-                        type="button"
-                        className="outline text-[12px] text-primary hover:text-danger hover:border-danger hover:bg-danger-soft"
-                        onClick={() => toggleProduct(id)}
-                      >
-                        <Check size={14} className="text-primary" />
-                        已在訂購頁
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="outline text-[12px]"
-                        onClick={() => toggleProduct(id)}
-                      >
-                        <Plus size={14} />
-                        加入訂購
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </section>
+      <InventoryProductPicker
+        products={products}
+        selectedIds={selectedIds}
+        onToggle={toggleProduct}
+        onAddAll={addAllFiltered}
+      />
 
       {/* Keep actions in normal flow on small screens so they never cover content. */}
       <div className="claim-fixed-actions rounded-[8px] border border-line bg-white lg:rounded-none lg:border-x-0 lg:border-b-0 lg:bg-white/95 lg:backdrop-blur-md">

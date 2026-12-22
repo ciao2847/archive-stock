@@ -8,11 +8,16 @@ import {
 
 const 小晴 = { id: "c1", name: "林小晴", nickname: "小晴" };
 const 小晴2 = { id: "c2", name: "小晴", nickname: null };
-const 阿明 = { id: "c3", name: "阿明", nickname: null };
+const 阿明 = { id: "c3", name: "阿明", nickname: null, identity:"verified-1" };
+// 同名且具相同已核對識別鍵的重複建檔。
+const 阿明2 = { id: "c4", name: "阿明", nickname: null, identity:"verified-1" };
+const mike = { id: "c5", name: "mike", nickname: null };
+const mikee = { id: "c6", name: "mikee", nickname: null };
 const order = (o: Partial<Order> & Pick<Order, "id" | "orderNo">): Order => ({
   status: "pending",
   paid: false,
   createdAt: "2026-12-22T02:00:00Z",
+  shippedAt: null,
   discount: 0,
   shippingIncome: 0,
   customer: null,
@@ -45,11 +50,12 @@ const orders: Order[] = [
     customer: 阿明,
     items: [{ sku: "K1", name: "波奇塔鑰匙圈", quantity: 1, packed: 0, unitPrice: 100 }],
   }),
+  order({ id: "o5", orderNo: "A005", customer: 阿明2, paid: true, status: "shipped", createdAt: "2026-12-20T02:00:00Z", shippedAt: "2026-12-21T03:00:00Z", items: [{ sku: "A000699", name: "奇異博士 反轉", quantity: 1, packed: 1, unitPrice: 300 }] }),
   order({ id: "o4", orderNo: "A004", customer: 小晴2, paid: true, status: "shipped", createdAt: "2026-12-20T02:00:00Z" }),
 ];
 const searched: string[] = [];
 const store: Store = {
-  customers: async () => [小晴, 小晴2, 阿明],
+  customers: async () => [小晴, 小晴2, 阿明, 阿明2, mike, mikee],
   orders: async (f = {}) =>
     orders.filter(
       (o) =>
@@ -167,16 +173,36 @@ test("寫入與越界問題不執行", async () => {
 test("問題裡有客人名稱就查這位客人；完全看不懂時說不懂", async () => {
   const history = await ask("幫我撈取阿明總歷史訂單");
   assert.equal(history.action, "customer.payments");
-  assert.equal(history.answer, "阿明有 1 筆訂單，其中 1 筆尚未付款，共 100 元。");
+  assert.equal(history.answer, "阿明有 2 筆訂單，其中 1 筆尚未付款，共 100 元。");
   assert.deepEqual(history.subject, { kind: "customer", id: "c3", label: "阿明" });
+  assert.equal(history.lines!.length, 2);
   assert.match(history.lines![0], /^2026\/12\/22 · A003 · 待付款 · 待處理 · 100 元$/);
-  assert.equal((await ask("阿明")).answer, "阿明有 1 筆訂單，其中 1 筆尚未付款，共 100 元。");
+  assert.equal((await ask("阿明")).answer, "阿明有 2 筆訂單，其中 1 筆尚未付款，共 100 元。");
+  assert.equal((await ask("阿明還沒付多少")).state, "ok");
+  // 名字不同（mike／mikee）才請使用者選；打完整名字就只查那一位。
+  assert.equal((await ask("mikee")).answer, "mikee目前沒有有效訂單。");
+  assert.equal((await ask("mike買過什麼")).answer, "mike目前沒有有效訂單。");
+  assert.equal((await ask("mik買過什麼")).choices?.length, 2);
   assert.equal((await ask("阿明買過什麼")).action, "customer.purchases");
   const dup = await ask("小晴");
   assert.equal(dup.state, "clarify");
   assert.equal(dup.choices?.length, 2);
   const unknown = await ask("賴瑞");
   assert.equal(unknown.answer, "目前小助手不懂你的問題。可以試試「誰還沒付款？」、「某位客人買過哪些商品？」或「電次的商品有幾個？」");
-  assert.equal((await ask("幫我撈取賴瑞總歷史訂單")).state, "unsupported");
+  // 名字抓得到但不是客人：直接說找不到這位客人。
+  assert.equal((await ask("幫我撈取賴瑞總歷史訂單")).answer, "找不到名稱是「賴瑞」的客人。");
   assert.equal((await ask("不存在的立牌還有貨嗎")).state, "search");
+});
+
+test("「什麼時候出庫的」接著上一題的客人，列出每筆訂單的出貨日期", async () => {
+  const s = { subject: { kind: "customer", id: "c3" }, last: "customer.purchases", outcome: "ok" } as const;
+  for (const q of ["什麼時候出庫的", "什麼時候出酷的", "何時寄出", "已經寄了哪些"]) {
+    const r = await ask(q, s);
+    assert.equal(r.action, "customer.shipping", q);
+    assert.equal(r.answer, "阿明有 2 筆訂單：1 筆尚未出貨（共 1 件未包），1 筆已出貨。", q);
+    assert.deepEqual(r.lines, [
+      "A003 · 未出貨（待處理，待付款，未包 1 件） · 波奇塔鑰匙圈",
+      "A005 · 2026/12/21 出貨 · 奇異博士 反轉",
+    ]);
+  }
 });

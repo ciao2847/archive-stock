@@ -1,3 +1,5 @@
+import { hasWebpEncoder } from "./transcode.mjs";
+import { mediaBinary } from "./binaries.mjs";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -7,6 +9,16 @@ async function main() {
   const configPath =
     process.env.MEDIA_WORKER_ENV_FILE || resolve(".env.media-worker");
   if (existsSync(configPath)) process.loadEnvFile(configPath);
+  else if (process.env.MEDIA_WORKER_ENV_FILE)
+    throw new Error("指定的影片處理設定檔不存在。");
+  else if (
+    !process.env.SUPABASE_URL &&
+    !process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    !process.env.SUPABASE_SECRET_KEY &&
+    !process.env.SUPABASE_SERVICE_ROLE_KEY &&
+    existsSync(".env.local")
+  )
+    process.loadEnvFile(".env.local");
   const url = (
     process.env.SUPABASE_URL ||
     process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -40,21 +52,9 @@ async function main() {
     );
   process.env.SUPABASE_URL = url;
   process.env.SUPABASE_SECRET_KEY = secret;
-  for (const [variable, fallback, cached] of [
-    [
-      "FFMPEG_BIN",
-      "ffmpeg",
-      ".local/media-tools/node_modules/ffmpeg-static/ffmpeg",
-    ],
-    [
-      "FFPROBE_BIN",
-      "ffprobe",
-      ".local/media-tools/node_modules/@ffprobe-installer/darwin-arm64/ffprobe",
-    ],
-  ]) {
-    const binary =
-      process.env[variable] ||
-      (existsSync(cached) ? resolve(cached) : fallback);
+  for (const fallback of ["ffmpeg", "ffprobe"]) {
+    const variable = fallback.toUpperCase() + "_BIN";
+    const binary = mediaBinary(fallback);
     const check = spawnSync(binary, ["-version"], {
       stdio: "ignore",
       timeout: 10000,
@@ -64,6 +64,10 @@ async function main() {
         `無法執行 ${fallback}，請安裝轉檔工具或設定 ${variable}。尚未取出任何影片任務。`,
       );
     process.env[variable] = binary;
+  }
+  if (!hasWebpEncoder(process.env.FFMPEG_BIN)) {
+    const { default: sharp } = await import("sharp");
+    if (!sharp.format.webp.output.file) throw new Error("缺少 WebP 封面編碼器");
   }
   const db = createClient(url, secret, {
     auth: { persistSession: false, autoRefreshToken: false },

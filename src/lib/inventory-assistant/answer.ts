@@ -7,11 +7,21 @@
 import { getCurrentPeriod } from "../accounting.ts";
 import { getTaipeiDay } from "../stall-sales.ts";
 import type { SearchResult } from "../poster-search/contract.ts";
-import { questions, type Action, type Subject } from "./contract.ts";
+import {
+  questions,
+  type Action,
+  type Subject,
+  type Domain,
+} from "./contract.ts";
 import { parseQuestion } from "./parse-question.ts";
 import { rankActions } from "./rank-actions.ts";
 
-export type Customer = { id: string; name: string; nickname: string | null };
+export type Customer = {
+  id: string;
+  name: string;
+  nickname: string | null;
+  identity?: string;
+};
 export type OrderLine = {
   sku: string;
   name: string;
@@ -24,7 +34,10 @@ export type Order = {
   orderNo: string;
   status: string;
   paid: boolean;
+  received?: number;
+  sourceTotal?: number;
   createdAt: string;
+  shippedAt: string | null;
   discount: number;
   shippingIncome: number;
   customer: Customer | null;
@@ -55,7 +68,10 @@ export type Settlement = { settlementNo: string; revenue: number };
 export type Store = {
   customers: () => Promise<Customer[]>;
   /** 有效訂單：未刪除、未取消。 */
-  orders: (filter?: { customerId?: string; orderId?: string }) => Promise<Order[]>;
+  orders: (filter?: {
+    customerId?: string;
+    orderId?: string;
+  }) => Promise<Order[]>;
   forms: () => Promise<Form[]>;
   procurement: (formId: number) => Promise<Procurement>;
   products: () => Promise<Product[]>;
@@ -66,6 +82,9 @@ export type Store = {
 
 export type Ref = { kind: Subject; id: string; label: string };
 export type Ask = {
+  page?: Domain;
+  offset?: number;
+  unshipped?: boolean;
   question?: string;
   action?: Action;
   subject?: Pick<Ref, "kind" | "id">;
@@ -78,6 +97,9 @@ export type Reply = {
   answer?: string;
   lines?: string[];
   more?: number;
+  next?: number;
+  total?: number;
+  unshipped?: boolean;
   choices?: { label: string; reference: string }[];
   subject?: Ref;
   search?: SearchResult;
@@ -115,8 +137,10 @@ const SEARCH = new Set<Action>([
   "character.stock",
 ]);
 const UNSUPPORTED: Partial<Record<Action, string>> = {
-  "character.works": "目前還沒有角色與作品的對應資料，可以改問「小藍有哪些商品？」。",
-  "work.characters": "目前還沒有作品與角色的對應資料，可以改問「這部作品有哪些商品？」。",
+  "character.works":
+    "目前還沒有角色與作品的對應資料，可以改問「小藍有哪些商品？」。",
+  "work.characters":
+    "目前還沒有作品與角色的對應資料，可以改問「這部作品有哪些商品？」。",
   "product.variants": "版本查詢尚未開放，可以直接搜尋商品名稱。",
   "finance.period": "本期帳務還沒結算，請到帳務頁查看；目前只能查上期結算。",
   "finance.unsettled": "未結算訂單請到帳務頁查看；目前只能查上期結算。",
@@ -135,7 +159,7 @@ const STATUS: Record<string, string> = {
   packed: "已包貨",
   shipped: "已出貨",
 };
-const MAX_LINES = 30;
+const MAX_LINES = 20;
 export const NOT_UNDERSTOOD =
   "目前小助手不懂你的問題。可以試試「誰還沒付款？」、「某位客人買過哪些商品？」或「電次的商品有幾個？」";
 /** 看起來在問商品：找不到時說「找不到商品」，而不是「不懂」。 */
@@ -145,25 +169,56 @@ const PRODUCT_HINT =
 const GENERIC_CLARIFY = /^要查哪一位客人/;
 
 const norm = (s: string) =>
-  s.normalize("NFKC").toLowerCase().replace(/[\s#＃]/g, "");
+  s
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s#＃]/g, "");
 const money = (n: number) =>
   (Math.round(n * 100) / 100).toLocaleString("zh-TW") + " 元";
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei" });
+/** 訂單內容摘要：第一件商品名稱，多件時加「等 N 件」。 */
+const contents = (o: Order) => {
+  const n = o.items.reduce((a, i) => a + i.quantity, 0);
+  const first = o.items[0]?.name || o.items[0]?.sku || "（無明細）";
+  return n > 1 ? `${first} 等 ${n} 件` : first;
+};
 const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0);
 export const orderTotal = (o: Order) =>
+  o.sourceTotal ??
   Math.round(
     (sum(o.items.map((i) => i.quantity * i.unitPrice)) +
       o.shippingIncome -
       o.discount) *
       100,
   ) / 100;
+const outstanding = (o: Order) =>
+  o.paid
+    ? 0
+    : Math.max(0, Math.round((orderTotal(o) - (o.received ?? 0)) * 100) / 100);
 const customerLabel = (c: Customer | null) =>
   c ? c.nickname?.trim() || c.name : "未填寫客人";
 const fullLabel = (c: Customer) =>
   c.nickname?.trim() && c.nickname.trim() !== c.name
     ? `${c.name}（${c.nickname.trim()}）`
     : c.name;
+// 只用同庫中核對過的識別鍵連結重複建檔。未確認時保留獨立客人。
+const identity = (c: Customer) =>
+  c.identity ? JSON.stringify([norm(fullLabel(c)), c.identity]) : "id:" + c.id;
+function distinct(rows: Customer[]) {
+  const seen = new Set<string>();
+  return rows.filter((c) => !seen.has(identity(c)) && seen.add(identity(c)));
+}
+function customerChoices(hits: Customer[]) {
+  const labels = hits.map(fullLabel);
+  return hits.slice(0, 20).map((c, i) => ({
+    label:
+      labels.indexOf(labels[i]) === labels.lastIndexOf(labels[i])
+        ? labels[i]
+        : labels[i] + " · 選項 " + (i + 1),
+    reference: "customer:" + c.id,
+  }));
+}
 const productLabel = (p: { sku: string; name: string }) =>
   [p.sku, p.name].filter(Boolean).join(" ");
 const kindOf = (a: Action) => {
@@ -173,10 +228,13 @@ const kindOf = (a: Action) => {
     : (d as Subject);
 };
 
-function limit(lines: string[]) {
-  return lines.length > MAX_LINES
-    ? { lines: lines.slice(0, MAX_LINES), more: lines.length - MAX_LINES }
-    : { lines };
+function limit(lines: string[], offset: number) {
+  const end = offset + MAX_LINES;
+  return {
+    lines: lines.slice(offset, end),
+    total: lines.length,
+    ...(lines.length > end ? { next: end } : {}),
+  };
 }
 
 /** 名稱相符：先找完全相同，沒有才找包含。 */
@@ -199,11 +257,7 @@ async function resolve(
   term: string | undefined,
   selected: Ask["subject"],
 ): Promise<Found> {
-  const pick = <T>(
-    rows: T[],
-    toRef: (row: T) => Ref,
-    what: string,
-  ): Found => {
+  const pick = <T>(rows: T[], toRef: (row: T) => Ref, what: string): Found => {
     if (!rows.length)
       return {
         reply: {
@@ -234,10 +288,20 @@ async function resolve(
     const hits = id
       ? rows.filter((c) => c.id === id)
       : match(rows, term ?? "", (c) => [c.name, c.nickname ?? ""]);
-    return pick(hits, (c) => ({ kind, id: c.id, label: fullLabel(c) }), "客人");
+    const matches = distinct(hits);
+    const result = pick(
+      matches,
+      (c) => ({ kind, id: c.id, label: fullLabel(c) }),
+      "客人",
+    );
+    if ("reply" in result && result.reply.choices)
+      result.reply.choices = customerChoices(matches);
+    return result;
   }
   if (kind === "order") {
-    const rows = id ? await store.orders({ orderId: id }) : await store.orders();
+    const rows = id
+      ? await store.orders({ orderId: id })
+      : await store.orders();
     const hits = id ? rows : match(rows, term ?? "", (o) => [o.orderNo]);
     return pick(
       hits,
@@ -265,10 +329,18 @@ async function resolve(
     const hits = id
       ? rows.filter((p) => p.id === id)
       : match(rows, term ?? "", (p) => [p.sku, p.name]);
-    return pick(hits, (p) => ({ kind, id: p.id, label: productLabel(p) }), "商品");
+    return pick(
+      hits,
+      (p) => ({ kind, id: p.id, label: productLabel(p) }),
+      "商品",
+    );
   }
   return {
-    reply: { state: "unsupported", action, answer: UNSUPPORTED[action] ?? "這類問題尚未開放。" },
+    reply: {
+      state: "unsupported",
+      action,
+      answer: UNSUPPORTED[action] ?? "這類問題尚未開放。",
+    },
   };
 }
 
@@ -283,6 +355,8 @@ async function report(
   ref: Ref | undefined,
   admin: boolean,
   now: Date,
+  unshipped = false,
+  offset = 0,
 ): Promise<Omit<Reply, "suggestions">> {
   const base = { action, asOf: now.toISOString() };
   const empty = (answer: string, source: string) => ({
@@ -296,7 +370,8 @@ async function report(
     ...base,
     state: "ok" as const,
     answer,
-    ...limit(lines),
+    ...limit(lines, offset),
+    ...(unshipped && action === "orders.pending" ? { unshipped: true } : {}),
     source,
     subject: ref,
   });
@@ -306,14 +381,14 @@ async function report(
     if (!unpaid.length) return empty("目前沒有未付款的訂單。", "有效訂單");
     const groups = new Map<string, Order[]>();
     for (const o of unpaid) {
-      const key = o.customer?.id ?? "none";
+      const key = o.customer ? identity(o.customer) : "unassigned:" + o.id;
       groups.set(key, [...(groups.get(key) ?? []), o]);
     }
     const lines = [...groups.values()]
       .map((os) => ({
         who: customerLabel(os[0].customer),
         os,
-        total: sum(os.map(orderTotal)),
+        total: sum(os.map(outstanding)),
       }))
       .sort((a, b) => b.total - a.total)
       .map(
@@ -321,17 +396,35 @@ async function report(
           `${who}：${os.length} 筆（${os.map((o) => o.orderNo).join("、")}），共 ${money(total)}`,
       );
     return ok(
-      `目前有 ${groups.size} 位客人尚未付款，共 ${unpaid.length} 筆訂單，未付金額合計 ${money(sum(unpaid.map(orderTotal)))}。`,
+      `目前有 ${groups.size} 位客人尚未付款，共 ${unpaid.length} 筆訂單，未付金額合計 ${money(sum(unpaid.map(outstanding)))}。`,
       lines,
       "有效訂單的付款狀態",
     );
   }
   if (action === "orders.pending") {
+    if (unshipped) {
+      const orders = (await store.orders()).filter(
+        (o) => o.status !== "shipped",
+      );
+      if (!orders.length) return empty("目前沒有待出貨的訂單。", "有效訂單");
+      return ok(
+        `目前有 ${orders.length} 筆訂單尚未出貨。`,
+        orders.map(
+          (o) =>
+            `${o.orderNo} · ${customerLabel(o.customer)} · ${STATUS[o.status] ?? o.status} · ${o.paid ? "已付款" : "待付款"}`,
+        ),
+        "有效訂單的出貨紀錄",
+      );
+    }
     // 與包貨頁相同：只有已付款、待處理或包貨中的訂單可以包貨。
     const rows = (await store.orders()).filter(
-      (o) => o.paid && (o.status === "pending" || o.status === "packing"),
+      (o) =>
+        o.paid &&
+        o.items.some((i) => i.packed < i.quantity) &&
+        (o.status === "pending" || o.status === "packing"),
     );
-    if (!rows.length) return empty("目前沒有等候包貨的已付款訂單。", "有效訂單");
+    if (!rows.length)
+      return empty("目前沒有等候包貨的已付款訂單。", "有效訂單");
     const left = (o: Order) => sum(o.items.map((i) => i.quantity - i.packed));
     return ok(
       `目前有 ${rows.length} 筆已付款訂單等候包貨，共 ${sum(rows.map(left))} 件未包。`,
@@ -349,11 +442,19 @@ async function report(
         Date.parse(o.createdAt) >= Date.parse(day.start) &&
         Date.parse(o.createdAt) < Date.parse(day.end),
     ).length;
-    return ok(`今天（${day.date}，台北時間）有 ${n} 筆有效訂單。`, [], "有效訂單");
+    return ok(
+      `今天（${day.date}，台北時間）有 ${n} 筆有效訂單。`,
+      [],
+      "有效訂單",
+    );
   }
   if (action === "finance.history") {
     if (!admin)
-      return { ...base, state: "unsupported", answer: "上期結算只有管理員可以查詢。" };
+      return {
+        ...base,
+        state: "unsupported",
+        answer: "上期結算只有管理員可以查詢。",
+      };
     const { start, end } = previousPeriod(now);
     const rows = await store.settlements(start, end);
     if (!rows.length)
@@ -366,18 +467,40 @@ async function report(
       "雙月結算快照",
     );
   }
-  if (!ref) return { ...base, state: "clarify", answer: "請先說出要查的名稱。" };
+  if (!ref)
+    return { ...base, state: "clarify", answer: "請先說出要查的名稱。" };
 
   if (action.startsWith("customer.")) {
-    const orders = await store.orders({ customerId: ref.id });
+    const everyone = await store.customers();
+    const me = everyone.find((c) => c.id === ref.id);
+    const ids = new Set(
+      me
+        ? everyone.filter((c) => identity(c) === identity(me)).map((c) => c.id)
+        : [ref.id],
+    );
+    const orders =
+      ids.size > 1
+        ? (await store.orders()).filter(
+            (o) => o.customer && ids.has(o.customer.id),
+          )
+        : await store.orders({ customerId: ref.id });
     const who = ref.label;
     if (!orders.length) return empty(`${who}目前沒有有效訂單。`, "有效訂單");
     if (action === "customer.purchases") {
+      if (orders.some((o) => !o.items.length))
+        return {
+          ...base,
+          state: "unsupported",
+          answer: "部分訂單缺少可核對的商品明細，無法完整統計。",
+        };
       const items = new Map<string, OrderLine>();
       for (const i of orders.flatMap((o) => o.items)) {
         const key = i.sku || i.name;
         const prev = items.get(key);
-        items.set(key, prev ? { ...prev, quantity: prev.quantity + i.quantity } : { ...i });
+        items.set(
+          key,
+          prev ? { ...prev, quantity: prev.quantity + i.quantity } : { ...i },
+        );
       }
       const all = [...items.values()];
       return ok(
@@ -390,25 +513,36 @@ async function report(
       const unpaid = orders.filter((o) => !o.paid);
       return ok(
         unpaid.length
-          ? `${who}有 ${orders.length} 筆訂單，其中 ${unpaid.length} 筆尚未付款，共 ${money(sum(unpaid.map(orderTotal)))}。`
+          ? `${who}有 ${orders.length} 筆訂單，其中 ${unpaid.length} 筆尚未付款，共 ${money(sum(unpaid.map(outstanding)))}。`
           : `${who}的 ${orders.length} 筆訂單都已付款。`,
         orders.map(
           (o) =>
-            `${day(o.createdAt)} · ${o.orderNo} · ${o.paid ? "已付款" : "待付款"} · ${STATUS[o.status] ?? o.status} · ${money(orderTotal(o))}`,
+            `${day(o.createdAt)} · ${o.orderNo} · ${o.paid ? "已付款" : "待付款"} · ${STATUS[o.status] ?? o.status} · ${money(orderTotal(o))}${o.received && !o.paid ? " · 尚欠 " + money(outstanding(o)) : ""}`,
         ),
         "有效訂單的付款狀態",
       );
     }
+    // 未出貨的排前面；已出貨的列出出貨日期，回答「什麼時候出庫的」。
     const open = orders.filter((o) => o.status !== "shipped");
-    if (!open.length) return empty(`${who}的訂單都已出貨。`, "有效訂單");
+    const shipped = orders
+      .filter((o) => o.status === "shipped")
+      .sort((a, b) => (b.shippedAt ?? "").localeCompare(a.shippedAt ?? ""));
     const left = (o: Order) => sum(o.items.map((i) => i.quantity - i.packed));
     return ok(
-      `${who}有 ${open.length} 筆訂單尚未出貨，共 ${sum(open.map(left))} 件未包。`,
-      open.map(
-        (o) =>
-          `${o.orderNo} · ${STATUS[o.status] ?? o.status} · ${o.paid ? "已付款" : "待付款"} · 未包 ${left(o)} 件`,
-      ),
-      "有效訂單的包貨進度",
+      open.length
+        ? `${who}有 ${orders.length} 筆訂單：${open.length} 筆尚未出貨（共 ${sum(open.map(left))} 件未包）${shipped.length ? `，${shipped.length} 筆已出貨` : ""}。`
+        : `${who}的 ${orders.length} 筆訂單都已出貨。`,
+      [
+        ...open.map(
+          (o) =>
+            `${o.orderNo} · 未出貨（${STATUS[o.status] ?? o.status}，${o.paid ? "已付款" : "待付款"}，未包 ${left(o)} 件） · ${contents(o)}`,
+        ),
+        ...shipped.map(
+          (o) =>
+            `${o.orderNo} · ${o.shippedAt ? day(o.shippedAt) + " 出貨" : "已出貨（沒有記錄日期）"} · ${contents(o)}`,
+        ),
+      ],
+      "有效訂單的出貨紀錄",
     );
   }
   if (action.startsWith("order.")) {
@@ -419,10 +553,18 @@ async function report(
       return ok(
         o.paid
           ? `${no}已付款，訂單金額 ${money(orderTotal(o))}。`
-          : `${no}尚未付款，應付 ${money(orderTotal(o))}。`,
+          : o.received
+            ? `${no}訂單金額 ${money(orderTotal(o))}，已付 ${money(o.received)}，尚欠 ${money(outstanding(o))}。`
+            : `${no}尚未付款，應付 ${money(orderTotal(o))}。`,
         [],
         "訂單付款狀態",
       );
+    if (!o.items.length)
+      return {
+        ...base,
+        state: "unsupported",
+        answer: "這筆訂單尚無可核對的商品明細，請先確認配單與商品對應。",
+      };
     const qty = sum(o.items.map((i) => i.quantity));
     if (action === "order.items")
       return ok(
@@ -432,8 +574,12 @@ async function report(
       );
     const packed = sum(o.items.map((i) => i.packed));
     return ok(
-      `${no}目前${STATUS[o.status] ?? o.status}，已包 ${packed}／共 ${qty} 件。`,
-      o.items.map((i) => `${productLabel(i)} · 已包 ${i.packed}／${i.quantity}`),
+      o.status === "shipped"
+        ? `${no}${o.shippedAt ? "已在 " + day(o.shippedAt) + " 出貨" : "已出貨（沒有記錄日期）"}，共 ${qty} 件。`
+        : `${no}目前${STATUS[o.status] ?? o.status}，已包 ${packed}／共 ${qty} 件。`,
+      o.items.map(
+        (i) => `${productLabel(i)} · 已包 ${i.packed}／${i.quantity}`,
+      ),
       "訂單包貨進度",
     );
   }
@@ -441,7 +587,8 @@ async function report(
     const p = await store.procurement(Number(ref.id));
     const form = ref.label;
     if (action === "procurement.previous") {
-      if (!p.previous) return empty(`${form}還沒有已結單的上一批。`, "叫貨結單快照");
+      if (!p.previous)
+        return empty(`${form}還沒有已結單的上一批。`, "叫貨結單快照");
       const lines = p.previous.lines.filter((l) => l.quantity > 0);
       const closed = new Date(p.previous.closedAt).toLocaleString("zh-TW", {
         timeZone: "Asia/Taipei",
@@ -449,13 +596,19 @@ async function report(
       });
       return ok(
         `${form}上一批（第 ${p.previous.number} 批，${closed} 結單）共叫 ${sum(lines.map((l) => l.quantity))} 件。`,
-        lines.map((l) => `${productLabel(l)}${l.craft ? " · " + l.craft : ""} · ${l.quantity} 件`),
+        lines.map(
+          (l) =>
+            `${productLabel(l)}${l.craft ? " · " + l.craft : ""} · ${l.quantity} 件`,
+        ),
         "叫貨結單快照（不因之後的付款或改價重算）",
       );
     }
     const unpaid = action === "procurement.unpaid";
     const lines = p.current.lines
-      .map((l) => ({ ...l, n: unpaid ? l.quantity - l.paidQuantity : l.paidQuantity }))
+      .map((l) => ({
+        ...l,
+        n: unpaid ? l.quantity - l.paidQuantity : l.paidQuantity,
+      }))
       .filter((l) => l.n > 0);
     const total = sum(lines.map((l) => l.n));
     return ok(
@@ -464,20 +617,28 @@ async function report(
           ? `${form}本批（第 ${p.current.number} 批）還有 ${total} 件尚未付清，共 ${p.current.unpaidSubmissionCount} 份訂購未付款。`
           : `${form}本批（第 ${p.current.number} 批）沒有未付清的品項。`
         : `${form}本批（第 ${p.current.number} 批）已付清、可叫貨 ${total} 件。`,
-      lines.map((l) => `${productLabel(l)}${l.craft ? " · " + l.craft : ""} · ${l.n} 件`),
+      lines.map(
+        (l) =>
+          `${productLabel(l)}${l.craft ? " · " + l.craft : ""} · ${l.n} 件`,
+      ),
       "本批訂購明細",
     );
   }
   if (action === "product.locations") {
     const rows = await store.locations(ref.id);
-    if (!rows.length) return empty(`${ref.label}目前沒有放在任何儲位。`, "商品儲位");
+    if (!rows.length)
+      return empty(`${ref.label}目前沒有放在任何儲位。`, "商品儲位");
     return ok(
       `${ref.label}放在 ${rows.length} 個儲位，共 ${sum(rows.map((r) => r.quantity))} 件。`,
       rows.map((r) => `${r.label} · ${r.quantity} 件`),
       "商品儲位",
     );
   }
-  return { ...base, state: "unsupported", answer: UNSUPPORTED[action] ?? "這類問題尚未開放。" };
+  return {
+    ...base,
+    state: "unsupported",
+    answer: UNSUPPORTED[action] ?? "這類問題尚未開放。",
+  };
 }
 
 /** 依目前對象、上一題與權限，排出三個下一題。 */
@@ -486,8 +647,14 @@ export function suggest(
   subject: Ref | Ask["subject"] | undefined,
   last?: Action,
   outcome?: Reply["state"],
+  page: Domain = "inventory",
 ) {
-  const candidates = [...DIRECT, "inventory.available", "inventory.empty", "inventory.fanmade"]
+  const candidates = [
+    ...DIRECT,
+    "inventory.available",
+    "inventory.empty",
+    "inventory.fanmade",
+  ]
     .map((a) => a as Action)
     .filter((a) => {
       if (a === "finance.history") return admin;
@@ -497,14 +664,19 @@ export function suggest(
     .filter((a) => a !== last);
   const ranked = rankActions(
     {
-      page: subject?.kind ?? "inventory",
+      page: subject?.kind ?? page,
       selected: subject ? [subject.kind] : [],
       last,
-      outcome: outcome === "ok" || outcome === "empty" || outcome === "clarify" ? outcome : undefined,
+      outcome:
+        outcome === "ok" || outcome === "empty" || outcome === "clarify"
+          ? outcome
+          : undefined,
     },
     candidates,
   );
-  return ranked.slice(0, 3).map((action) => ({ action, question: questions[action] }));
+  return ranked
+    .slice(0, 3)
+    .map((action) => ({ action, question: questions[action] }));
 }
 
 /**
@@ -518,11 +690,24 @@ async function aboutCustomer(
   now: Date,
 ): Promise<Omit<Reply, "suggestions"> | undefined> {
   const q = norm(question);
-  const hits = (await store.customers()).filter((c) =>
-    [c.name, c.nickname ?? ""].some((k) => norm(k).length >= 2 && q.includes(norm(k))),
+  const keys = (c: Customer) =>
+    [c.name, c.nickname ?? ""]
+      .map(norm)
+      .filter((k) => k.length >= 2 && q.includes(k));
+  const found = (await store.customers()).filter((c) => keys(c).length);
+  // 「mikee」同時含 mike 與 mikee：只留最長的那個名字。
+  const longest = Math.max(
+    0,
+    ...found.flatMap((c) => keys(c).map((k) => k.length)),
+  );
+  const hits = distinct(
+    found.filter((c) => keys(c).some((k) => k.length === longest)),
   );
   if (!hits.length) return;
-  const plan = parseQuestion(question, { page: "customer", selected: ["customer"] });
+  const plan = parseQuestion(question, {
+    page: "customer",
+    selected: ["customer"],
+  });
   const action: Action =
     plan.state === "ready" && plan.action.startsWith("customer.")
       ? plan.action
@@ -532,12 +717,13 @@ async function aboutCustomer(
       state: "clarify",
       action,
       answer: `找到 ${hits.length} 位名稱相近的客人，請選擇要查詢哪一位：`,
-      choices: hits.slice(0, 20).map((c) => ({
-        label: fullLabel(c),
-        reference: `customer:${c.id}`,
-      })),
+      choices: customerChoices(hits),
     };
-  const ref: Ref = { kind: "customer", id: hits[0].id, label: fullLabel(hits[0]) };
+  const ref: Ref = {
+    kind: "customer",
+    id: hits[0].id,
+    label: fullLabel(hits[0]),
+  };
   return report(store, action, ref, admin, now);
 }
 
@@ -546,12 +732,20 @@ export async function answer(
   ask: Ask,
   { admin, now = new Date() }: { admin: boolean; now?: Date },
 ): Promise<Reply> {
-  const finish = (r: Omit<Reply, "suggestions">): Reply => {
-    const subject = r.subject ?? (r.state === "clarify" ? undefined : ask.subject);
+  // 回答下方不另列資料來源與查詢時間（使用者要求精簡）。
+  const finish = (reply: Omit<Reply, "suggestions">): Reply => {
+    const r = { ...reply, source: undefined, asOf: undefined };
+    const subject = r.subject;
     return {
       ...r,
       subject: r.subject,
-      suggestions: suggest(admin, subject, r.action ?? ask.last, r.state),
+      suggestions: suggest(
+        admin,
+        subject,
+        r.action ?? ask.last,
+        r.state,
+        ask.page,
+      ),
     };
   };
   if (!ask.question && !ask.action) return finish({ state: "open" });
@@ -572,22 +766,41 @@ export async function answer(
 
   if (plan.state === "delegate_inventory") {
     const search = await store.search(ask.question!);
-    if (search.state !== "no_results") return finish({ state: "search", search });
+    if (search.state !== "no_results" || PRODUCT_HINT.test(ask.question!))
+      return finish({ state: "search", search });
     const customer = await aboutCustomer(store, ask.question!, admin, now);
     if (customer) return finish(customer);
-    return PRODUCT_HINT.test(ask.question!)
-      ? finish({ state: "search", search })
-      : finish({ state: "unsupported", answer: NOT_UNDERSTOOD });
+    return finish({ state: "unsupported", answer: NOT_UNDERSTOOD });
   }
-  if (plan.state === "clarify" && ask.question) {
+  if (
+    plan.state === "clarify" &&
+    ask.question &&
+    !/取消|停止|算了/.test(ask.question)
+  ) {
     const customer = await aboutCustomer(store, ask.question, admin, now);
     if (customer) return finish(customer);
     if (GENERIC_CLARIFY.test(plan.message))
       return finish({ state: "unsupported", answer: NOT_UNDERSTOOD });
   }
-  if (plan.state !== "ready") return finish({ state: plan.state, answer: plan.message });
+  if (plan.state !== "ready")
+    return finish({ state: plan.state, answer: plan.message });
 
   const { action } = plan;
+  if (
+    action === "product.stock" &&
+    plan.subject === "selected" &&
+    ask.subject?.kind === "product"
+  ) {
+    const item = (await store.products()).find((p) => p.id === ask.subject!.id);
+    if (!item?.sku)
+      return finish({ state: "clarify", answer: "請重新選擇有 SKU 的商品。" });
+    return finish({
+      state: "search",
+      action,
+      search: await store.search(item.sku),
+      subject: { kind: "product", id: item.id, label: productLabel(item) },
+    });
+  }
   if (SEARCH.has(action))
     return finish({
       state: "search",
@@ -595,7 +808,11 @@ export async function answer(
       search: await store.search(ask.question ?? questions[action]),
     });
   if (!DIRECT.has(action))
-    return finish({ state: "unsupported", action, answer: UNSUPPORTED[action] ?? "這類問題尚未開放。" });
+    return finish({
+      state: "unsupported",
+      action,
+      answer: UNSUPPORTED[action] ?? "這類問題尚未開放。",
+    });
 
   const kind = kindOf(action);
   let ref: Ref | undefined;
@@ -615,7 +832,11 @@ export async function answer(
     );
     if ("reply" in found) {
       // 「賴瑞總歷史」之類多抓了字的名字：改用問題裡出現的客人名稱再找一次。
-      if (kind === "customer" && found.reply.state === "empty" && ask.question) {
+      if (
+        kind === "customer" &&
+        found.reply.state === "empty" &&
+        ask.question
+      ) {
         const customer = await aboutCustomer(store, ask.question, admin, now);
         if (customer) return finish(customer);
       }
@@ -623,5 +844,16 @@ export async function answer(
     }
     ref = found.ref;
   }
-  return finish(await report(store, action, ref, admin, now));
+  return finish(
+    await report(
+      store,
+      action,
+      ref,
+      admin,
+      now,
+      ask.unshipped === true ||
+        /寄|出貨|出库|出庫|發貨|发货|出货|配送/.test(ask.question ?? ""),
+      ask.offset,
+    ),
+  );
 }

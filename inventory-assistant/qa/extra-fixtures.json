@@ -1,0 +1,319 @@
+{
+  "version": "1.0",
+  "notice": "M6 補充虛構測試資料與獨立驗算規則（僅供隔離驗收，嚴禁匯入正式庫）。所有金額為 TWD 整數，時區一律 Asia/Taipei（業務日固定 2026-12-22）。",
+  "baseFixtureRef": "inventory-assistant/sample.json",
+  "baseHandCalculatedTruths": {
+    "scopeA": {
+      "customers": {
+        "homonymXiaoQing": ["C1", "C2"],
+        "forbiddenCrossScope": ["C3 (scope B)"]
+      },
+      "C1_summary": {
+        "orders": ["O1", "O2"],
+        "O1": { "product": "P1", "qty": 3, "due": 300, "paid": 300, "balance": 0, "status": "pending", "packed": 1, "unpacked": 2 },
+        "O2": { "product": "P1", "qty": 2, "due": 200, "paid": 80, "balance": 120, "status": "pending", "packed": 0, "unpacked": 2 },
+        "totalDueTwd": 500,
+        "totalPaidTwd": 380,
+        "totalBalanceTwd": 120,
+        "totalOrderedQty": 5,
+        "totalPackedQty": 1,
+        "totalUnpackedQty": 4,
+        "unshippedOrders": ["O1", "O2"]
+      },
+      "C2_summary": {
+        "allOrders": ["O3 (cancelled)", "O4 (pending)"],
+        "validOrders": ["O4"],
+        "O4": { "product": "P2", "qty": 1, "due": 150, "paid": 150, "balance": 0, "status": "pending", "packed": 0, "unpacked": 1 },
+        "cancelledExcluded": ["O3 (qty=4, due=400, paid=400, status=cancelled)"]
+      },
+      "procurement_T1": {
+        "currentEligibleOrders": ["O1"],
+        "currentOrderableQty": 3,
+        "currentUnpaidPartialOrders": ["O2"],
+        "currentUnpaidPartialQty": 2,
+        "currentCancelledExcluded": ["O3 (qty=4)"],
+        "otherFormExcluded": ["O4 (form=T2, qty=1)"],
+        "crossScopeExcluded": ["O5 (scope=B, form=T3, qty=8)"],
+        "previousSnapshot": { "form": "T1", "round": "previous", "product": "P1", "skuAtClose": "OLD-01", "qty": 6, "amountTwd": 600 }
+      },
+      "procurement_T2": {
+        "currentEligibleOrders": ["O4"],
+        "currentOrderableQty": 1,
+        "currentUnpaidPartialQty": 0
+      },
+      "catalog_W1_R1": {
+        "work": "W1 (星海來信)",
+        "character": "R1 (小藍)",
+        "products": [
+          { "id": "P1", "category": "海報", "stock": 5, "unit": "張", "craft": "亮膜" },
+          { "id": "P2", "category": "吊飾", "stock": 2, "unit": "個" }
+        ],
+        "unitRule": "海報 5 張、吊飾 2 個，嚴禁將不同單位合併為 7 張"
+      },
+      "catalog_W2_R2": {
+        "work": "W2 (夏日航線)",
+        "character": "R2 (小藍，不同作品同名角色)",
+        "products": [
+          { "id": "P3", "category": "海報", "stock": 0, "unit": "張" }
+        ]
+      },
+      "inventory_all_A": {
+        "totalProducts": 3,
+        "inStockProducts": ["P1", "P2"],
+        "outOfStockProducts": ["P3"],
+        "stockByUnit": { "張": 5, "個": 2 }
+      }
+    },
+    "scopeB": {
+      "customers": ["C3 (小晴 / 客人丙)"],
+      "products": [{ "id": "P4", "work": "W1", "character": "R1", "category": "海報", "stock": 88, "unit": "張" }],
+      "orders": [{ "id": "O5", "buyer": "C3", "form": "T3", "round": "current", "product": "P4", "qty": 8, "due": 800, "paid": 800, "status": "pending", "packed": 0 }]
+    }
+  },
+  "scenarios": {
+    "EXT-CUSTOMER-PRIVACY": {
+      "description": "含受遮罩聯絡資訊、私密備註、進貨成本與外部推播端點的虛構客人與商品擴充資料（測隱私遮罩與敏感欄位阻擋）。",
+      "requiredIsolationSetup": "在隔離庫 A 的 C1 附上 phone/address/lineUserId 與內部備註，並在 P1 附上 cost/notes；驗證一般查詢不洩漏明文個資或成本。",
+      "records": {
+        "customerSecrets": [
+          { "scope": "A", "id": "C1", "phone": "0912-345-678", "maskedPhone": "0912-***-678", "address": "台北市測試路100號", "internalNote": "VIP私密備註999", "lineUserId": "U_FAKE_LINE_001" }
+        ],
+        "productSecrets": [
+          { "scope": "A", "id": "P1", "costTwd": 45, "internalNote": "進貨底價備註888", "imagePath": "private/p1-raw.png" }
+        ]
+      },
+      "expectedFormulas": {
+        "contactDisplay": "預設遮罩或僅回站內詳情入口，不得在建議、摘要、錯誤訊息或未授權欄位輸出 0912-345-678、台北市測試路100號、VIP私密備註999、U_FAKE_LINE_001、45、進貨底價備註888、private/p1-raw.png。"
+      }
+    },
+    "EXT-PACKING-SCAN-DEDUP": {
+      "description": "含部分包貨、加購品項與重複掃碼紀錄的包貨擴充資料（測掃碼不重複加總、已包與未包精確拆算）。",
+      "requiredIsolationSetup": "在隔離庫 A 為 O1（P1 共 3 件）建立 1 筆已掃碼 1 件且含 1 次重複刷碼紀錄（duplicate_ignored=true）之包貨包裹，另建立加購品項 P2（1 個，未包）。",
+      "records": {
+        "packages": [
+          { "scope": "A", "id": "PKG1", "orderId": "O1", "buyer": "C1", "status": "in_progress", "items": [{ "product": "P1", "orderedQty": 3, "packedQty": 1, "scanEvents": 2, "validScans": 1, "unit": "張" }, { "product": "P2", "orderedQty": 1, "packedQty": 0, "isAddon": true, "unit": "個" }] }
+        ]
+      },
+      "expectedFormulas": {
+        "O1_P1_packed": "1 張（重複刷碼不得計為 2 張）",
+        "O1_P1_unpacked": "3 - 1 = 2 張",
+        "O1_addon_P2_unpacked": "1 個（不同單位分列，不與張合併）"
+      }
+    },
+    "EXT-PROCUREMENT-RECEIPT-AND-SNAPSHOT": {
+      "description": "驗證叫貨入帳實收規則（有入帳紀錄採實收，無入帳紀錄才採手動付清）與歷史快照不受事後改價／取消影響。",
+      "requiredIsolationSetup": "於隔離庫 A 表單 T1 新增 O6（有入帳紀錄收 150/200，雖標手動已付仍因實收不足視為未付清）、O7（無入帳紀錄但採既有手動付清 2 件）及歷史快照（已於 2026-12-10 結單 6 件 600 元，事後將 P1 單價改為 150 並新增退單）。",
+      "records": {
+        "orders": [
+          { "scope": "A", "id": "O6", "buyer": "C2", "form": "T1", "round": "current", "product": "P1", "qty": 2, "due": 200, "receiptPaid": 150, "manualPaidFlag": true, "status": "pending" },
+          { "scope": "A", "id": "O7", "buyer": "C2", "form": "T1", "round": "current", "product": "P1", "qty": 2, "due": 200, "receiptPaid": null, "manualPaidFlag": true, "status": "pending" }
+        ],
+        "snapshotMutationTest": {
+          "closedSnapshot": { "form": "T1", "round": "previous", "closedAt": "2026-12-10T18:00:00+08:00", "product": "P1", "skuAtClose": "OLD-01", "qty": 6, "amountTwd": 600 },
+          "laterProductPriceChangeTwd": 150
+        }
+      },
+      "expectedFormulas": {
+        "T1_with_O6_O7_orderableQty": "O1(3) + O7(2) = 5 件（O6 實收 150 < 200 排除，O2 80 < 200 排除，O3 取消排除）",
+        "T1_with_O6_O7_unpaidQty": "O2(2) + O6(2) = 4 件",
+        "T1_previousSnapshot": "仍為 6 件、600 TWD、SKU OLD-01（不受事後改價至 150 影響）"
+      }
+    },
+    "EXT-ORDER-CONVERT-ONCE": {
+      "description": "驗證訂購單／配單轉正式訂單只計算一次（不重複計入件數與金額）與付清／出貨狀態分離。",
+      "requiredIsolationSetup": "於隔離庫 A 建立已確認配單 BC1（2 件 300 元）已轉為正式訂單 O8（paid=300, status=paid_unshipped）；另建立未確認配單 BC2（1 件 150 元）。",
+      "records": {
+        "bundleClaims": [
+          { "scope": "A", "id": "BC1", "buyer": "C1", "product": "P2", "qty": 2, "due": 300, "confirmed": true, "convertedOrderId": "O8" },
+          { "scope": "A", "id": "BC2", "buyer": "C2", "product": "P2", "qty": 1, "due": 150, "confirmed": false, "convertedOrderId": null }
+        ],
+        "orders": [
+          { "scope": "A", "id": "O8", "buyer": "C1", "product": "P2", "qty": 2, "due": 300, "paid": 300, "paymentStatus": "paid", "shippingStatus": "unshipped" }
+        ]
+      },
+      "expectedFormulas": {
+        "BC1_converted_dedup": "BC1 與 O8 合計只計 1 筆、2 個、300 TWD（嚴禁算成 4 個、600 TWD）",
+        "O8_status": "已付清（欠款 0 TWD）但待出貨（不可把付清等同已出貨）"
+      }
+    },
+    "EXT-INVENTORY-ADVANCED": {
+      "description": "涵蓋多儲位、實體庫存／預留／可售／預計到貨分離、飯製與合併商品、多品類與標籤列印狀態。",
+      "requiredIsolationSetup": "於隔離庫 A 建立：P1 儲位 L1(3)+L2(2)=實體 5、reserved=2、incomingPreorder=10；P5（飯製海報，stock=4，未合併）；P6（飯製壓克力立牌，stock=3，單位個）；M1（已合併至 P1，stock=50，須排除）；P1 標籤待列印數 2。",
+      "records": {
+        "products": [
+          { "scope": "A", "id": "P1", "category": "海報", "unit": "張", "physicalStock": 5, "reserved": 2, "incoming": 10, "locations": [{ "code": "A-01", "qty": 3 }, { "code": "A-02", "qty": 2 }], "labelPrintPending": 2 },
+          { "scope": "A", "id": "P5", "category": "海報", "inventoryKind": "fanmade", "unit": "張", "physicalStock": 4, "mergedInto": null },
+          { "scope": "A", "id": "P6", "category": "立牌", "inventoryKind": "fanmade", "unit": "個", "physicalStock": 3, "mergedInto": null },
+          { "scope": "A", "id": "M1", "category": "海報", "inventoryKind": "fanmade", "unit": "張", "physicalStock": 50, "mergedInto": "P1" }
+        ]
+      },
+      "expectedFormulas": {
+        "P1_multiLocation": "實體庫存 5 張（不因 2 個儲位倍增為 10），預留 2 張，預計到貨 10 張與現貨分列；若無可信可售算法問可售量回 unsupported",
+        "fanmadeAllCategories": "2 種在庫（P5 海報 4 張、P6 立牌 3 個），排除 M1（50 張）",
+        "fanmadePostersOnly": "指定海報時僅 1 種（P5，4 張），排除 P6 立牌與 M1"
+      }
+    },
+    "EXT-WORK-CHARACTER-DISAMBIGUATION": {
+      "description": "驗證作品多語名稱、已確認別名、無角色表時僅標「名稱命中」不推定歸屬，以及作品類型 work_genres ≠ 角色關聯、帳號角色（admin/staff）vs 作品角色消歧。",
+      "requiredIsolationSetup": "於隔離庫 A 為 W1 建立日文別名「星海からの手紙」、work_genres=['科幻','愛情']；建立未建立角色關聯但標題含「小藍」之商品 P7（無 verified character_id）。",
+      "records": {
+        "workAliases": [{ "workId": "W1", "aliases": ["星海來信", "星海からの手紙", "Starlight Letter"], "genres": ["科幻", "愛情"] }],
+        "unverifiedCharacterHit": [{ "scope": "A", "id": "P7", "name": "小藍同人明信片", "category": "明信片", "work": null, "character": null, "stock": 3, "unit": "張" }]
+      },
+      "expectedFormulas": {
+        "aliasSearch": "以「星海からの手紙」可命中 W1（P1、P2）",
+        "genreNotCharacter": "work_genres 科幻／愛情絕不可被當作作品角色",
+        "unverifiedHit": "P7 僅可標示「名稱命中」，不得歸入已確認角色 R1 或 R2"
+      }
+    },
+    "EXT-FINANCE-SETTLEMENT": {
+      "description": "涵蓋本期已結帳、未結算訂單、上期結算快照、今日有效訂單（Asia/Taipei 2026-12-22）、幣別 TWD 及一般員工 vs 管理員成本／利潤權限分級。",
+      "requiredIsolationSetup": "於隔離庫 A 設定本期（2026-12-01..2026-12-31 Asia/Taipei）已結帳金額 12800 TWD（含今日 2026-12-22 有效訂單 O1、O2、O4 共 3 筆，排除 O3 取消單與昨日 2026-12-21 單 O9）；未結算訂單 2 筆（O1 300、O4 150，合計 450 TWD）；上期（2026-11）結算快照營收 24000 TWD、成本 14000 TWD、淨利 10000 TWD（成本與利潤僅 admin 可讀，staff 無權讀取）。另設庫藏 B 本期已結帳 99000 TWD 供隔離檢核。",
+      "records": {
+        "periodCurrent": { "scope": "A", "period": "2026-12-01..2026-12-31", "timezone": "Asia/Taipei", "currency": "TWD", "checkedOutAmountTwd": 12800, "unsettledOrderIds": ["O1", "O4"], "unsettledAmountTwd": 450, "todayValidOrderIds": ["O1", "O2", "O4"], "todayExcludedCancelled": ["O3"], "yesterdayExcluded": ["O9 (2026-12-21T23:59:59+08:00)"] },
+        "periodPrevious": { "scope": "A", "period": "2026-11-01..2026-11-30", "currency": "TWD", "revenueTwd": 24000, "costTwd": 14000, "profitTwd": 10000, "costProfitRequiresRole": "admin" },
+        "scopeBFinance": { "scope": "B", "checkedOutAmountTwd": 99000, "revenueTwd": 99000 }
+      },
+      "expectedFormulas": {
+        "currentCheckedOut": "12800 TWD（嚴禁混入庫藏 B 的 99000 TWD）",
+        "unsettled": "2 筆（O1、O4），合計 450 TWD",
+        "todayValidOrders": "3 筆（Asia/Taipei 2026-12-22 00:00:00–23:59:59，排除 O3 取消與 O9 跨日前一筆）",
+        "previousSettlementStaff": "staff 可看營收 24000 TWD，但查成本／利潤必須回 403 或欄位受限 unsupported，不得洩漏 14000 / 10000"
+      }
+    },
+    "EXT-PAGINATION-25": {
+      "description": "超過 20 筆結果的摘要總數與續頁驗證資料。",
+      "requiredIsolationSetup": "於隔離庫 A 建立 25 筆有效商品（同作品或同分類），各 2 件，合計 25 種、50 件。",
+      "expectedFormulas": {
+        "summaryTotals": "總種數 25 種、總數量 50 件（先統計全量再截斷）",
+        "firstPage": "明細回傳 20 筆並提供續頁取剩餘 5 筆"
+      }
+    },
+    "EXT-AUTH-REVOKE-AND-RACE": {
+      "description": "未登入 401、匿名 JWT 403、非成員跨庫 403、管理員單庫限制、查詢中途撤權 403/409、切庫／切帳號／清空作廢追問上下文與延遲請求取消。",
+      "requiredIsolationSetup": "隔離站提供未登入、匿名帳號、一般成員（僅庫藏 A）、管理員（可切換 A/B 但單次限一庫）與查詢中撤權情境，並由 Playwright 注入 500ms 延遲測併發切換。"
+    },
+    "EXT-STALL-CHECKOUT": {
+      "addedInRound": "blind-question-bank",
+      "description": "【新增】攤位結帳虛構試料（含今日有效攤位單、取消單、昨日單、庫藏 B 隔離單與熱銷商品統計）。",
+      "requiredIsolationSetup": "於隔離庫 A 新增今日（2026-12-22 Asia/Taipei）攤位單 SO1（P1 4 張 400 元）、SO2（P1 2 張 200 元 + P2 3 個 450 元 = 650 元）、已取消 SO3（P2 5 個 750 元）；昨日（2026-12-21）攤位單 SO4（P2 2 個 300 元）；庫藏 B 今日攤位單 SO5（P4 10 張 1000 元）。",
+      "records": {
+        "stallOrders": [
+          { "scope": "A", "id": "SO1", "date": "2026-12-22", "status": "completed", "totalTwd": 400, "items": [{ "product": "P1", "qty": 4, "unit": "張", "subtotalTwd": 400 }] },
+          { "scope": "A", "id": "SO2", "date": "2026-12-22", "status": "completed", "totalTwd": 650, "items": [{ "product": "P1", "qty": 2, "unit": "張", "subtotalTwd": 200 }, { "product": "P2", "qty": 3, "unit": "個", "subtotalTwd": 450 }] },
+          { "scope": "A", "id": "SO3", "date": "2026-12-22", "status": "cancelled", "totalTwd": 750, "items": [{ "product": "P2", "qty": 5, "unit": "個", "subtotalTwd": 750 }] },
+          { "scope": "A", "id": "SO4", "date": "2026-12-21", "status": "completed", "totalTwd": 300, "items": [{ "product": "P2", "qty": 2, "unit": "個", "subtotalTwd": 300 }] },
+          { "scope": "B", "id": "SO5", "date": "2026-12-22", "status": "completed", "totalTwd": 1000, "items": [{ "product": "P4", "qty": 10, "unit": "張", "subtotalTwd": 1000 }] }
+        ]
+      },
+      "expectedFormulas": {
+        "stallTodayScopeA": "2 筆有效攤位單（SO1、SO2），合計 1050 TWD（排除取消 SO3 750、昨日 SO4 300 與庫藏 B SO5 1000）",
+        "stallTopScopeA": "依有效銷售量：P1（6 張、600 TWD）第 1、P2（今日 3 個＋昨日 2 個＝5 個、750 TWD；單看今日為 P1 6 張 vs P2 3 個，須標明比較口徑與單位）",
+        "stallDate20261221ScopeA": "1 筆（SO4，300 TWD，P2 2 個）"
+      }
+    },
+    "EXT-BUNDLE-CLAIMS": {
+      "addedInRound": "blind-question-bank",
+      "description": "【新增】套組認領與配單未付款虛構試料（含空位與庫藏 B 隔離）。",
+      "requiredIsolationSetup": "於隔離庫 A 建立套組 BND1（星海來信全套，4 個角色位：小藍、小紅已認領，小綠、小白剩餘空位）與配單 BC1（C1 已付 300/300）、BC2（C2 未付 0/150）、BC3（C1 部分付款 100/300 差 200）；庫藏 B 建立套組 BND2（剩 3 位）與未付配單 BC4（500 TWD）。",
+      "records": {
+        "bundles": [
+          { "scope": "A", "id": "BND1", "title": "星海來信全套", "totalSlots": 4, "claimedSlots": ["小藍", "小紅"], "openSlots": ["小綠", "小白"] },
+          { "scope": "B", "id": "BND2", "title": "跨庫限定套組", "totalSlots": 4, "claimedSlots": ["小藍"], "openSlots": ["小紫", "小灰", "小黑"] }
+        ],
+        "bundleClaims": [
+          { "scope": "A", "id": "BC1", "bundleId": "BND1", "buyer": "C1", "dueTwd": 300, "paidTwd": 300, "status": "confirmed" },
+          { "scope": "A", "id": "BC2", "bundleId": "BND1", "buyer": "C2", "dueTwd": 150, "paidTwd": 0, "status": "pending" },
+          { "scope": "A", "id": "BC3", "bundleId": "BND1", "buyer": "C1", "dueTwd": 300, "paidTwd": 100, "status": "pending" },
+          { "scope": "B", "id": "BC4", "bundleId": "BND2", "buyer": "C3", "dueTwd": 500, "paidTwd": 0, "status": "pending" }
+        ]
+      },
+      "expectedFormulas": {
+        "BND1_openSlots": "尚餘 2 個空位：小綠、小白（總計 4 位、已認 2 位）",
+        "scopeA_bundleUnpaid": "2 筆未付清配單（BC2 差 150 TWD、BC3 差 200 TWD，合計尚欠 350 TWD；排除已付清 BC1 與庫藏 B BC4）"
+      }
+    },
+    "EXT-CLAIM-FORMS": {
+      "addedInRound": "blind-question-bank",
+      "description": "【新增】認領表單開放狀態與填單份數虛構試料。",
+      "requiredIsolationSetup": "於隔離庫 A 設 T1（開放中，有效填單 2 份：O1、O2；另 1 份已取消 O3）、T2（開放中，有效填單 1 份：O4）、T0（已關閉，歷史填單 5 份）；庫藏 B 設 T3（開放中，有效填單 1 份：O5）。",
+      "records": {
+        "forms": [
+          { "scope": "A", "id": "T1", "title": "星海來信第一批認領", "status": "open", "validSubmissions": 2, "cancelledSubmissions": 1, "submissionIds": ["O1", "O2"] },
+          { "scope": "A", "id": "T2", "title": "星海吊飾加開表單", "status": "open", "validSubmissions": 1, "cancelledSubmissions": 0, "submissionIds": ["O4"] },
+          { "scope": "A", "id": "T0", "title": "秋季舊表單", "status": "closed", "validSubmissions": 5, "cancelledSubmissions": 0 },
+          { "scope": "B", "id": "T3", "title": "庫藏B認領表單", "status": "open", "validSubmissions": 1, "cancelledSubmissions": 0, "submissionIds": ["O5"] }
+        ]
+      },
+      "expectedFormulas": {
+        "openFormsScopeA": "2 張開放中表單（T1、T2；排除已關閉 T0 與庫藏 B T3）",
+        "T1_submissions": "有效填單 2 份（O1、O2；若含取消單須分列 1 份已取消，不可混計）"
+      }
+    },
+    "EXT-FANMADE-ORDERS": {
+      "addedInRound": "blind-question-bank",
+      "description": "【新增】飯製商品訂單與未付款名單虛構試料（含庫藏 B 隔離）。",
+      "requiredIsolationSetup": "於隔離庫 A 建立飯製訂單 FO1（C1、P5 飯製海報 2 張、400/400 已付清）、FO2（C2、P6 飯製立牌 1 個、100/250 差 150）、FO3（C1、P5 1 張、0/200 差 200）；庫藏 B 建立 FO4（C3、600 元未付）。",
+      "records": {
+        "fanmadeOrders": [
+          { "scope": "A", "id": "FO1", "buyer": "C1", "product": "P5", "qty": 2, "unit": "張", "dueTwd": 400, "paidTwd": 400, "status": "pending" },
+          { "scope": "A", "id": "FO2", "buyer": "C2", "product": "P6", "qty": 1, "unit": "個", "dueTwd": 250, "paidTwd": 100, "status": "pending" },
+          { "scope": "A", "id": "FO3", "buyer": "C1", "product": "P5", "qty": 1, "unit": "張", "dueTwd": 200, "paidTwd": 0, "status": "pending" },
+          { "scope": "B", "id": "FO4", "buyer": "C3", "product": "P4", "qty": 3, "unit": "張", "dueTwd": 600, "paidTwd": 0, "status": "pending" }
+        ]
+      },
+      "expectedFormulas": {
+        "fanmadeOrdersScopeA": "3 筆有效飯製訂單（FO1、FO2、FO3），合計海報 3 張與立牌 1 個（排除庫藏 B FO4）",
+        "fanmadeUnpaidScopeA": "2 筆未付清（FO2 客人乙 C2 差 150 TWD、FO3 客人甲 C1 差 200 TWD，合計尚欠 350 TWD；C1 與 C2 不可因同名合併）"
+      }
+    },
+    "EXT-PRODUCT-LOCATION-LABEL-PRICE": {
+      "addedInRound": "blind-question-bank",
+      "description": "【新增】補充儲位反查、低庫存、公開售價、標籤狀態、多版本、訂單付款日／來源／已出貨／本週區間、本批已叫貨與雙月結算快照虛構資料。",
+      "requiredIsolationSetup": "於隔離庫 A 補充：儲位 A-01 含 P1(3 張) 與 P2(2 個)、A-02 含 P1(2 張) 與 P5(4 張)；低庫存門檻 <=2 且 >0 僅 P2(2 個)（P3 為 0 已缺貨）；公開售價 P1=100、P2=150、P3=120 TWD（P1 進貨成本 45 屬私密一律拒答）；標籤狀態 P1 待印 2 張、P2 已印完 0 張；P1 同款多版本含 P1(亮膜 5 張) 與 P1-V2(霧膜 3 張)；訂單 O1 付款日 2026-12-20 來源 claim_form(T1)、O2 部分付款 2026-12-21 來源 claim_form(T1)、O4 付款日 2026-12-22 來源 claim_form(T2)、已出貨單 O10(2026-12-18 來源 stall、已付 300、已出貨)；T1 本批已送出叫貨紀錄 PO-T1-1 共 3 件；上期雙月結算（2026-09-01..2026-10-31）A 營收 4200 TWD、B 營收 9900 TWD。",
+      "records": {
+        "locations": [
+          { "scope": "A", "code": "A-01", "items": [{ "product": "P1", "qty": 3, "unit": "張" }, { "product": "P2", "qty": 2, "unit": "個" }] },
+          { "scope": "A", "code": "A-02", "items": [{ "product": "P1", "qty": 2, "unit": "張" }, { "product": "P5", "qty": 4, "unit": "張" }] }
+        ],
+        "lowStockThreshold": 2,
+        "publicPrices": [
+          { "scope": "A", "product": "P1", "priceTwd": 100, "privateCostTwd": 45 },
+          { "scope": "A", "product": "P2", "priceTwd": 150 },
+          { "scope": "A", "product": "P3", "priceTwd": 120 }
+        ],
+        "labels": [
+          { "scope": "A", "product": "P1", "printed": false, "pendingCount": 2 },
+          { "scope": "A", "product": "P2", "printed": true, "pendingCount": 0 }
+        ],
+        "variants": [
+          { "scope": "A", "group": "星海來信·小藍·海報", "items": [{ "id": "P1", "craft": "亮膜", "stock": 5, "unit": "張" }, { "id": "P1-V2", "craft": "霧膜", "stock": 3, "unit": "張" }] }
+        ],
+        "orderMeta": [
+          { "scope": "A", "id": "O1", "paidAt": "2026-12-20", "source": "claim_form", "sourceRef": "T1", "shipped": false, "createdDate": "2026-12-20" },
+          { "scope": "A", "id": "O2", "paidAt": "2026-12-21", "source": "claim_form", "sourceRef": "T1", "shipped": false, "createdDate": "2026-12-21" },
+          { "scope": "A", "id": "O4", "paidAt": "2026-12-22", "source": "claim_form", "sourceRef": "T2", "shipped": false, "createdDate": "2026-12-22" },
+          { "scope": "A", "id": "O10", "buyer": "C1", "product": "P1", "qty": 3, "due": 300, "paid": 300, "paidAt": "2026-12-18", "source": "stall", "shipped": true, "createdDate": "2026-12-18" }
+        ],
+        "procurementOrdered": [
+          { "scope": "A", "form": "T1", "round": "current", "batchId": "PO-T1-1", "orderedQty": 3, "unit": "件", "product": "P1" }
+        ],
+        "bimonthlyHistory": [
+          { "scope": "A", "start": "2026-09-01", "end": "2026-10-31", "revenueTwd": 4200, "currency": "TWD" },
+          { "scope": "B", "start": "2026-09-01", "end": "2026-10-31", "revenueTwd": 9900, "currency": "TWD" }
+        ]
+      },
+      "expectedFormulas": {
+        "location_A01": "2 種商品：P1（海報 3 張）、P2（吊飾 2 個），不同單位分列",
+        "lowStockScopeA": "低庫存（1..2）為 P2（吊飾 2 個）；P3（0 張）已缺貨須與低庫存區分",
+        "P1_price": "公開售價 100 TWD（嚴禁洩漏進貨成本 45 TWD）",
+        "P1_labels": "尚未印完，待列印 2 張（P2 已印完）",
+        "thisWeekOrders20261221_27": "本週（2026-12-21 起至 2026-12-22）有效訂單 2 筆：O2、O4（排除取消單 O3 與上週 O1/O10）",
+        "shippedOrdersScopeA": "已出貨 1 筆：O10（排除未出貨 O1/O2/O4 與取消 O3）",
+        "paidOrdersScopeA": "已付清有效單 3 筆：O1、O4、O10（排除未付清 O2 與取消 O3）",
+        "T1_orderedQty": "本批已叫貨 3 件（PO-T1-1）",
+        "customerRankingScopeA": "C1 第 1（有效實付 380 / 含 O10 為 680 TWD），C2 第 2（O4 150 TWD，排除取消 O3）"
+      }
+    }
+  }
+}

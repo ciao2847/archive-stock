@@ -6,7 +6,6 @@ export type FanmadeBatchDraftRow = {
   ip: string;
   title: string;
   craft: string;
-  stock: string;
   paths?: readonly [string, string];
 };
 
@@ -14,7 +13,7 @@ export type FanmadeBatchFeedback = {
   message: string;
   rowKey?: string;
   imageKey?: string;
-  field?: "ip" | "title" | "craft" | "stock" | "imagePaths";
+  field?: "ip" | "title" | "craft" | "imagePaths";
 };
 
 // Only validate drafts here. These placeholders never leave this function.
@@ -43,7 +42,6 @@ export function validateFanmadeBatchDraft(
       ip: row.ip,
       title: row.title,
       craft: row.craft,
-      stock: row.stock.trim() === "" ? Number.NaN : Number(row.stock),
       imagePaths: row.paths ?? VALIDATION_PATHS,
     })),
   });
@@ -82,7 +80,7 @@ export function validateFanmadeBatchDraft(
         message:
           issue.code === "too_big"
             ? "IP 最多 200 字，請縮短後再建立。"
-            : "尚未填寫 IP，請補填上方批次 IP 或本工藝的個別 IP。",
+            : "尚未填寫 IP，請在文字第一行填 IP，或補填本工藝的 IP。",
       };
       break;
     case "title":
@@ -101,12 +99,6 @@ export function validateFanmadeBatchDraft(
           issue.code === "too_big"
             ? "工藝名稱最多 100 字，請縮短後再建立。"
             : "尚未填寫工藝名稱，請填妥本圖工藝。",
-      };
-      break;
-    case "stock":
-      feedback = {
-        field,
-        message: "現貨庫存必須為 0 至 1000 的整數，不能留白。",
       };
       break;
     case "imagePaths":

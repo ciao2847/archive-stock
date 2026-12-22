@@ -9,22 +9,25 @@ const money = z
     (n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6,
     "金額最多兩位小數",
   );
+const imagePaths = z
+  .tuple([
+    z.string().regex(/^[0-9a-f-]{36}\/main\.webp$/),
+    z.string().regex(/^[0-9a-f-]{36}\/thumb\.webp$/),
+  ])
+  .refine(
+    ([main, thumb]) => thumb === main.replace("/main.webp", "/thumb.webp"),
+    "圖片組不一致",
+  );
 const item = z
   .object({
     ip: z.string().trim().min(1).max(200),
     title: z.string().trim().min(1).max(200),
     craft: z.string().trim().min(1).max(100),
-    stock: z.number().int().min(0).max(1000),
-    imagePaths: z.tuple([
-      z.string().regex(/^[0-9a-f-]{36}\/main\.webp$/),
-      z.string().regex(/^[0-9a-f-]{36}\/thumb\.webp$/),
-    ]),
+    // Fanmade posters are preorders; the database still keeps a stock column.
+    stock: z.number().int().min(0).max(1000).default(0),
+    // Text batches create products first; images are uploaded afterwards.
+    imagePaths: z.union([imagePaths, z.tuple([])]).default([]),
   })
-  .refine(
-    (x) =>
-      x.imagePaths[1] === x.imagePaths[0].replace("/main.webp", "/thumb.webp"),
-    "圖片組不一致",
-  )
   .refine(
     (x) => [...`🎨 ${x.ip}／${x.title}｜${x.craft}`].length <= 300,
     "IP、商品名稱及工藝合計最多 300 字",
@@ -56,6 +59,12 @@ export const fanmadeActionSchema = z.discriminatedUnion("action", [
     stock: z.number().int().min(0).max(1000),
     reason: z.string().trim().min(1).max(200),
   }),
+  z.object({
+    action: z.literal("limit"),
+    formId: z.number().int().positive(),
+    productId: uuid,
+    maxQuantity: z.number().int().min(1).max(99),
+  }),
   z.object({ action: z.literal("active"), ...revision, active: z.boolean() }),
   z.object({
     action: z.literal("edit"),
@@ -69,6 +78,7 @@ export const fanmadeActionSchema = z.discriminatedUnion("action", [
     craft: z.string().trim().min(1).max(100),
   }),
   z.object({ action: z.literal("retry_video"), ...revision }),
+  z.object({ action: z.literal("image"), ...revision, imagePaths }),
   z.object({
     action: z.literal("video"),
     ...revision,

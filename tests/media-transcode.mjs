@@ -7,8 +7,9 @@ import {
   runMediaCommand,
   transcodeVideo,
 } from "../scripts/media-worker/transcode.mjs";
-const ffmpeg = process.env.FFMPEG_BIN || "ffmpeg",
-  ffprobe = process.env.FFPROBE_BIN || "ffprobe";
+import { mediaBinary } from "../scripts/media-worker/binaries.mjs";
+const ffmpeg = mediaBinary("ffmpeg"),
+  ffprobe = mediaBinary("ffprobe");
 const dir = await mkdtemp(join(tmpdir(), "archive-media-test-"));
 try {
   const input = join(dir, "source.mov"),

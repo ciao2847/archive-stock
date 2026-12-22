@@ -1,0 +1,15 @@
+你是 Codex，負責 M4＋M5 庫藏海報搜尋的資料庫、授權、統計與最終整合。請先讀 AGENTS.md、search-upgrade/README.md、contract.ts、sample.json，核對 git status 與現有實作，直接開始第一輪，不等其他工具。
+
+本輪只用本機、PGlite 或隔離測試資料。不連正式庫、不讀正式憑證、不提交、推送或部署。不修改共用基準、Claude 或 QA 的目錄。既有變更保留原樣。遵循專案 Next.js 文件及樣式規範。
+
+第一輪
+1. 檢查 src/app/api/products/route.ts、src/app/api/assistant/route.ts、Dashboard、Assistant、rag-start/codex/、Supabase migrations 和 RLS。查清 products.id、owner_id、庫藏成員與管理員選庫，並核實飯製新舊分類、預購、合併、預留和儲位。一般商品畫面可能排除飯製，不可直接以畫面清單計數。不要假定產生的型別已涵蓋所有 migration。
+2. 在 search-upgrade/codex/ 建立試料轉換與隔離測試。用手寫 ParsedQuery 驗證查詢，不重做 Claude 的解析器。優先跑通「飯制目前有幾種在庫？」及「飯製總共還剩幾張？」。再做國家、尺寸、工藝、SKU、缺欄位、庫存條件、版本、工藝彙整與來源分組。
+3. 實作參數化查詢和伺服端白名單。先授權，按商品 ID 去重，再計算總種數及張數，最後截取 20 筆卡片。新增 25 筆同名海報、跨庫、匿名、撤權、同圖不同工藝、多儲位、合併與庫存更新測試。不得直接套用 SQL 到正式庫；若既有 migration 狀態不明，採新增向前相容 migration。
+4. 保留正式站無模型、舊文字搜尋與 SKU 副標、對話樣式及切庫取消。首輪先交付獨立可測查詢。寫 search-upgrade/codex-progress.md，列出證據、差異、測試指令、結果與風險，等使用者通知第二輪。
+
+第二輪收到通知後才執行
+閱讀三方進度及實作，接上 parseQuery、API 與介面，顯示意圖對應的統計、條件、原文、零結果與澄清。確認數字不因 20 筆上限而縮水。執行新舊隔離測試、npm test、npm run typecheck、lint 及可用瀏覽器測試，列出既有失敗。啟動只綁定 loopback 的隔離站，提供網址與驗收方法。
+
+第三輪收到兩份報告後才執行
+查看 search-upgrade/claude/review.md 和 search-upgrade/qa/round3-report.md，依嚴重度修復並複測，更新 codex-progress.md。禁止發布。
