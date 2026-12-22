@@ -1,10 +1,12 @@
+import { serverTiming } from "@/lib/api/server-timing";
 import { z } from "zod";
 import { SALES_CHANNELS } from "@/constants";
 import { apiFailure, apiSuccess, requireApiUser } from "@/lib/api/server-auth";
 import { getOrderSource } from "@/lib/order-source";
 
 export async function GET() {
-  const auth = await requireApiUser();
+  const timing = serverTiming();
+  const auth = await timing.measure("auth", requireApiUser());
   if (!auth.ok) return auth.response;
   const rows: Array<{
     id: string;
@@ -27,7 +29,7 @@ export async function GET() {
       .order("id")
       .limit(500);
     if (cursor) query = query.gt("id", cursor);
-    const { data, error } = await query;
+    const { data, error } = await timing.measure("orders", query);
     if (
       error &&
       fulfillmentColumns &&
@@ -48,15 +50,17 @@ export async function GET() {
     (a, b) =>
       b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id),
   );
-  return apiSuccess(
-    rows.map(({ notes, ...order }) => ({
-      ...order,
-      source: order.claim_submission_id
-        ? "claim"
-        : order.bundle_claim_order_id
-          ? "bundle"
-          : getOrderSource(notes),
-    })),
+  return timing.finish(
+    apiSuccess(
+      rows.map(({ notes, ...order }) => ({
+        ...order,
+        source: order.claim_submission_id
+          ? "claim"
+          : order.bundle_claim_order_id
+            ? "bundle"
+            : getOrderSource(notes),
+      })),
+    ),
   );
 }
 

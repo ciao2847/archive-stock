@@ -116,6 +116,7 @@ export function Dashboard({ authScope }: { authScope: string }) {
 }
 
 function DashboardWorkspace({ authScope }: { authScope: string }) {
+  const { view, setView } = useBackNavigation();
   const queryClient = useQueryClient();
   const dispatch = useAppDispatch();
   const {
@@ -132,18 +133,21 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
   } = useOrdersData(authScope);
   const {
     data: accountData,
+    financeByOwner,
+    financeLoading,
+    financeError,
     error: accountError,
     loading: accountLoading,
     refresh: reloadAccount,
-  } = useAccountData(authScope);
+  } = useAccountData(authScope, view);
   const products = productsData ?? EMPTY_PRODUCTS;
   const orders = ordersData ?? EMPTY_ORDERS;
   const isAdmin = accountData?.isAdmin ?? false;
   const canManageOrders = Boolean(accountData);
-  const roleLoaded = !accountLoading;
+  const roleLoaded = !accountLoading && !financeLoading;
   const userName = accountData?.userName ?? "使用者";
   const availableOwners = accountData?.availableOwners ?? EMPTY_OWNERS;
-  const loadError = [productsError, ordersError, accountError]
+  const loadError = [productsError, ordersError, accountError, financeError]
     .filter((message): message is string => Boolean(message))
     .join("；");
 
@@ -161,7 +165,6 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
     ]);
   }, [reloadAccount, reloadOrders, reloadProducts]);
 
-  const { view, setView } = useBackNavigation();
   const [claimInitialTab, setClaimInitialTab] =
     useState<ClaimTab>("submissions");
   const [searchQueries, setSearchQueries] = useState<
@@ -289,7 +292,7 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
     [orders, selectedOwnerId],
   );
   const finance = selectedOwnerId
-    ? (accountData?.financeByOwner[selectedOwnerId] ?? null)
+    ? (financeByOwner?.[selectedOwnerId] ?? null)
     : null;
   const filteredProducts = useMemo(
     () =>
@@ -318,7 +321,10 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
         ),
     [query, scopedProducts],
   );
-  const packingCount = groupOrdersByCustomer(scopedOrders).length;
+  const packingCount = useMemo(
+    () => groupOrdersByCustomer(scopedOrders).length,
+    [scopedOrders],
+  );
   const selectCustomerForOrder = useCallback(
     (order: Order) => {
       const customer = groupOrdersByCustomer(scopedOrders).find(
@@ -457,6 +463,7 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
             <AssistantButton
               key={authScope + ":" + selectedOwnerId + ":" + view}
               page={view==="orders"||view==="packing"?"orders":view==="claims"?"procurement":view==="settlement"?"finance":"inventory"}
+              initialSuggestions={accountData.assistantSuggestions}
               inventory={selectedOwnerId}
               name={activeInventoryName}
             />

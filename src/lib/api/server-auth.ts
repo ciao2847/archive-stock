@@ -8,6 +8,7 @@ type AuthenticatedApiContext = {
   ok: true;
   supabase: Awaited<ReturnType<typeof createClient>>;
   userId: string;
+  userName: string;
   inventoryOwnerId: string;
   role: UserRole;
 };
@@ -33,7 +34,16 @@ export async function requireApiUser(
     };
   }
 
-  const { data, error: roleError } = await supabase.rpc("my_role");
+  // 角色與綁定的庫藏互不相依：同時查，少等一次資料庫來回（每個 API 都經過這裡）。
+  const [{ data, error: roleError }, { data: profile, error: profileError }] =
+    await Promise.all([
+      supabase.rpc("my_role"),
+      supabase
+        .from("profiles")
+        .select("inventory_owner_id,display_name")
+        .eq("id", user.id)
+        .maybeSingle(),
+    ]);
   const role = data === "admin" || data === "staff" ? data : null;
   if (roleError || !role || !allowedRoles.includes(role)) {
     return {
@@ -42,11 +52,6 @@ export async function requireApiUser(
     };
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("inventory_owner_id")
-    .eq("id", user.id)
-    .maybeSingle();
   if (profileError || !profile?.inventory_owner_id) {
     return {
       ok: false,
@@ -58,6 +63,8 @@ export async function requireApiUser(
     ok: true,
     supabase,
     userId: user.id,
+    userName:
+      profile.display_name?.trim() || user.email?.split("@")[0] || "使用者",
     inventoryOwnerId: profile.inventory_owner_id,
     role,
   };

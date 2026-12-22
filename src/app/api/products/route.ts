@@ -1,3 +1,4 @@
+import { serverTiming } from "@/lib/api/server-timing";
 import {
   productStatusWithReservations,
   readProductReservations,
@@ -48,39 +49,56 @@ const firstRelation = <T>(relation: T | T[] | null): T | null =>
   Array.isArray(relation) ? (relation[0] ?? null) : relation;
 
 export async function GET() {
-  const auth = await requireApiUser();
+  const timing = serverTiming();
+  const auth = await timing.measure("auth", requireApiUser());
   if (!auth.ok) return auth.response;
 
   // The allocation table adds another path to locations; select the primary-location FK explicitly.
-  const { data, error } = await readActiveProducts((filterMerged) => {
-    const query = auth.supabase
-      .from("products")
-      .select(
-        "id,owner_id,sku,name,preorder_item_name,category,country,source,stock,status,price,image_paths,poster_format,poster_size,poster_crafts,identifying_features,description,product_qr_labels(count),location_movements(count),works(title_zh),locations!products_location_id_fkey(code),owner:profiles!products_owner_id_fkey(display_name)",
-      );
-    return (
-      filterMerged ? query.is("merged_into_product_id", null) : query
-    ).order("created_at", { ascending: false });
-  });
+  const { data, error } = await timing.measure(
+    "products",
+    readActiveProducts((filterMerged) => {
+      const query = auth.supabase
+        .from("products")
+        .select(
+          "id,owner_id,sku,name,preorder_item_name,category,country,source,stock,status,price,image_paths,poster_format,poster_size,poster_crafts,identifying_features,description,product_qr_labels(count),location_movements(count),works(title_zh),locations!products_location_id_fkey(code),owner:profiles!products_owner_id_fkey(display_name)",
+        );
+      return (
+        filterMerged ? query.is("merged_into_product_id", null) : query
+      ).order("created_at", { ascending: false });
+    }),
+  );
   if (error) return apiFailure(error.message, 400, error.code);
 
   const rows = (data ?? []) as unknown as ProductRow[];
   const imagePaths = rows.flatMap((row) => row.image_paths?.slice(0, 2) ?? []);
-  const signedUrls = await getSignedImageUrls(auth.supabase, imagePaths).catch(
-    () => new Map<string, string>(),
-  );
-
   const db = auth.supabase as import("@supabase/supabase-js").SupabaseClient;
-  let reservations: Map<string, number>;
-  try {
-    reservations = await readProductReservations(db);
-  } catch (cause) {
-    return apiFailure(
-      cause instanceof Error ? cause.message : "商品預留數量讀取失敗",
-      503,
-    );
-  }
-  const fanmadeResult = await db.from("fanmade_details").select("product_id");
+  const [signedUrls, reservations, fanmadeResult, allocationResult] =
+    await Promise.all([
+      timing.measure(
+        "images",
+        getSignedImageUrls(auth.supabase, imagePaths).catch(
+          () => new Map<string, string>(),
+        ),
+      ),
+      timing.measure(
+        "reservations",
+        readProductReservations(db).catch(() => null),
+      ),
+      timing.measure(
+        "fanmade",
+        db.from("fanmade_details").select("product_id"),
+      ),
+      timing.measure(
+        "locations",
+        db
+          .from("product_location_stocks")
+          .select(
+            "product_id,quantity,locations!product_location_stocks_location_id_fkey(code,display_name)",
+          ),
+      ),
+    ]);
+  if (!reservations)
+    return apiFailure("商品預留數量讀取失敗，請重新載入。", 503);
   if (
     fanmadeResult.error &&
     !["42P01", "PGRST205"].includes(fanmadeResult.error.code)
@@ -91,11 +109,6 @@ export async function GET() {
       (item: { product_id: string }) => item.product_id,
     ),
   );
-  const allocationResult = await db
-    .from("product_location_stocks")
-    .select(
-      "product_id,quantity,locations!product_location_stocks_location_id_fkey(code,display_name)",
-    );
   if (
     allocationResult.error &&
     !["42P01", "PGRST205", "PGRST200"].includes(allocationResult.error.code)
@@ -107,10 +120,15 @@ export async function GET() {
     quantity: number;
     locations: { code: string; display_name: string | null } | null;
   }>;
+  const byProduct = new Map<string, typeof allocations>();
+  for (const row of allocations) {
+    if (!row.locations) continue;
+    const list = byProduct.get(row.product_id);
+    if (list) list.push(row);
+    else byProduct.set(row.product_id, [row]);
+  }
   const products: Product[] = rows.map((row) => {
-    const assigned = allocations.filter(
-      (a) => a.product_id === row.id && a.locations,
-    );
+    const assigned = byProduct.get(row.id) ?? [];
     const primaryCode = firstRelation(row.locations)?.code ?? "";
     const imagePath = row.image_paths?.[0];
     const thumbnailPath = row.image_paths?.[1] || imagePath;
@@ -164,7 +182,7 @@ export async function GET() {
       thumbnail: thumbnailPath ? signedUrls.get(thumbnailPath) || image : image,
     };
   });
-  return apiSuccess(products);
+  return timing.finish(apiSuccess(products));
 }
 
 export async function POST(request: Request) {

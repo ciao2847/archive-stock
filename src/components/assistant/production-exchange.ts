@@ -19,6 +19,7 @@ type Context = {
 export function productionExchange(
   inventory: string,
   page = "inventory",
+  initialSuggestions?: Reply["suggestions"],
 ): Exchange {
   let context: Context = {};
   let generation = 0;
@@ -30,6 +31,9 @@ export function productionExchange(
     }
     if ("open" in input || Date.now() >= (context.expires ?? Infinity))
       context = {};
+    // Fixed templates from the authenticated account response. Clicks always go through the API.
+    if ("open" in input && initialSuggestions)
+      return { state: "open", suggestions: initialSuggestions };
     let body: Record<string, unknown> = { inventory };
     if ("question" in input)
       body = {

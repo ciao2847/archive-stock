@@ -22,7 +22,12 @@ import {
 import { productionExchange } from "./production-exchange";
 import styles from "../../../styles/components/assistant/Assistant.module.scss";
 
-type Props = { inventory: string; name: string;page?:string };
+type Props = {
+  initialSuggestions?: Record<string, NonNullable<Reply["suggestions"]>>;
+  inventory: string;
+  name: string;
+  page?: string;
+};
 type PanelProps = Props & {
   /** 在彈窗內才提供：顯示表頭的關閉按鈕。 */
   onClose?: () => void;
@@ -37,8 +42,13 @@ export function AssistantButton(props: Props) {
   const headingId = useId();
   // 正式站：客人、訂單、叫貨與帳務走規則版查詢；商品問題仍交給商品搜尋。
   const exchange = useMemo(
-    () => productionExchange(props.inventory,props.page),
-    [props.inventory,props.page],
+    () =>
+      productionExchange(
+        props.inventory,
+        props.page,
+        props.initialSuggestions?.[props.page ?? "inventory"],
+      ),
+    [props.inventory, props.page, props.initialSuggestions],
   );
   useEffect(() => setMounted(true), []);
   return (

@@ -73,6 +73,7 @@ export type FinanceOverview = {
 };
 
 export type AccountData = {
+  assistantSuggestions?: Record<string, import("./inventory-assistant/contract").Suggestion[]>;
   userId: string;
   inventoryOwnerId: string;
   userName: string;
