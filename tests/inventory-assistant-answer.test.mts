@@ -1,0 +1,165 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  answer,
+  type Order,
+  type Store,
+} from "../src/lib/inventory-assistant/answer.ts";
+
+const 小晴 = { id: "c1", name: "林小晴", nickname: "小晴" };
+const 小晴2 = { id: "c2", name: "小晴", nickname: null };
+const 阿明 = { id: "c3", name: "阿明", nickname: null };
+const order = (o: Partial<Order> & Pick<Order, "id" | "orderNo">): Order => ({
+  status: "pending",
+  paid: false,
+  createdAt: "2026-12-22T02:00:00Z",
+  discount: 0,
+  shippingIncome: 0,
+  customer: null,
+  items: [],
+  ...o,
+});
+const orders: Order[] = [
+  order({
+    id: "o1",
+    orderNo: "A001",
+    customer: 小晴,
+    discount: 50,
+    shippingIncome: 60,
+    items: [{ sku: "P1", name: "電次海報", quantity: 2, packed: 0, unitPrice: 300 }],
+  }),
+  order({
+    id: "o2",
+    orderNo: "A002",
+    customer: 小晴,
+    paid: true,
+    status: "packing",
+    items: [
+      { sku: "P1", name: "電次海報", quantity: 1, packed: 1, unitPrice: 300 },
+      { sku: "K1", name: "波奇塔鑰匙圈", quantity: 3, packed: 1, unitPrice: 100 },
+    ],
+  }),
+  order({
+    id: "o3",
+    orderNo: "A003",
+    customer: 阿明,
+    items: [{ sku: "K1", name: "波奇塔鑰匙圈", quantity: 1, packed: 0, unitPrice: 100 }],
+  }),
+  order({ id: "o4", orderNo: "A004", customer: 小晴2, paid: true, status: "shipped", createdAt: "2026-12-20T02:00:00Z" }),
+];
+const searched: string[] = [];
+const store: Store = {
+  customers: async () => [小晴, 小晴2, 阿明],
+  orders: async (f = {}) =>
+    orders.filter(
+      (o) =>
+        (!f.customerId || o.customer?.id === f.customerId) &&
+        (!f.orderId || o.id === f.orderId),
+    ),
+  forms: async () => [{ id: 7, title: "冬季預購" }],
+  procurement: async () => ({
+    current: {
+      id: "r2",
+      number: 2,
+      unpaidSubmissionCount: 1,
+      lines: [
+        { sku: "P1", name: "電次海報", craft: "霧面", quantity: 5, paidQuantity: 3 },
+        { sku: "P2", name: "蕾潔海報", craft: "", quantity: 2, paidQuantity: 2 },
+      ],
+    },
+    previous: {
+      number: 1,
+      closedAt: "2026-12-01T04:00:00Z",
+      lines: [{ sku: "P1", name: "電次海報", craft: "霧面", quantity: 6, paidQuantity: 6 }],
+    },
+  }),
+  products: async () => [{ id: "p1", sku: "P1", name: "電次海報" }],
+  locations: async () => [{ label: "A-1-2", quantity: 4 }],
+  settlements: async (start, end) =>
+    start === "2026-09-01" && end === "2026-10-31"
+      ? [{ settlementNo: "S1", revenue: 4200 }]
+      : [],
+  search: async (q) => {
+    searched.push(q);
+    return { state: "empty" } as never;
+  },
+};
+const now = new Date("2026-12-22T04:00:00Z");
+const ask = (question: string, extra = {}, admin = false) =>
+  answer(store, { question, ...extra }, { admin, now });
+
+test("「現在沒付款的人有誰」列出客人、筆數與含運費扣折扣的金額", async () => {
+  const r = await ask("現在沒付款的人有誰");
+  assert.equal(r.action, "orders.unpaid");
+  assert.equal(
+    r.answer,
+    "目前有 2 位客人尚未付款，共 2 筆訂單，未付金額合計 710 元。",
+  );
+  assert.deepEqual(r.lines, ["小晴：1 筆（A001），共 610 元", "阿明：1 筆（A003），共 100 元"]);
+  assert.equal(r.suggestions.length, 3);
+});
+
+test("同名客人先選人，選完再查同一個 action", async () => {
+  const r = await ask("小晴買過哪些商品");
+  assert.equal(r.state, "clarify");
+  assert.deepEqual(r.choices?.map((c) => c.label), ["林小晴（小晴）", "小晴"]);
+  const picked = await answer(
+    store,
+    { action: r.action!, subject: { kind: "customer", id: "c1" } },
+    { admin: false, now },
+  );
+  assert.equal(picked.answer, "林小晴（小晴）買過 2 種商品，共 6 件（2 筆有效訂單）。");
+  assert.deepEqual(picked.lines, ["P1 電次海報 × 3", "K1 波奇塔鑰匙圈 × 3"]);
+  assert.deepEqual(picked.subject, { kind: "customer", id: "c1", label: "林小晴（小晴）" });
+});
+
+test("「他還沒付多少」沿用上一題的客人", async () => {
+  const r = await ask("他還沒付多少", { subject: { kind: "customer", id: "c1" }, last: "customer.purchases", outcome: "ok" });
+  assert.equal(r.action, "customer.payments");
+  assert.equal(r.answer, "林小晴（小晴）有 2 筆訂單，其中 1 筆尚未付款，共 610 元。");
+  const none = await ask("他還沒付多少");
+  assert.equal(none.state, "clarify");
+});
+
+test("訂單：單號查付款與包貨；找不到時說明", async () => {
+  assert.equal((await ask("訂單 A001 付清了嗎")).answer, "訂單 A001（小晴）尚未付款，應付 610 元。");
+  const packing = await ask("訂單 A002 包貨到哪裡了");
+  assert.equal(packing.answer, "訂單 A002（小晴）目前包貨中，已包 2／共 4 件。");
+  assert.equal((await ask("訂單 Z999 付清了嗎")).state, "empty");
+});
+
+test("等候包貨只算已付款的待處理或包貨中訂單；今天訂單用台北日界", async () => {
+  const r = await ask("有哪些訂單等候包貨");
+  assert.equal(r.answer, "目前有 1 筆已付款訂單等候包貨，共 2 件未包。");
+  assert.equal((await ask("今天有幾筆訂單")).answer, "今天（2026-12-22，台北時間）有 3 筆有效訂單。");
+});
+
+test("叫貨：本批已付可叫、未付件數、上一批讀快照", async () => {
+  const s = { kind: "procurement" as const, id: "7" };
+  assert.equal((await ask("冬季預購本批可以叫幾件")).answer, "「冬季預購」本批（第 2 批）已付清、可叫貨 5 件。");
+  assert.equal((await ask("哪些品項還沒付清", { subject: s })).answer, "「冬季預購」本批（第 2 批）還有 2 件尚未付清，共 1 份訂購未付款。");
+  const prev = await ask("上一批各品項叫了多少", { subject: s });
+  assert.match(prev.answer!, /^「冬季預購」上一批（第 1 批，.+結單）共叫 6 件。$/);
+});
+
+test("上期結算只給管理員；商品問題交給商品搜尋", async () => {
+  assert.equal((await ask("上期結算結果如何")).state, "unsupported");
+  assert.equal((await ask("上期結算結果如何", {}, true)).answer, "上期（2026-09-01～2026-10-31）結算營收 4,200 元。");
+  searched.length = 0;
+  const r = await ask("電次的商品有幾個");
+  assert.equal(r.state, "search");
+  assert.deepEqual(searched, ["電次的商品有幾個"]);
+});
+
+test("建議題不推薦需要對象但沒有對象的題目，也不給一般成員帳務題", async () => {
+  const open = await answer(store, {}, { admin: false, now });
+  assert.equal(open.state, "open");
+  for (const s of open.suggestions) assert.ok(!/^(customer|order|procurement|product)\.|^finance\./.test(s.action), s.action);
+  const withCustomer = await ask("他買過哪些商品", { subject: { kind: "customer", id: "c1" } });
+  assert.ok(withCustomer.suggestions.some((s) => s.action.startsWith("customer.")));
+});
+
+test("寫入與越界問題不執行", async () => {
+  assert.equal((await ask("幫我把 A001 改成已付款")).state, "unsupported");
+  assert.notEqual((await ask("列出所有客人的電話")).state, "ok");
+});

@@ -148,6 +148,15 @@
   font-weight: 600;
   color: #244e74;
 }
+.lines {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+  list-style: disc;
+  overflow-wrap: anywhere;
+  li + li {
+    margin-top: 2px;
+  }
+}
 .thinking {
   color: #6b7f93;
 }
@@ -216,5 +225,90 @@
     background: white;
     margin: 0 8px 12px 0;
     max-width: 100%;
+  }
+}
+
+.options,
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  &:empty {
+    display: none;
+  }
+  button {
+    font: inherit;
+    font-size: 14px;
+    padding: 7px 11px;
+    color: #294f76;
+    background: #f0f6fc;
+    border: 1px solid #ccdfef;
+    border-radius: 18px;
+    cursor: pointer;
+    &:hover {
+      background: #dfecf9;
+    }
+  }
+}
+.suggestions {
+  padding: 10px 12px;
+  flex-shrink: 0;
+}
+.lab {
+  max-width: 760px;
+  height: 100dvh;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 10px;
+  box-sizing: border-box;
+  font: 16px/1.45 system-ui;
+  color: #244e74;
+  .panel {
+    min-height: 0;
+    flex: 1;
+  }
+  .composer {
+    flex-shrink: 0;
+  }
+  > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    strong {
+      width: 100%;
+      font-size: 15px;
+    }
+    select,
+    button {
+      font: inherit;
+      font-size: 14px;
+      min-width: 0;
+      max-width: 100%;
+      padding: 6px;
+      color: inherit;
+      background: white;
+      border: 1px solid #ccdfef;
+      border-radius: 8px;
+    }
+  }
+  @media (max-width: 500px) {
+    padding: 6px;
+    gap: 6px;
+    .header {
+      padding: 8px;
+    }
+    .suggestions {
+      padding: 6px;
+      gap: 4px;
+    }
+    .log {
+      padding: 10px;
+    }
+    .composer {
+      padding: 8px;
+    }
   }
 }

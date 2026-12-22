@@ -1,6 +1,7 @@
 "use client";
 import {
   useId,
+  useMemo,
   useRef,
   useEffect,
   useState,
@@ -12,6 +13,13 @@ import { BookOpen, RotateCcw, Send } from "lucide-react";
 import { CloseButton } from "@/components/ui/CloseButton";
 import { GENRE_LABELS } from "@/lib/poster-search/contract";
 import type { Filters, SearchResult } from "@/lib/poster-search/contract";
+import {
+  AssistantReport,
+  type Exchange,
+  type Reply,
+  type RequestInput,
+} from "./AssistantReport";
+import { productionExchange } from "./production-exchange";
 import styles from "../../../styles/components/assistant/Assistant.module.scss";
 
 type Props = { inventory: string; name: string };
@@ -19,12 +27,19 @@ type PanelProps = Props & {
   /** 在彈窗內才提供：顯示表頭的關閉按鈕。 */
   onClose?: () => void;
   headingId?: string;
+  exchange?: Exchange;
+  onReset?: () => void;
 };
 export function AssistantButton(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const headingId = useId();
+  // 正式站：客人、訂單、叫貨與帳務走規則版查詢；商品問題仍交給商品搜尋。
+  const exchange = useMemo(
+    () => productionExchange(props.inventory),
+    [props.inventory],
+  );
   useEffect(() => setMounted(true), []);
   return (
     <>
@@ -34,8 +49,8 @@ export function AssistantButton(props: Props) {
           <button
             type="button"
             className="fixed bottom-[76px] right-6 z-40 grid h-10 w-10 place-items-center rounded-full bg-linear-to-br from-violet-600 to-pink-600 text-sm font-bold text-white shadow-lg shadow-pink-500/50 ring-2 ring-white transition hover:scale-110 hover:shadow-pink-500/70 focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300"
-            aria-label="商品搜尋"
-            title="商品搜尋"
+            aria-label="庫藏助理"
+            title="庫藏助理"
             onClick={() => {
               setOpen(true);
               dialog.current?.showModal();
@@ -54,6 +69,7 @@ export function AssistantButton(props: Props) {
         {open && (
           <Assistant
             {...props}
+            exchange={exchange}
             headingId={headingId}
             onClose={() => dialog.current?.close()}
           />
@@ -83,6 +99,7 @@ type Turn = {
   question: string;
   result?: Result | SearchResult;
   error?: string;
+  reply?: Reply;
 };
 
 function summaryText(result: Result) {
@@ -126,7 +143,9 @@ function InventoryResult({ result }: { result: SearchResult }) {
             <BookOpen size={16} /> {s.title} ·{" "}
             {s.stock > 0 ? s.stock + " 件" : "缺貨"}
           </summary>
-          <small>{[s.category ?? "海報", s.sku].filter(Boolean).join(" · ")}</small>
+          <small>
+            {[s.category ?? "海報", s.sku].filter(Boolean).join(" · ")}
+          </small>
           <p>{s.text}</p>
         </details>
       ))}
@@ -134,13 +153,44 @@ function InventoryResult({ result }: { result: SearchResult }) {
   );
 }
 
-export function Assistant({ inventory, name, onClose, headingId }: PanelProps) {
+export function Assistant({
+  inventory,
+  name,
+  onClose,
+  headingId,
+  exchange,
+  onReset,
+}: PanelProps) {
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const pending = useRef<AbortController | null>(null);
   const nextId = useRef(1);
   const log = useRef<HTMLDivElement>(null);
-  const busy = turns.some((t) => !t.result && !t.error);
+  const [suggestions, setSuggestions] = useState<Reply["suggestions"]>([]);
+  const [notice, setNotice] = useState("");
+  const [opening, setOpening] = useState(Boolean(exchange));
+  const busy = opening || turns.some((t) => !t.result && !t.error && !t.reply);
+  useEffect(() => {
+    if (!exchange) return;
+    const controller = new AbortController();
+    exchange({ open: true }, controller.signal)
+      .then((r) => {
+        if (!controller.signal.aborted) {
+          setSuggestions(r.suggestions);
+          setNotice(r.message ?? "");
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setNotice("無法連線，請重新開啟。");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setOpening(false);
+      });
+    return () => {
+      controller.abort();
+      void exchange({ clear: true }).catch(() => {});
+    };
+  }, [exchange]);
 
   useEffect(() => () => pending.current?.abort(), []);
   useEffect(() => {
@@ -154,9 +204,33 @@ export function Assistant({ inventory, name, onClose, headingId }: PanelProps) {
   }, [turns]);
 
   function reset() {
+    if (onReset) {
+      onReset();
+      return;
+    }
     pending.current?.abort();
     pending.current = null;
     setTurns([]);
+    if (exchange) {
+      setNotice("");
+      setSuggestions([]);
+      setOpening(true);
+      const controller = new AbortController();
+      pending.current = controller;
+      exchange({ open: true }, controller.signal)
+        .then((r) => {
+          if (!controller.signal.aborted) {
+            setSuggestions(r.suggestions);
+            setNotice(r.message ?? "");
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setNotice("請重新開啟。");
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setOpening(false);
+        });
+    }
     setQuestion("");
   }
 
@@ -164,15 +238,33 @@ export function Assistant({ inventory, name, onClose, headingId }: PanelProps) {
     setTurns((all) => all.map((t) => (t.id === id ? { ...t, ...patch } : t)));
   }
 
-  async function send() {
-    const text = question.trim();
-    if (!text || busy) return;
+  async function send(input?: RequestInput, label?: string) {
+    const text = label ?? question.trim();
+    if (!text || busy || notice) return;
     const id = nextId.current++;
     const controller = new AbortController();
     pending.current = controller;
     setTurns((all) => [...all, { id, question: text }]);
     setQuestion("");
     try {
+      if (exchange) {
+        setSuggestions([]);
+        setNotice("");
+        const reply = await exchange(
+          input ?? { question: text },
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        if (["denied", "expired", "unavailable"].includes(reply.state)) {
+          setTurns([]);
+          setQuestion("");
+          setNotice(reply.message ?? "請重新開啟。");
+          return;
+        }
+        setSuggestions(reply.suggestions);
+        update(id, { reply, result: reply.search });
+        return;
+      }
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -211,7 +303,10 @@ export function Assistant({ inventory, name, onClose, headingId }: PanelProps) {
   }
 
   return (
-    <section className={styles.panel} aria-label="海報小天地">
+    <section
+      className={styles.panel}
+      aria-label={exchange ? "庫藏智慧助理" : "海報小天地"}
+    >
       <div className={styles.header}>
         {/* 只顯示目前查詢的庫藏名稱；切換庫藏時元件會重建。 */}
         <h2 id={headingId}>{name}</h2>
@@ -223,7 +318,10 @@ export function Assistant({ inventory, name, onClose, headingId }: PanelProps) {
             </button>
           )}
           {onClose && (
-            <CloseButton onClick={onClose} aria-label="關閉海報小天地" />
+            <CloseButton
+              onClick={onClose}
+              aria-label={exchange ? "關閉庫藏智慧助理" : "關閉海報小天地"}
+            />
           )}
         </div>
       </div>
@@ -231,15 +329,27 @@ export function Assistant({ inventory, name, onClose, headingId }: PanelProps) {
       <div ref={log} className={styles.log} role="log" aria-live="polite">
         {turns.length === 0 && (
           <p className={styles.empty}>
-            可用片名、款式或 SKU 搜尋，也可以問「飯製目前有幾種在庫？」
+            {notice ||
+              (exchange
+                ? opening
+                  ? "載入中…"
+                  : "可以問「誰還沒付款？」、「小晴買過哪些商品？」或「電次的商品有幾個？」"
+                : "可用片名、款式或 SKU 搜尋，也可以問「飯製目前有幾種在庫？」")}
           </p>
         )}
         {turns.map((turn) => (
           <div key={turn.id} className={styles.turn}>
             <p className={styles.user}>{turn.question}</p>
             <div className={styles.bot}>
-              {!turn.result && !turn.error && (
+              {!turn.result && !turn.error && !turn.reply && (
                 <p className={styles.thinking}>查詢中…</p>
+              )}
+              {turn.reply && (
+                <AssistantReport
+                  reply={turn.reply}
+                  active={!busy && turn === turns.at(-1)}
+                  send={send}
+                />
               )}
               {turn.error && <p role="alert">{turn.error}</p>}
               {turn.result && "state" in turn.result && (
@@ -282,12 +392,25 @@ export function Assistant({ inventory, name, onClose, headingId }: PanelProps) {
         ))}
       </div>
 
+      {!busy && Boolean(suggestions?.length) && (
+        <div aria-label="建議問題" className={styles.suggestions}>
+          {suggestions?.map((s) => (
+            <button
+              key={s.action}
+              data-action={s.action}
+              onClick={() => void send({ action: s.action }, s.question)}
+            >
+              {s.question}
+            </button>
+          ))}
+        </div>
+      )}
       <form className={styles.composer} onSubmit={submit}>
         <textarea
           rows={2}
-          aria-label="搜尋商品"
+          aria-label={exchange ? "詢問庫藏" : "搜尋商品"}
           maxLength={500}
-          placeholder="輸入商品、角色或庫存問題…"
+          placeholder={exchange ? "輸入庫藏問題…" : "輸入商品、角色或庫存問題…"}
           title="Enter 送出，Shift+Enter 換行"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
@@ -297,7 +420,7 @@ export function Assistant({ inventory, name, onClose, headingId }: PanelProps) {
           type="submit"
           aria-label="查詢"
           title="查詢"
-          disabled={!question.trim() || busy}
+          disabled={!question.trim() || busy || Boolean(notice)}
         >
           <Send size={18} />
         </button>

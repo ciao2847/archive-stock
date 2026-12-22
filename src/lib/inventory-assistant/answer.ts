@@ -1,0 +1,563 @@
+/**
+ * 正式站庫藏助理：把一句話（或建議題、選項）變成一個回答。
+ *
+ * 規則版，不呼叫任何模型；客人資料只在伺服器與登入者的 Supabase（RLS）之間流動。
+ * 伺服器不保存對話：上一題的對象與 action 由瀏覽器帶回，每次都重新驗證對象屬於這個庫藏。
+ */
+import { getCurrentPeriod } from "../accounting.ts";
+import { getTaipeiDay } from "../stall-sales.ts";
+import type { SearchResult } from "../poster-search/contract.ts";
+import { questions, type Action, type Subject } from "./contract.ts";
+import { parseQuestion } from "./parse-question.ts";
+import { rankActions } from "./rank-actions.ts";
+
+export type Customer = { id: string; name: string; nickname: string | null };
+export type OrderLine = {
+  sku: string;
+  name: string;
+  quantity: number;
+  packed: number;
+  unitPrice: number;
+};
+export type Order = {
+  id: string;
+  orderNo: string;
+  status: string;
+  paid: boolean;
+  createdAt: string;
+  discount: number;
+  shippingIncome: number;
+  customer: Customer | null;
+  items: OrderLine[];
+};
+export type Form = { id: number; title: string };
+export type ProcurementLine = {
+  sku: string;
+  name: string;
+  craft: string;
+  quantity: number;
+  paidQuantity: number;
+};
+export type Procurement = {
+  current: {
+    id: string;
+    number: number;
+    unpaidSubmissionCount: number;
+    lines: ProcurementLine[];
+  };
+  previous?: { number: number; closedAt: string; lines: ProcurementLine[] };
+};
+export type Product = { id: string; sku: string; name: string };
+export type Location = { label: string; quantity: number };
+export type Settlement = { settlementNo: string; revenue: number };
+
+/** 每個方法都必須用登入者本人的 client（RLS）並限定在同一個庫藏。 */
+export type Store = {
+  customers: () => Promise<Customer[]>;
+  /** 有效訂單：未刪除、未取消。 */
+  orders: (filter?: { customerId?: string; orderId?: string }) => Promise<Order[]>;
+  forms: () => Promise<Form[]>;
+  procurement: (formId: number) => Promise<Procurement>;
+  products: () => Promise<Product[]>;
+  locations: (productId: string) => Promise<Location[]>;
+  settlements: (start: string, end: string) => Promise<Settlement[]>;
+  search: (question: string) => Promise<SearchResult>;
+};
+
+export type Ref = { kind: Subject; id: string; label: string };
+export type Ask = {
+  question?: string;
+  action?: Action;
+  subject?: Pick<Ref, "kind" | "id">;
+  last?: Action;
+  outcome?: "ok" | "empty" | "clarify";
+};
+export type Reply = {
+  state: "open" | "ok" | "empty" | "clarify" | "unsupported" | "search";
+  action?: Action;
+  answer?: string;
+  lines?: string[];
+  more?: number;
+  choices?: { label: string; reference: string }[];
+  subject?: Ref;
+  search?: SearchResult;
+  source?: string;
+  asOf?: string;
+  suggestions: { action: Action; question: string }[];
+};
+
+/** 正式站有資料可查的 action。其餘（角色↔作品、版本、本期帳務）尚無可靠資料。 */
+const DIRECT = new Set<Action>([
+  "customer.purchases",
+  "customer.payments",
+  "customer.shipping",
+  "order.items",
+  "order.balance",
+  "order.packing",
+  "procurement.current",
+  "procurement.unpaid",
+  "procurement.previous",
+  "product.locations",
+  "orders.today",
+  "orders.pending",
+  "orders.unpaid",
+  "finance.history",
+]);
+/** 交給既有商品搜尋（含所有品類、角色名稱與作品名稱）。 */
+const SEARCH = new Set<Action>([
+  "inventory.available",
+  "inventory.empty",
+  "inventory.fanmade",
+  "product.stock",
+  "work.products",
+  "work.stock",
+  "character.products",
+  "character.stock",
+]);
+const UNSUPPORTED: Partial<Record<Action, string>> = {
+  "character.works": "目前還沒有角色與作品的對應資料，可以改問「小藍有哪些商品？」。",
+  "work.characters": "目前還沒有作品與角色的對應資料，可以改問「這部作品有哪些商品？」。",
+  "product.variants": "版本查詢尚未開放，可以直接搜尋商品名稱。",
+  "finance.period": "本期帳務還沒結算，請到帳務頁查看；目前只能查上期結算。",
+  "finance.unsettled": "未結算訂單請到帳務頁查看；目前只能查上期結算。",
+};
+const KIND_LABEL: Record<Subject, string> = {
+  customer: "客人",
+  order: "訂單",
+  procurement: "叫貨表單",
+  product: "商品",
+  work: "作品",
+  character: "角色",
+};
+const STATUS: Record<string, string> = {
+  pending: "待處理",
+  packing: "包貨中",
+  packed: "已包貨",
+  shipped: "已出貨",
+};
+const MAX_LINES = 30;
+
+const norm = (s: string) =>
+  s.normalize("NFKC").toLowerCase().replace(/[\s#＃]/g, "");
+const money = (n: number) =>
+  (Math.round(n * 100) / 100).toLocaleString("zh-TW") + " 元";
+const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0);
+export const orderTotal = (o: Order) =>
+  Math.round(
+    (sum(o.items.map((i) => i.quantity * i.unitPrice)) +
+      o.shippingIncome -
+      o.discount) *
+      100,
+  ) / 100;
+const customerLabel = (c: Customer | null) =>
+  c ? c.nickname?.trim() || c.name : "未填寫客人";
+const fullLabel = (c: Customer) =>
+  c.nickname?.trim() && c.nickname.trim() !== c.name
+    ? `${c.name}（${c.nickname.trim()}）`
+    : c.name;
+const productLabel = (p: { sku: string; name: string }) =>
+  [p.sku, p.name].filter(Boolean).join(" ");
+const kindOf = (a: Action) => {
+  const d = a.split(".")[0];
+  return d === "inventory" || d === "orders" || d === "finance"
+    ? undefined
+    : (d as Subject);
+};
+
+function limit(lines: string[]) {
+  return lines.length > MAX_LINES
+    ? { lines: lines.slice(0, MAX_LINES), more: lines.length - MAX_LINES }
+    : { lines };
+}
+
+/** 名稱相符：先找完全相同，沒有才找包含。 */
+function match<T>(rows: T[], term: string, keys: (row: T) => string[]) {
+  const t = norm(term);
+  if (!t) return [];
+  const exact = rows.filter((r) => keys(r).some((k) => k && norm(k) === t));
+  return exact.length
+    ? exact
+    : rows.filter((r) => keys(r).some((k) => k && norm(k).includes(t)));
+}
+
+type Found = { ref: Ref } | { reply: Omit<Reply, "suggestions"> };
+
+/** 依名字或頁面選取找出對象；多筆時請使用者選。 */
+async function resolve(
+  store: Store,
+  kind: Subject,
+  action: Action,
+  term: string | undefined,
+  selected: Ask["subject"],
+): Promise<Found> {
+  const pick = <T>(
+    rows: T[],
+    toRef: (row: T) => Ref,
+    what: string,
+  ): Found => {
+    if (!rows.length)
+      return {
+        reply: {
+          state: "empty",
+          action,
+          answer: term
+            ? `找不到名稱是「${term}」的${what}。`
+            : `找不到這位${what}，請重新選擇。`,
+        },
+      };
+    if (rows.length === 1) return { ref: toRef(rows[0]) };
+    const refs = rows.slice(0, 20).map(toRef);
+    return {
+      reply: {
+        state: "clarify",
+        action,
+        answer: `找到 ${rows.length} 個名稱相近的${what}，請選擇要查詢哪一個：`,
+        choices: refs.map((r) => ({
+          label: r.label,
+          reference: `${r.kind}:${r.id}`,
+        })),
+      },
+    };
+  };
+  const id = selected?.kind === kind ? selected.id : undefined;
+  if (kind === "customer") {
+    const rows = await store.customers();
+    const hits = id
+      ? rows.filter((c) => c.id === id)
+      : match(rows, term ?? "", (c) => [c.name, c.nickname ?? ""]);
+    return pick(hits, (c) => ({ kind, id: c.id, label: fullLabel(c) }), "客人");
+  }
+  if (kind === "order") {
+    const rows = id ? await store.orders({ orderId: id }) : await store.orders();
+    const hits = id ? rows : match(rows, term ?? "", (o) => [o.orderNo]);
+    return pick(
+      hits,
+      (o) => ({
+        kind,
+        id: o.id,
+        label: `訂單 ${o.orderNo}（${customerLabel(o.customer)}）`,
+      }),
+      "訂單",
+    );
+  }
+  if (kind === "procurement") {
+    const rows = await store.forms();
+    const hits = id
+      ? rows.filter((f) => String(f.id) === id)
+      : match(rows, term ?? "", (f) => [f.title]);
+    return pick(
+      hits,
+      (f) => ({ kind, id: String(f.id), label: `「${f.title}」` }),
+      "叫貨表單",
+    );
+  }
+  if (kind === "product") {
+    const rows = await store.products();
+    const hits = id
+      ? rows.filter((p) => p.id === id)
+      : match(rows, term ?? "", (p) => [p.sku, p.name]);
+    return pick(hits, (p) => ({ kind, id: p.id, label: productLabel(p) }), "商品");
+  }
+  return {
+    reply: { state: "unsupported", action, answer: UNSUPPORTED[action] ?? "這類問題尚未開放。" },
+  };
+}
+
+function previousPeriod(now: Date) {
+  const { start } = getCurrentPeriod(now);
+  return getCurrentPeriod(new Date(Date.parse(start + "T00:00:00+08:00") - 1));
+}
+
+async function report(
+  store: Store,
+  action: Action,
+  ref: Ref | undefined,
+  admin: boolean,
+  now: Date,
+): Promise<Omit<Reply, "suggestions">> {
+  const base = { action, asOf: now.toISOString() };
+  const empty = (answer: string, source: string) => ({
+    ...base,
+    state: "empty" as const,
+    answer,
+    source,
+    subject: ref,
+  });
+  const ok = (answer: string, lines: string[], source: string) => ({
+    ...base,
+    state: "ok" as const,
+    answer,
+    ...limit(lines),
+    source,
+    subject: ref,
+  });
+
+  if (action === "orders.unpaid") {
+    const unpaid = (await store.orders()).filter((o) => !o.paid);
+    if (!unpaid.length) return empty("目前沒有未付款的訂單。", "有效訂單");
+    const groups = new Map<string, Order[]>();
+    for (const o of unpaid) {
+      const key = o.customer?.id ?? "none";
+      groups.set(key, [...(groups.get(key) ?? []), o]);
+    }
+    const lines = [...groups.values()]
+      .map((os) => ({
+        who: customerLabel(os[0].customer),
+        os,
+        total: sum(os.map(orderTotal)),
+      }))
+      .sort((a, b) => b.total - a.total)
+      .map(
+        ({ who, os, total }) =>
+          `${who}：${os.length} 筆（${os.map((o) => o.orderNo).join("、")}），共 ${money(total)}`,
+      );
+    return ok(
+      `目前有 ${groups.size} 位客人尚未付款，共 ${unpaid.length} 筆訂單，未付金額合計 ${money(sum(unpaid.map(orderTotal)))}。`,
+      lines,
+      "有效訂單的付款狀態",
+    );
+  }
+  if (action === "orders.pending") {
+    // 與包貨頁相同：只有已付款、待處理或包貨中的訂單可以包貨。
+    const rows = (await store.orders()).filter(
+      (o) => o.paid && (o.status === "pending" || o.status === "packing"),
+    );
+    if (!rows.length) return empty("目前沒有等候包貨的已付款訂單。", "有效訂單");
+    const left = (o: Order) => sum(o.items.map((i) => i.quantity - i.packed));
+    return ok(
+      `目前有 ${rows.length} 筆已付款訂單等候包貨，共 ${sum(rows.map(left))} 件未包。`,
+      rows.map(
+        (o) =>
+          `${o.orderNo} · ${customerLabel(o.customer)} · ${STATUS[o.status] ?? o.status} · 未包 ${left(o)} 件`,
+      ),
+      "已付款訂單的包貨進度",
+    );
+  }
+  if (action === "orders.today") {
+    const day = getTaipeiDay(now);
+    const n = (await store.orders()).filter(
+      (o) =>
+        Date.parse(o.createdAt) >= Date.parse(day.start) &&
+        Date.parse(o.createdAt) < Date.parse(day.end),
+    ).length;
+    return ok(`今天（${day.date}，台北時間）有 ${n} 筆有效訂單。`, [], "有效訂單");
+  }
+  if (action === "finance.history") {
+    if (!admin)
+      return { ...base, state: "unsupported", answer: "上期結算只有管理員可以查詢。" };
+    const { start, end } = previousPeriod(now);
+    const rows = await store.settlements(start, end);
+    if (!rows.length)
+      return empty(`上期（${start}～${end}）還沒有結算紀錄。`, "雙月結算快照");
+    return ok(
+      `上期（${start}～${end}）結算營收 ${money(sum(rows.map((r) => r.revenue)))}。`,
+      rows.length > 1
+        ? rows.map((r) => `結算單 ${r.settlementNo} · 營收 ${money(r.revenue)}`)
+        : [],
+      "雙月結算快照",
+    );
+  }
+  if (!ref) return { ...base, state: "clarify", answer: "請先說出要查的名稱。" };
+
+  if (action.startsWith("customer.")) {
+    const orders = await store.orders({ customerId: ref.id });
+    const who = ref.label;
+    if (!orders.length) return empty(`${who}目前沒有有效訂單。`, "有效訂單");
+    if (action === "customer.purchases") {
+      const items = new Map<string, OrderLine>();
+      for (const i of orders.flatMap((o) => o.items)) {
+        const key = i.sku || i.name;
+        const prev = items.get(key);
+        items.set(key, prev ? { ...prev, quantity: prev.quantity + i.quantity } : { ...i });
+      }
+      const all = [...items.values()];
+      return ok(
+        `${who}買過 ${all.length} 種商品，共 ${sum(all.map((i) => i.quantity))} 件（${orders.length} 筆有效訂單）。`,
+        all.map((i) => `${productLabel(i)} × ${i.quantity}`),
+        "有效訂單明細",
+      );
+    }
+    if (action === "customer.payments") {
+      const unpaid = orders.filter((o) => !o.paid);
+      return ok(
+        unpaid.length
+          ? `${who}有 ${orders.length} 筆訂單，其中 ${unpaid.length} 筆尚未付款，共 ${money(sum(unpaid.map(orderTotal)))}。`
+          : `${who}的 ${orders.length} 筆訂單都已付款。`,
+        orders.map(
+          (o) => `${o.orderNo} · ${o.paid ? "已付款" : "待付款"} · ${money(orderTotal(o))}`,
+        ),
+        "有效訂單的付款狀態",
+      );
+    }
+    const open = orders.filter((o) => o.status !== "shipped");
+    if (!open.length) return empty(`${who}的訂單都已出貨。`, "有效訂單");
+    const left = (o: Order) => sum(o.items.map((i) => i.quantity - i.packed));
+    return ok(
+      `${who}有 ${open.length} 筆訂單尚未出貨，共 ${sum(open.map(left))} 件未包。`,
+      open.map(
+        (o) =>
+          `${o.orderNo} · ${STATUS[o.status] ?? o.status} · ${o.paid ? "已付款" : "待付款"} · 未包 ${left(o)} 件`,
+      ),
+      "有效訂單的包貨進度",
+    );
+  }
+  if (action.startsWith("order.")) {
+    const [o] = await store.orders({ orderId: ref.id });
+    if (!o) return empty("這筆訂單已刪除或取消。", "有效訂單");
+    const no = `訂單 ${o.orderNo}（${customerLabel(o.customer)}）`;
+    if (action === "order.balance")
+      return ok(
+        o.paid
+          ? `${no}已付款，訂單金額 ${money(orderTotal(o))}。`
+          : `${no}尚未付款，應付 ${money(orderTotal(o))}。`,
+        [],
+        "訂單付款狀態",
+      );
+    const qty = sum(o.items.map((i) => i.quantity));
+    if (action === "order.items")
+      return ok(
+        `${no}有 ${o.items.length} 種商品，共 ${qty} 件。`,
+        o.items.map((i) => `${productLabel(i)} × ${i.quantity}`),
+        "訂單明細",
+      );
+    const packed = sum(o.items.map((i) => i.packed));
+    return ok(
+      `${no}目前${STATUS[o.status] ?? o.status}，已包 ${packed}／共 ${qty} 件。`,
+      o.items.map((i) => `${productLabel(i)} · 已包 ${i.packed}／${i.quantity}`),
+      "訂單包貨進度",
+    );
+  }
+  if (action.startsWith("procurement.")) {
+    const p = await store.procurement(Number(ref.id));
+    const form = ref.label;
+    if (action === "procurement.previous") {
+      if (!p.previous) return empty(`${form}還沒有已結單的上一批。`, "叫貨結單快照");
+      const lines = p.previous.lines.filter((l) => l.quantity > 0);
+      const closed = new Date(p.previous.closedAt).toLocaleString("zh-TW", {
+        timeZone: "Asia/Taipei",
+        hour12: false,
+      });
+      return ok(
+        `${form}上一批（第 ${p.previous.number} 批，${closed} 結單）共叫 ${sum(lines.map((l) => l.quantity))} 件。`,
+        lines.map((l) => `${productLabel(l)}${l.craft ? " · " + l.craft : ""} · ${l.quantity} 件`),
+        "叫貨結單快照（不因之後的付款或改價重算）",
+      );
+    }
+    const unpaid = action === "procurement.unpaid";
+    const lines = p.current.lines
+      .map((l) => ({ ...l, n: unpaid ? l.quantity - l.paidQuantity : l.paidQuantity }))
+      .filter((l) => l.n > 0);
+    const total = sum(lines.map((l) => l.n));
+    return ok(
+      unpaid
+        ? total
+          ? `${form}本批（第 ${p.current.number} 批）還有 ${total} 件尚未付清，共 ${p.current.unpaidSubmissionCount} 份訂購未付款。`
+          : `${form}本批（第 ${p.current.number} 批）沒有未付清的品項。`
+        : `${form}本批（第 ${p.current.number} 批）已付清、可叫貨 ${total} 件。`,
+      lines.map((l) => `${productLabel(l)}${l.craft ? " · " + l.craft : ""} · ${l.n} 件`),
+      "本批訂購明細",
+    );
+  }
+  if (action === "product.locations") {
+    const rows = await store.locations(ref.id);
+    if (!rows.length) return empty(`${ref.label}目前沒有放在任何儲位。`, "商品儲位");
+    return ok(
+      `${ref.label}放在 ${rows.length} 個儲位，共 ${sum(rows.map((r) => r.quantity))} 件。`,
+      rows.map((r) => `${r.label} · ${r.quantity} 件`),
+      "商品儲位",
+    );
+  }
+  return { ...base, state: "unsupported", answer: UNSUPPORTED[action] ?? "這類問題尚未開放。" };
+}
+
+/** 依目前對象、上一題與權限，排出三個下一題。 */
+export function suggest(
+  admin: boolean,
+  subject: Ref | Ask["subject"] | undefined,
+  last?: Action,
+  outcome?: Reply["state"],
+) {
+  const candidates = [...DIRECT, "inventory.available", "inventory.empty", "inventory.fanmade"]
+    .map((a) => a as Action)
+    .filter((a) => {
+      if (a === "finance.history") return admin;
+      const kind = kindOf(a);
+      return !kind || kind === subject?.kind;
+    })
+    .filter((a) => a !== last);
+  const ranked = rankActions(
+    {
+      page: subject?.kind ?? "inventory",
+      selected: subject ? [subject.kind] : [],
+      last,
+      outcome: outcome === "ok" || outcome === "empty" || outcome === "clarify" ? outcome : undefined,
+    },
+    candidates,
+  );
+  return ranked.slice(0, 3).map((action) => ({ action, question: questions[action] }));
+}
+
+export async function answer(
+  store: Store,
+  ask: Ask,
+  { admin, now = new Date() }: { admin: boolean; now?: Date },
+): Promise<Reply> {
+  const finish = (r: Omit<Reply, "suggestions">): Reply => {
+    const subject = r.subject ?? (r.state === "clarify" ? undefined : ask.subject);
+    return {
+      ...r,
+      subject: r.subject,
+      suggestions: suggest(admin, subject, r.action ?? ask.last, r.state),
+    };
+  };
+  if (!ask.question && !ask.action) return finish({ state: "open" });
+
+  const plan = ask.action
+    ? {
+        state: "ready" as const,
+        action: ask.action,
+        subject: kindOf(ask.action) ? ("selected" as const) : ("none" as const),
+        terms: [],
+      }
+    : parseQuestion(ask.question!, {
+        page: ask.subject?.kind ?? "inventory",
+        selected: ask.subject ? [ask.subject.kind] : [],
+        last: ask.last,
+        outcome: ask.outcome,
+      });
+
+  if (plan.state === "delegate_inventory")
+    return finish({ state: "search", search: await store.search(ask.question!) });
+  if (plan.state !== "ready") return finish({ state: plan.state, answer: plan.message });
+
+  const { action } = plan;
+  if (SEARCH.has(action))
+    return finish({
+      state: "search",
+      action,
+      search: await store.search(ask.question ?? questions[action]),
+    });
+  if (!DIRECT.has(action))
+    return finish({ state: "unsupported", action, answer: UNSUPPORTED[action] ?? "這類問題尚未開放。" });
+
+  const kind = kindOf(action);
+  let ref: Ref | undefined;
+  if (kind) {
+    if (plan.subject === "selected" && ask.subject?.kind !== kind)
+      return finish({
+        state: "clarify",
+        action,
+        answer: `請先說出要查的${KIND_LABEL[kind]}名稱。`,
+      });
+    const found = await resolve(
+      store,
+      kind,
+      action,
+      plan.subject === "explicit" ? plan.terms[0] : undefined,
+      plan.subject === "selected" ? ask.subject : undefined,
+    );
+    if ("reply" in found) return finish(found.reply);
+    ref = found.ref;
+  }
+  return finish(await report(store, action, ref, admin, now));
+}
