@@ -220,7 +220,14 @@ export function OrderTable({
                       編輯訂單
                     </button>
                   )}
-                  {order.source !== "stall" && onDelete && (
+                  {/* 包貨追加訂單不能直接刪：它連著追加紀錄與保留中的商品，要在包貨頁取消才會一起還原。 */}
+                  {order.addonOf && (
+                    <p className="m-0 px-3 py-3 text-[12px] leading-5 text-muted">
+                      包貨追加訂單請到包貨頁的包裹 {order.addonOf.packageNo}{" "}
+                      取消
+                    </p>
+                  )}
+                  {order.source !== "stall" && !order.addonOf && onDelete && (
                     <button
                       type="button"
                       className="flex w-full items-center gap-2 rounded-md border-0 bg-transparent px-3 py-3 text-left text-danger-strong hover:bg-danger-soft"
