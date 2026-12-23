@@ -1,0 +1,176 @@
+// Antigravity 真實情境題庫（qa/realistic-question-bank.json）自評用重跑器：試料直接接正式版 answer()，
+// 多輪脈絡走正式的 productionExchange。單號換成正式格式（HD-＋十碼英數，加購 -A1）。
+// 用法：node --experimental-strip-types inventory-assistant/claude/realistic-run.mts [--fail]
+import { readFileSync } from "node:fs";
+import { answer, type Order, type Store, type Reply } from "../../src/lib/inventory-assistant/answer.ts";
+import { searchInventory } from "../../src/lib/poster-search/service.ts";
+import { productionExchange } from "../../src/components/assistant/production-exchange.ts";
+
+type Fixture = {
+  customers: { id: string; name: string; nickname: string | null; identity?: string }[];
+  products: {
+    id: string;
+    sku: string;
+    name: string;
+    category: string;
+    stock: number;
+    origin: "fanmade" | "official" | "unknown";
+    crafts: string[];
+    locations: { label: string; quantity: number }[];
+  }[];
+  orders: {
+    orderNo: string;
+    customer: string;
+    paid: boolean;
+    received?: number;
+    sourceTotal?: number;
+    status: string;
+    items: { sku: string; name: string; quantity: number; packed: number; unitPrice: number }[];
+  }[];
+  forms: { id: number; title: string; currentPaidQty: number; currentUnpaidQty: number; previousQty: number | null }[];
+};
+type Case = { id: string; category: string; input: { question: string; context?: Record<string, unknown> }; expected_intent: string };
+type Scenario = { id: string; turns: { turn: number; input: string; expected_intent: string }[] };
+
+/** 題庫用的舊式單號 → 正式格式。 */
+export const ORDER_NO: Record<string, string> = {
+  "HD-20261222-01": "HD-7A3F9C2B10",
+  "HD-20261222-02": "HD-7A3F9C2B10-A1",
+};
+const fix = (s: string) => Object.entries(ORDER_NO).reduce((t, [a, b]) => t.split(a).join(b), s);
+
+const bank = JSON.parse(
+  fix(readFileSync(new URL("../qa/realistic-question-bank.json", import.meta.url), "utf8")),
+) as { fixtureSummary: Fixture; cases: Case[]; context_scenarios: Scenario[] };
+const fx = bank.fixtureSummary;
+const now = new Date("2026-12-22T06:00:00Z");
+
+// 試料沒寫的欄位照題庫的說明補上：林小晴 c1、小晴 c2、阿明 c3/c4（A005 是 c4 的重複建檔）。
+const customerOf: Record<string, string> = { A001: "c1", A002: "c1", A003: "c3", A004: "c2", A005: "c4" };
+const byName = (name: string) => fx.customers.find((c) => c.name === name)!;
+const orders: Order[] = fx.orders.map((o, i) => ({
+  id: "o" + (i + 1),
+  orderNo: o.orderNo,
+  ...(o.orderNo.endsWith("-A1") ? { addonOf: { orderNo: o.orderNo.slice(0, -3), packageNo: "PACK-000052" } } : {}),
+  status: o.status,
+  paid: o.paid,
+  received: o.received,
+  sourceTotal: o.sourceTotal,
+  createdAt: o.orderNo === "A005" ? "2026-12-20T02:00:00Z" : "2026-12-22T02:00:00Z",
+  shippedAt: o.status === "shipped" ? "2026-12-21T03:00:00Z" : null,
+  discount: o.orderNo === "A001" ? 50 : 0,
+  shippingIncome: o.orderNo === "A001" ? 60 : 0,
+  customer: fx.customers.find((c) => c.id === customerOf[o.orderNo]) ?? byName(o.customer),
+  items: o.items,
+}));
+
+const norm = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s/g, "");
+/** search_poster_inventory 的記憶體版：關鍵字都要出現在名稱、SKU 或品類。 */
+async function lookup(params: { keywords: string[]; filters: Record<string, string | undefined>; intent: string }) {
+  const rows = fx.products.filter((p) => {
+    const hay = norm([p.name, p.sku, p.category, ...p.crafts].join(" "));
+    if (!params.keywords.every((k) => hay.includes(norm(k)))) return false;
+    const f = params.filters;
+    if (f.originType && p.origin !== f.originType) return false;
+    if (f.sku && norm(p.sku) !== norm(f.sku)) return false;
+    if (f.stockStatus === "in_stock" && p.stock <= 0) return false;
+    if (f.stockStatus === "out_of_stock" && p.stock > 0) return false;
+    if (f.craft && !p.crafts.includes(f.craft)) return false;
+    return true;
+  });
+  return {
+    totalProducts: rows.length,
+    totalStock: rows.reduce((a, p) => a + p.stock, 0),
+    hasOfficialEvidence: false,
+    hasGenreLabels: false,
+    groups: null,
+    crafts: [...new Set(rows.flatMap((p) => p.crafts))],
+    missingCraftProducts: 0,
+    cards: rows.slice(0, 20).map((p) => ({ title: p.name, sku: p.sku, text: p.name, stock: p.stock, category: p.category })),
+  };
+}
+const INVENTORY = "00000000-0000-4000-8000-000000000001";
+export const store: Store = {
+  customers: async () => fx.customers,
+  orders: async (f = {}) =>
+    orders.filter((o) => (!f.customerId || o.customer?.id === f.customerId) && (!f.orderId || o.id === f.orderId)),
+  forms: async () => fx.forms.map(({ id, title }) => ({ id, title })),
+  procurement: async (id) => {
+    const form = fx.forms.find((f) => f.id === id)!;
+    const line = (q: number, paid: number) => ({ sku: "P1", name: "電次海報", craft: "亮膜", quantity: q, paidQuantity: paid });
+    return {
+      current: {
+        id: "r" + id,
+        number: 2,
+        unpaidSubmissionCount: 1,
+        lines: [line(form.currentPaidQty + form.currentUnpaidQty, form.currentPaidQty)],
+      },
+      ...(form.previousQty ? { previous: { number: 1, closedAt: "2026-12-01T04:00:00Z", lines: [line(form.previousQty, form.previousQty)] } } : {}),
+    };
+  },
+  products: async () => fx.products.map(({ id, sku, name }) => ({ id, sku, name })),
+  locations: async (id) => fx.products.find((p) => p.id === id)?.locations ?? [],
+  settlements: async (start) => (start === "2026-09-01" ? [{ settlementNo: "S1", revenue: 4200 }] : []),
+  search: (q) => searchInventory(INVENTORY, q, lookup as never, async () => {}),
+};
+
+/** 預期意圖是否成立。只看狀態與 action（回答內容另由 Antigravity 依要點判讀）。 */
+export function judge(expect: string, r: Reply): boolean {
+  const e = expect.trim();
+  const searchOk = r.state === "search" && r.search?.state === "ok";
+  if (/\/ search$/.test(e)) {
+    const action = e.split(" / ")[0];
+    return searchOk || (r.action === action && r.state === "ok");
+  }
+  if (/^unsupported|\(unsupported/.test(e)) return r.state === "unsupported";
+  if (/^clarify/.test(e)) return r.state === "clarify" || (/not_understood/.test(e) && r.state === "unsupported");
+  const [action, , paren] = e.match(/^([a-z]+\.[a-zA-Z]+)(\s*\((\w+)\))?/)?.slice(1) ?? [];
+  if (!action) return false;
+  if (paren === "clarify") return r.state === "clarify" && (!r.action || r.action === action);
+  if (paren === "empty") return r.state === "empty";
+  return r.action === action && r.state === "ok";
+}
+
+const summary = (r: Reply) =>
+  `${r.state}/${r.action ?? "-"} ${(r.answer ?? r.search?.answer ?? (r.search && "message" in r.search ? r.search.message : "") ?? "").slice(0, 70)}`;
+
+export async function run() {
+  const results: { id: string; category: string; pass: boolean; got: string; expect: string; q: string }[] = [];
+  for (const c of bank.cases) {
+    const ask = { question: c.input.question, ...(c.input.context ?? {}) } as Parameters<typeof answer>[1];
+    const r = await answer(store, ask, { now });
+    results.push({ id: c.id, category: c.id.startsWith("GAP") ? "gap" : c.category, pass: judge(c.expected_intent, r), got: summary(r), expect: c.expected_intent, q: c.input.question });
+  }
+  const realFetch = globalThis.fetch;
+  for (const s of bank.context_scenarios) {
+    globalThis.fetch = (async (_: string, init: { body: string }) => {
+      const body = JSON.parse(init.body);
+      delete body.inventory;
+      delete body.page;
+      return new Response(JSON.stringify({ success: true, data: await answer(store, body, { now }) }));
+    }) as never;
+    const send = productionExchange(INVENTORY);
+    for (const t of s.turns) {
+      const r = (await send({ question: t.input })) as Reply;
+      results.push({ id: `${s.id}#T${t.turn}`, category: "context", pass: judge(t.expected_intent, r), got: summary(r), expect: t.expected_intent, q: t.input });
+    }
+  }
+  globalThis.fetch = realFetch;
+  return results;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const results = await run();
+  const groups = new Map<string, { pass: number; total: number }>();
+  for (const r of results) {
+    const g = groups.get(r.category) ?? { pass: 0, total: 0 };
+    g.total++;
+    if (r.pass) g.pass++;
+    groups.set(r.category, g);
+  }
+  for (const [k, g] of groups) console.log(`${k.padEnd(15)} ${g.pass}/${g.total}`);
+  const pass = results.filter((r) => r.pass).length;
+  console.log(`total           ${pass}/${results.length} = ${((pass / results.length) * 100).toFixed(1)}%`);
+  if (process.argv.includes("--fail"))
+    for (const r of results.filter((r) => !r.pass)) console.log(`✖ ${r.id} 「${r.q}」 預期 ${r.expect} → ${r.got}`);
+}

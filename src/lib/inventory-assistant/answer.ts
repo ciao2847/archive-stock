@@ -148,6 +148,10 @@ const DIRECT = new Set<Action>([
 const NOT_SUGGESTED = new Set<Action>(["customer.itemOrders", "orders.byItem"]);
 const REVERSE_HINT =
   "要查哪一款商品？請說出或貼上商品名稱（可以一次貼多項），例如「天作之合 藝術套組是哪筆訂單的？」";
+/** 整庫題交給商品搜尋時的固定問法（不能帶「已」之類會被當成關鍵字的字）。 */
+const SEARCH_QUESTION: Partial<Record<Action, string>> = {
+  "inventory.empty": "哪些商品缺貨",
+};
 /** 交給既有商品搜尋（含所有品類、角色名稱與作品名稱）。 */
 const SEARCH = new Set<Action>([
   "inventory.available",
@@ -376,6 +380,19 @@ async function resolve(
   };
 }
 
+const CN_MONTH: Record<string, number> = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
+/** 問題裡說的日期區間或雙月（解析器當成上期）要真的是上期；沒說區間就是上期。 */
+function rangeIsPeriod(question: string, start: string, end: string) {
+  const q = normalizeQuestion(question);
+  const dates = q.match(/\d{4}-\d{1,2}-\d{1,2}/g);
+  const iso = (d: string) => d.replace(/-(\d)(?!\d)/g, "-0$1");
+  if (dates && dates.length >= 2) return iso(dates[0]) === start && iso(dates[1]) === end;
+  const m = q.match(/(?<![\d一二三四五六七八九十])(\d{1,2}|十[一二]|[一二三四五六七八九十])\s*[、和與跟至到~～-]?\s*(\d{1,2}|十[一二]|[一二三四五六七八九十])\s*月/);
+  if (!m || !/(結算|結帳|營收|帳期|業績)/.test(q)) return true;
+  const month = (s: string) => Number(s) || CN_MONTH[s];
+  return month(m[1]) === Number(start.slice(5, 7)) && month(m[2]) === Number(end.slice(5, 7));
+}
+
 function previousPeriod(now: Date) {
   const { start } = getCurrentPeriod(now);
   return getCurrentPeriod(new Date(Date.parse(start + "T00:00:00+08:00") - 1));
@@ -389,6 +406,7 @@ async function report(
   unshipped = false,
   offset = 0,
   terms: string[] = [],
+  question = "",
 ): Promise<Omit<Reply, "suggestions">> {
   const base = { action, asOf: now.toISOString() };
   const empty = (answer: string, source: string) => ({
@@ -490,6 +508,12 @@ async function report(
   }
   if (action === "finance.history") {
     const { start, end } = previousPeriod(now);
+    if (question && !rangeIsPeriod(question, start, end))
+      return {
+        ...base,
+        state: "unsupported",
+        answer: `目前只能查上期（${start}～${end}）的結算；指定其他期間尚未開放。`,
+      };
     const rows = await store.settlements(start, end);
     if (!rows.length)
       return empty(`上期（${start}～${end}）還沒有結算紀錄。`, "雙月結算快照");
@@ -830,6 +854,20 @@ function byItem(
   };
 }
 
+/**
+ * 交給商品搜尋的文字：先做與助理相同的簡體、錯字轉換（「电次海报」「線貨」），
+ * 再拿掉貼上清單的數量（「× 3」）與「這個」之類的指代。
+ */
+function searchText(question: string) {
+  return normalizeQuestion(question)
+    .replace(/[×x✕*]\s*\d+/g, " ")
+    .replace(/[這那]個(?=\s|還|有|是|放|剩|在|呢|$)/g, " ")
+    // 商品搜尋認得「還有幾個」，不認得「剩幾個」。
+    .replace(/(還)?剩(下)?(幾|多少)(個|件)/g, "還有$3$4")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** 依目前對象、上一題與權限，排出三個下一題。 */
 export function suggest(
   subject: Ref | Ask["subject"] | undefined,
@@ -959,7 +997,7 @@ export async function answer(
   if (plan.state === "ready" && plan.subject === "explicit") keep = undefined;
 
   if (plan.state === "delegate_inventory") {
-    const search = await store.search(ask.question!);
+    const search = await store.search(searchText(ask.question!));
     if (search.state !== "no_results" || PRODUCT_HINT.test(ask.question!))
       return finish({ state: "search", search });
     const customer = await aboutCustomer(store, ask.question!, now);
@@ -999,7 +1037,12 @@ export async function answer(
     return finish({
       state: "search",
       action,
-      search: await store.search(ask.question ?? questions[action]),
+      // 整庫的現貨、缺貨、飯製題沒帶名字或品類時用固定問法，口語（「哪些東西沒貨了」）不當成關鍵字。
+      search: await store.search(
+        ask.question && (plan.terms.length || !action.startsWith("inventory."))
+          ? searchText(ask.question)
+          : (SEARCH_QUESTION[action] ?? questions[action]),
+      ),
     });
   if (!DIRECT.has(action))
     return finish({
@@ -1057,6 +1100,7 @@ export async function answer(
         /寄|出貨|出库|出庫|發貨|发货|出货|配送/.test(ask.question ?? ""),
       ask.offset,
       terms,
+      ask.question,
     ),
   );
 }

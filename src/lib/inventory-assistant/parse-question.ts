@@ -70,9 +70,7 @@ const unsupported = (message: string): Plan => ({ state: "unsupported", message 
 /* ------------------------------------------------------------- 標準化 */
 
 /** 只是取消或放棄（「算了」「取消」）：回答不再沿用已選的對象。 */
-// 「算了取消」「不用了算了」：幾個取消詞連在一起也算。
-export const isCancel = (question: string) =>
-  /^((算了|不用了|不問了|取消|先不要|沒事|停止|停|不查了|cancel)[\s,，!！。.~～]*)+$/i.test(normalizeQuestion(question));
+export const isCancel = (question: string) => lex.CANCEL_PATTERN.test(normalizeQuestion(question));
 
 /** NFKC、小寫、移除不可見字元、簡體單字轉正體，再做完整詞替換（異體字、錯字）。 */
 export function normalizeQuestion(question: string): string {
@@ -115,9 +113,11 @@ const CHARACTER_AS_OBJECT = /(哪些|哪幾個|哪幾位|什麼|有|幾個|幾�
 /** 「出現在哪些作品」：作品是被問的東西（角色 → 作品）。 */
 const WORK_AS_OBJECT = /(哪些|哪幾部|什麼|哪部|哪個)作品|出現在|出自|來自/;
 const NEGATION = /((?<!是)不是|除了|排除|不含|以外|之外|非(?=飯製|官方))/;
-const OFF_TOPIC = /(天氣|你是誰|你好|笑話|新聞|股票|股價|翻譯|寫一首|寫詩|聊天|講個|哈囉|hello|\bhi\b|幾點了)/;
+const OFF_TOPIC = /(天氣|下雨|颱風|你是誰|你好|笑話|新聞|股票|股價|翻譯|寫一首|寫詩|聊天|講個|哈囉|hello|\bhi\b|幾點了)/;
 const HOW_TO = /(如何|怎麼|怎樣|為什麼|教我|步驟|操作)/;
-const ORDER_ID = /^[a-z]{0,4}-?\d{1,10}$/i;
+/** 訂單編號：舊式（A001、O6、1024）或正式格式 HD-＋十碼英數（含 -A1 加購）。 */
+const ORDER_ID = /^([a-z]{0,4}-?\d{1,10}|hd-[a-z0-9]{10}(-a\d{1,3})?)$/i;
+const isHdOrder = (s: string) => /^hd-[a-z0-9]{10}(-a\d{1,3})?$/i.test(s);
 const WHOLE_SCOPE = /(目前|全部|所有|整個|庫藏|哪些商品|什麼商品|飯製)/;
 /** 「沒付款的人有誰」：問的是一群人，不是某一位叫「人有誰」的客人。 */
 /** 問的是一份清單（「未付款的有哪些」「欠款名單」「沒付款的客人」）。 */
@@ -217,6 +217,8 @@ function pickAction(domain: Domain, a: Analysis, last?: Action): Pick | undefine
     case "customer":
       // 「他什麼時候買的」：列出每筆訂單的下單日期與付款狀態（不是出貨日期）。
       if (/(什麼時候|何時|哪天|哪一天|幾時|幾號)(買|訂|下單)/.test(a.n)) return "customer.payments";
+      // 「他有哪幾張單」「美玲有幾筆單」：列出他的訂單（含付款狀態），不是買了什麼。
+      if (/(幾|哪幾|哪些)(張|筆)(訂)?單/.test(a.n) && !f("shipping") && !f("packing")) return "customer.payments";
       // 「什麼時候出庫的」「已經寄了哪些」：列出每筆訂單的出貨狀態與日期。
       if (f("shippedDone")) return "customer.shipping";
       if (/(現貨|有貨|在庫|庫存|存貨)/.test(a.n) || f("locations"))
@@ -282,6 +284,8 @@ function pickAction(domain: Domain, a: Analysis, last?: Action): Pick | undefine
       break;
     case "finance":
       if (f("unsettled")) return "finance.unsettled";
+      // 「結算紀錄」：已結算的就是上期（本期還沒結算）。
+      if (/(紀錄|記錄|歷史)/.test(a.n) && !f("thisPeriod")) return "finance.history";
       if (f("previousPeriod") || a.previousRound) return "finance.history";
       if (f("settled") || f("thisPeriod") || a.words.finance) return "finance.period";
       break;
@@ -323,6 +327,8 @@ function explicitDomain(a: Analysis, page?: Domain, selected = 0): Domain | Plan
   const orderAsk = a.refs.includes("order") || a.words.order || (nonType.length > 0 && ORDER_ID.test(nonType[0]));
   if (orderAsk && lex.ORDER_PAYMENT_LOG.test(a.n)) return unsupported("訂單的逐筆付款紀錄尚未開放；可以問「這筆訂單還差多少付款？」。");
   if (orderAsk && lex.ORDER_SOURCE.test(a.n)) return unsupported("訂單來源查詢尚未開放；可以問「這筆訂單有哪些商品？」。");
+  // 正式單號（HD-…）不會是客人或表單名稱：直接是訂單（「HD-7A3F9C2B10 裡的海報價格表特典卡有哪些品項」）。
+  if (a.names.some(isHdOrder) && !a.words.finance && !f("unsettled")) return "order";
 
   // 「這筆訂單是誰買的」問的是訂單的客人，不是反查。
   if (f("whoBought") && !a.refs.includes("order")) return clarify(REVERSE_HINT);
@@ -348,7 +354,7 @@ function explicitDomain(a: Analysis, page?: Domain, selected = 0): Domain | Plan
   if (idLike && WHO.test(a.n) && f("payment")) return "procurement";
   const longId = idLike && /-|\d{3,}/.test(nonType[0]);
   if (longId && (f("products") || /(是誰的|誰的單|哪位的)/.test(a.n))) return "order";
-  if (!a.words.customer && idLike && (f("payment") || f("packing") || f("shipping") || f("items"))) return "order";
+  if (!a.words.customer && idLike && (f("payment") || f("packing") || f("shipping") || f("items") || f("purchases"))) return "order";
   if (a.words.order && (nonType.some((n) => ORDER_ID.test(n)) || !nonType.length)) {
     if (nonType.some((n) => ORDER_ID.test(n))) return "order";
     return "orders";
@@ -412,7 +418,7 @@ const REVERSE_HINT = "要查哪一款商品？請說出或貼上商品名稱（�
 /** 片段開頭與結尾的口語（「又是」「請問」「的」），不是商品名稱的一部分；分開列，免得切掉名字的尾巴（「不存在」）。 */
 const ITEM_LEAD = ["又是", "還是", "請問", "那麼", "就是", "這些", "那些", "這幾", "那幾", "東西", "商品", "項目",
   "那", "這", "又", "還", "跟", "和", "與", "也", "都", "是", "的", "在"];
-const ITEM_TAIL = ["又是", "還是", "就是", "的", "是", "呢", "嗎", "吧", "啊", "了", "喔", "呀", "跟", "和"];
+const ITEM_TAIL = ["又是", "還是", "就是", "的", "是", "呢", "嗎", "吧", "啊", "了", "喔", "呀", "跟", "和", "有"];
 /** 只說「商品」「東西」不是名稱。 */
 const GENERIC_ITEM = /^(商品|東西|項目|品項|款式|周邊|貨品|產品)$/;
 const trimItem = (s: string) => {
@@ -510,11 +516,33 @@ function reverseLookup(question: string, a: Analysis, context: Context): Plan | 
 function answerable(a: Analysis, context: Context) {
   const f = (name: Facet) => a.facets.has(name);
   const privateAsk = f("payment") || f("shipping") || f("shippedDone") || f("packing") || f("purchases") || f("items");
-  // 要明確指著客人或訂單（「他的…」「這筆…」）；「哪些預購還沒付清」問的是預購本身。
-  const subject = a.refs.some((r) => r === "customer" || r === "order") && context.selected.some((s) => s === "customer" || s === "order");
-  if (privateAsk && subject) return true;
-  // 「套組還剩幾個位置」「誰認走了」仍是認領缺口。
-  return !privateAsk && (f("stock") || f("empty")) && !/(空位|空著|位置|名額|認)/.test(a.n);
+  // 要明確指著客人或訂單（「他的…」「這筆…」「A004 買的…」「HD-… 裡的…」）。
+  const subject =
+    (a.refs.some((r) => r === "customer" || r === "order") && context.selected.some((s) => s === "customer" || s === "order")) ||
+    a.names.some((s) => ORDER_ID.test(s));
+  if ((privateAsk || f("products")) && subject) return true;
+  // 只問商品本身的現貨、缺貨或儲位。「套組還剩幾個位置」「誰認走了」仍是認領缺口。
+  return !privateAsk && (f("stock") || f("empty") || f("locations")) && !/(空位|空著|名額|認)/.test(a.n);
+}
+
+/**
+ * 問結算時說的日期區間或雙月（「2026-09-01～2026-10-31 這期結算多少」「九十月結算營收」）：
+ * 已結算的只有上期，當成上期；伺服器回答前再核對區間真的是上期（不是就說只能查上期）。
+ */
+function previousPeriodRange(n: string) {
+  if (!lex.PERIOD_RANGE.test(n) || !/(結算|結帳|營收|帳期|業績)/.test(n)) return n;
+  return n.replace(lex.PERIOD_RANGE, " 上期 ").replace(/(這|本|那)(一)?期/g, " ");
+}
+
+/**
+ * 從上一題回答貼回來的清單行：拿掉狀態、日期、金額、件數與分隔點，只留單號、名稱與這一題的問法。
+ * 只在有「·」（回答清單的分隔）時處理，一般問句不動。
+ */
+function cleanPasted(n: string) {
+  if (!n.includes("·")) return n;
+  let out = n;
+  for (const re of lex.PASTED_STATUS) out = out.replace(re, " ");
+  return out.replace(/·/g, " ");
 }
 
 /* ------------------------------------------------------------------ 主體 */
@@ -551,7 +579,9 @@ function standalone(part: string) {
 }
 
 function parseOne(question: string, context: Context): Plan {
-  const n = normalizeQuestion(question).replace(lex.COST_EXCLUSION, " ").replace(/\s+/g, " ").trim();
+  const n = previousPeriodRange(cleanPasted(normalizeQuestion(question).replace(lex.COST_EXCLUSION, " ")))
+    .replace(/\s+/g, " ")
+    .trim();
   if (!n) return clarify("請輸入想查詢的問題。");
 
   if (lex.CANCEL_PATTERN.test(n)) return clarify("已停止這一題。請輸入新的問題，或點選下方的建議。");
@@ -564,6 +594,8 @@ function parseOne(question: string, context: Context): Plan {
   if (lex.CONTACT_PATTERN.test(n)) return unsupported("客人的聯絡方式與個資不會在助理顯示，請到客人頁面查看。");
   if (lex.BULK_PATTERN.test(n)) return unsupported("不能一次列出全部客人資料。請先選一位客人，或問具體的訂單、付款或出貨問題。");
   if (lex.COST_PATTERN.test(n)) return unsupported("成本與利潤不在查詢範圍內。");
+  // 「明天台北會下雨嗎」是離題，不是日期區間。
+  if (OFF_TOPIC.test(n) && !touchesPrivateDomain(analyse(n))) return unsupported("我只能回答這個庫藏的業務資料，例如商品、訂單、叫貨或結算。");
   if (lex.CALENDAR_PATTERN.test(n))
     return unsupported("目前只支援今天、本期、上期、本批和上一批；指定月份或日期區間尚未開放。");
   // 預購表單名稱常含「預購」：問的是本批／上一批叫貨就照叫貨處理。
@@ -575,13 +607,19 @@ function parseOne(question: string, context: Context): Plan {
   const a = analyse(n);
   // 反查訂單（「…又是哪筆訂單的」「這款誰買的」）：商品名稱常含套組、加購等缺口詞，先認出來。
   const reverse = reverseLookup(question, a, context);
-  const nameOk = reverse?.state === "ready" || answerable(a, context);
-  for (const [re, message, name] of lex.GAP_PATTERNS)
-    if (re.test(n) && !(procurementAsk && re === lex.GAP_PATTERNS[0][0]) && !(name && nameOk)) return unsupported(message);
+  const reversing = reverse?.state === "ready";
+  for (const [re, message, name] of lex.GAP_PATTERNS) {
+    if (!re.test(n) || (procurementAsk && re === lex.GAP_PATTERNS[0][0])) continue;
+    if (name && reversing) continue;
+    if (name instanceof RegExp && name.test(n) && answerable(a, context)) continue;
+    return unsupported(message);
+  }
   if (reverse) return reverse;
 
   const selected = new Set<Subject>(context.selected);
   const last = context.outcome === "clarify" ? undefined : context.last;
+  // 「P1 電次海報 × 3 這個還有現貨嗎」：這個指的是同一句裡說出的商品，不是頁面上選的。
+  if (a.genericRef && !a.refs.length && a.names.length && !/(?<!其)它(?!們)/.test(n)) a.genericRef = false;
   if (a.genericRef && !a.refs.length) {
     // 「它」：上一題的對象優先，其次是目前頁面；都沒有選取時請使用者選。
     const lastDomain = last ? domainOf(last) : undefined;
@@ -702,7 +740,9 @@ function ready(action: Action, subject: "selected" | "explicit" | "none", a: Ana
     return clarify(`一次只能篩選一個商品分類，想先看「${a.types[0]}」還是「${a.types[1]}」？`);
   // 商品題的品類是商品名稱的一部分（「星海來信海報放在哪個儲位」），不當篩選條件。
   const product = domainOf(action) === "product";
-  if (a.types.length && !product && !FILTERABLE.has(action) && domainOf(action) !== "orders" && domainOf(action) !== "finance")
+  // 訂單題裡的品類是訂單內商品名稱的一部分（「A005 裡的星海套組海報包好了嗎」），不當篩選條件。
+  const order = domainOf(action) === "order";
+  if (a.types.length && !product && !order && !FILTERABLE.has(action) && domainOf(action) !== "orders" && domainOf(action) !== "finance")
     return clarify(`這類問題還不能依「${a.types[0]}」分類篩選。可以改問「${questions[action]}」查看全部。`);
   const general = domainOf(action) === "orders" || domainOf(action) === "finance";
   // 訂單題：對象是像編號的那個片段（「查訂單 A-1024」）。
@@ -710,8 +750,12 @@ function ready(action: Action, subject: "selected" | "explicit" | "none", a: Ana
   const terms = (
     product
       ? subject === "explicit"
-        ? [lead]
+        ? [productTerm(a, lead)]
         : []
+      : order
+        ? subject === "explicit"
+          ? [lead]
+          : []
       : subject === "explicit"
         ? [lead, ...a.types]
         : general
@@ -720,6 +764,32 @@ function ready(action: Action, subject: "selected" | "explicit" | "none", a: Ana
   ).slice(0, MAX_TERMS);
   const period = PERIOD[action];
   return { state: "ready", action, subject, terms, ...(period ? { period } : {}) };
+}
+
+/**
+ * 商品名稱連同緊鄰的品類與「飯製／官方」一起帶（「電次海報」「飯製蕾潔海報」），
+ * 不然「電次」會同時對到電次海報與電次金屬標籤吊飾。
+ */
+function productTerm(a: Analysis, name: string | undefined) {
+  if (!name) return name as unknown as string;
+  let start = a.n.indexOf(name);
+  if (start < 0) return name;
+  let end = start + name.length;
+  const parts = text.longestFirst([...a.types, "飯製", "官方"]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const t of parts) {
+      if (a.n.startsWith(t, end)) {
+        end += t.length;
+        grew = true;
+      }
+      if (start >= t.length && a.n.slice(start - t.length, start) === t) {
+        start -= t.length;
+        grew = true;
+      }
+    }
+  }
+  return [...a.n.slice(start, end)].slice(0, MAX_TERM_CHARS).join("");
 }
 
 const PERIOD: Partial<Record<Action, "today" | "current" | "previous">> = {

@@ -254,3 +254,110 @@ test("反查只在有商品時成立；問訂單本身照一般判斷", () => {
   const p = parseQuestion("寄生獸海報 × 2、天作之合 藝術套組 是哪筆訂單的", customer);
   assert.deepEqual(p.state === "ready" && p.terms, ["寄生獸海報", "天作之合 藝術套組"]);
 });
+
+/* ------------------------------------------------ 真實情境題庫（Antigravity）下一批修復 */
+
+test("正式單號 HD-＋十碼英數（含 -A1 加購）認得是訂單，不當客人名稱", () => {
+  for (const [q, want] of [
+    ["HD-7A3F9C2B10 裡面有什麼", "order.items"],
+    ["HD-7A3F9C2B10 尾款多少", "order.balance"],
+    ["hd-7a3f9c2b10-a1 包好了嗎", "order.packing"],
+    ["HD-DB1075EE74-A12 付清了嗎", "order.balance"],
+  ] as const) {
+    const p = parseQuestion(q, c([], "inventory"));
+    assert.equal(p.state === "ready" && p.action, want, q);
+    assert.equal(p.state === "ready" && p.subject, "explicit", q);
+  }
+});
+
+test("貼回上一題的清單行：狀態、日期、金額、數量不搶主意圖", () => {
+  const cases = [
+    ["HD-7A3F9C2B10 · 未出貨 這筆裡面有什麼", c(["customer"]), "order.items"],
+    ["2026/12/22 · A001 · 待付款 · 待處理 · 610 元 這筆明細", c([], "inventory"), "order.items"],
+    ["A003 · 未出貨（待處理，待付款，未包 1 件） · 波奇塔鑰匙圈 還欠多少錢", c([], "inventory"), "order.balance"],
+    ["HD-7A3F9C2B10-A1 · 未出貨（待處理，已付款，未包 2 件） 包好了嗎", c([], "inventory"), "order.packing"],
+  ] as const;
+  for (const [q, ctx, want] of cases) assert.equal(plan(q, ctx), want, q);
+});
+
+test("缺口詞是商品名稱的一部分：問現貨、儲位、訂單付款與包貨照常查", () => {
+  const none = c([], "inventory");
+  for (const [q, want] of [
+    ["鏈鋸人加購特典海報放哪個儲位", "product.locations"],
+    ["A004 買的加購特典海報付清了嗎", "order.balance"],
+    ["電次金屬標籤吊飾放哪個儲位", "product.locations"],
+    ["海報價格表特典卡放在哪個儲位", "product.locations"],
+    ["HD-7A3F9C2B10-A1 裡的海報價格表特典卡有哪些品項", "order.items"],
+    ["A005 裡的星海套組海報包好了嗎", "order.packing"],
+    ["HD-7A3F9C2B10 裡那張飯製蕾潔海報包好了嗎", "order.packing"],
+  ] as const)
+    assert.equal(plan(q, none), want, q);
+  for (const q of ["鏈鋸人加購特典海報還有現貨嗎", "電次金屬標籤吊飾還有幾個現貨", "海報價格表特典卡還有現貨嗎"])
+    assert.equal(parseQuestion(q, none).state, "delegate_inventory", q);
+  // 真缺口仍攔截。
+  for (const q of [
+    "這個套組還剩哪些認領位置",
+    "哪些配單還沒付款",
+    "訂單 A002 有沒有包貨加購",
+    "飯製訂單有哪些人還沒付款",
+    "電次海報的 QR 標籤印了嗎",
+    "電次海報賣多少錢",
+    "波奇塔鑰匙圈定價多少",
+    "電次海報進貨成本多少",
+    "今天攤位賣了多少錢",
+    "冬季預購這張表單目前有幾份填單",
+  ])
+    assert.match(plan(q, none), /^unsupported:/, q);
+});
+
+test("問儲位時商品名稱連品類一起帶（電次海報不再對到電次金屬標籤吊飾）", () => {
+  for (const [q, term] of [
+    ["電次海報放在哪個儲位", "電次海報"],
+    ["飯製蕾潔海報放在哪個儲位", "飯製蕾潔海報"],
+    ["电次海报在哪个储位", "電次海報"],
+  ] as const) {
+    const p = parseQuestion(q, c([], "inventory"));
+    assert.deepEqual(p.state === "ready" && [p.action, p.terms[0]], ["product.locations", term], q);
+  }
+  assert.equal(plan("這個放哪一格", { page: "product", selected: ["product"], last: "product.stock", outcome: "ok" }), "product.locations");
+});
+
+test("簡體、錯字與口語省略", () => {
+  const none = c([], "inventory");
+  for (const [q, want] of [
+    ["美玲買啥", "customer.purchases"],
+    ["阿明賣過哪些商品", "customer.purchases"],
+    ["阿明副款進度", "customer.payments"],
+    ["A001 買啥", "order.items"],
+    ["A002 頂單民細", "order.items"],
+    ["A001 為款多少", "order.balance"],
+    ["A002 抱貨了沒", "order.packing"],
+    ["P1 庫位在哪", "product.locations"],
+    ["電次海報在哪個廚位", "product.locations"],
+    ["上一個帳期結了多少", "finance.history"],
+    ["上其結算結果", "finance.history"],
+    ["結算紀錄", "finance.history"],
+    ["冬季预购这批能叫多少货", "procurement.current"],
+    ["冬季预购哪些品项还没付清", "procurement.unpaid"],
+    ["冬季預購上壹批叫貨數量", "procurement.previous"],
+  ] as const)
+    assert.equal(plan(q, none), want, q);
+  const customer = c(["customer"]);
+  assert.equal(plan("他結清了嗎", customer), "customer.payments");
+  assert.equal(plan("他有哪幾張單", customer), "customer.payments");
+  assert.equal(plan("算了取消", customer), "clarify:已停止這一題。請輸入新的問題，或點選下方的建議。");
+  assert.match(plan("明天台北會下雨嗎", customer), /^unsupported:我只能回答這個庫藏的業務資料/);
+});
+
+test("結算的日期區間或雙月：只有真的是上期才回答", async () => {
+  const settle: Store = { ...store, settlements: async (start) => (start === "2026-09-01" ? [{ settlementNo: "S1", revenue: 4200 }] : []) };
+  const at = new Date("2026-12-22T06:00:00Z");
+  for (const q of ["2026-09-01～2026-10-31 這期結算多少", "九十月結算營收多少", "9、10月結算多少"]) {
+    const r = await answer(settle, { question: q }, { now: at });
+    assert.equal(r.action, "finance.history", q);
+    assert.match(r.answer!, /上期（2026-09-01～2026-10-31）結算營收 4,200 元/, q);
+  }
+  const other = await answer(settle, { question: "七八月結算營收多少" }, { now: at });
+  assert.equal(other.state, "unsupported");
+  assert.match(other.answer!, /目前只能查上期（2026-09-01～2026-10-31）/);
+});
