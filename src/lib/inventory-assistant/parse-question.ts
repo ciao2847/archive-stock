@@ -75,7 +75,12 @@ export const isCancel = (question: string) => lex.CANCEL_PATTERN.test(normalizeQ
 /** NFKC、小寫、移除不可見字元、簡體單字轉正體，再做完整詞替換（異體字、錯字）。 */
 export function normalizeQuestion(question: string): string {
   const simplified = [...text.basicNormalize(question)].map((c) => lex.SIMPLIFIED_CHARS[c] ?? c).join("");
-  return text.applyVariants(simplified, lex.VARIANTS).replace(/[?？!！。.~～]+$/u, "").trim();
+  return text
+    .applyVariants(simplified, lex.VARIANTS)
+    // 「HD-FC09FD4625 -A1」：加購後綴前多打的空格併回單號。
+    .replace(/(hd-[a-z0-9]{10})\s*-\s*(a\d{1,3})(?![a-z0-9])/giu, "$1-$2")
+    .replace(/[?？!！。.~～]+$/u, "")
+    .trim();
 }
 
 const global = (re: RegExp) => new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
@@ -117,7 +122,7 @@ const OFF_TOPIC = /(天氣|下雨|颱風|你是誰|你好|笑話|新聞|股票|�
 const HOW_TO = /(如何|怎麼|怎樣|為什麼|教我|步驟|操作)/;
 /** 訂單編號：舊式（A001、O6、1024）或正式格式 HD-＋十碼英數（含 -A1 加購）。 */
 const ORDER_ID = /^([a-z]{0,4}-?\d{1,10}|hd-[a-z0-9]{10}(-a\d{1,3})?)$/i;
-const isHdOrder = (s: string) => /^hd-[a-z0-9]{10}(-a\d{1,3})?$/i.test(s);
+export const isHdOrder = (s: string) => /^hd-[a-z0-9]{10}(-a\d{1,3})?$/i.test(s);
 const WHOLE_SCOPE = /(目前|全部|所有|整個|庫藏|哪些商品|什麼商品|飯製)/;
 /** 「沒付款的人有誰」：問的是一群人，不是某一位叫「人有誰」的客人。 */
 /** 問的是一份清單（「未付款的有哪些」「欠款名單」「沒付款的客人」）。 */

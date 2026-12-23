@@ -7,6 +7,7 @@
 import { getCurrentPeriod } from "../accounting.ts";
 import { getTaipeiDay } from "../stall-sales.ts";
 import type { SearchResult } from "../poster-search/contract.ts";
+import { parseQuery } from "../poster-search/parse-query.ts";
 import {
   questions,
   type Action,
@@ -16,6 +17,7 @@ import {
 import {
   excludedName,
   isCancel,
+  isHdOrder,
   normalizeQuestion,
   parseQuestion,
 } from "./parse-question.ts";
@@ -340,7 +342,15 @@ async function resolve(
     const rows = id
       ? await store.orders({ orderId: id })
       : await store.orders();
-    const hits = id ? rows : match(rows, term ?? "", (o) => [o.orderNo]);
+    // 正式單號（HD-＋十碼，含 -A1）只認完全相同，不用「包含」去湊相近的單；查無時直接說查無此訂單。
+    const exact = !id && term && isHdOrder(term);
+    const hits = id
+      ? rows
+      : exact
+        ? rows.filter((o) => norm(o.orderNo) === norm(term))
+        : match(rows, term ?? "", (o) => [o.orderNo]);
+    if (exact && !hits.length)
+      return { reply: { state: "empty", action, answer: `查無此訂單：${term.toUpperCase()}。` } };
     return pick(
       hits,
       (o) => ({
@@ -880,8 +890,41 @@ function searchText(question: string) {
     .replace(/[這那]個(?=\s|還|有|是|放|剩|在|呢|$)/g, " ")
     // 商品搜尋認得「還有幾個」，不認得「剩幾個」。
     .replace(/(還)?剩(下)?(幾|多少)(個|件)/g, "還有$3$4")
+    // 問單一商品「還有庫存嗎」與「還有現貨嗎」同一件事：不能變成只列有庫存的篩選（缺貨的就查無），
+    // 「有沒有庫存」也不能變成缺貨篩選。列清單的「有庫存的有哪些」不改。
+    .replace(STOCK_ASK, (m) => (/(哪些|哪幾|有什麼|列出|清單)/.test(question) ? m : "還有現貨嗎"))
     .replace(/\s+/g, " ")
     .trim();
+}
+
+const STOCK_ASK =
+  /(還有沒有|有沒有|還有|有)\s*(庫存|存貨)(嗎|呢|嘛)?$|(庫存|存貨)\s*(還有|有沒有|還有沒有)?(嗎|呢)$/u;
+
+/**
+ * 商品搜尋的關鍵字是整段比對，「小丑九章套組」對不到名稱「小丑 九章套組」。
+ * 查無時找名稱去掉空格後相同的商品，把關鍵字換成名稱原本的寫法（帶空格）再查一次。
+ */
+async function searchProducts(store: Store, text: string): Promise<SearchResult> {
+  const first = await store.search(text);
+  if (first.state !== "no_results") return first;
+  const parsed = parseQuery(text);
+  if (parsed.state !== "ready") return first;
+  const compact = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+  const products = await store.products();
+  let retry = text;
+  for (const k of parsed.keywords) {
+    const key = compact(k);
+    if ([...key].length < 3) continue;
+    const spaced = new RegExp([...key].map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*"), "u");
+    const spans = new Set(
+      products.map((p) => p.name.normalize("NFKC").toLowerCase().match(spaced)?.[0]).filter((m): m is string => !!m),
+    );
+    const [span] = spans;
+    if (spans.size !== 1 || span === k.normalize("NFKC").toLowerCase()) continue;
+    const at = retry.toLowerCase().indexOf(k.toLowerCase());
+    if (at >= 0) retry = retry.slice(0, at) + span + retry.slice(at + k.length);
+  }
+  return retry === text ? first : store.search(retry);
 }
 
 /** 商品搜尋只找到一款：設成目前的商品，接著問「誰買過這個」「放哪」就是這一款。 */
@@ -1073,7 +1116,7 @@ export async function answer(
   if (plan.state === "ready" && plan.subject === "explicit") keep = undefined;
 
   if (plan.state === "delegate_inventory") {
-    const search = await store.search(searchText(ask.question!));
+    const search = await searchProducts(store, searchText(ask.question!));
     if (search.state !== "no_results" || PRODUCT_HINT.test(ask.question!))
       return finish({ state: "search", search, subject: await onlyProduct(store, search) });
     const customer = await aboutCustomer(store, ask.question!, now);
@@ -1111,10 +1154,11 @@ export async function answer(
   }
   if (SEARCH.has(action)) {
     // 整庫的現貨、缺貨、飯製題沒帶名字或品類時用固定問法，口語（「哪些東西沒貨了」）不當成關鍵字。
-    const search = await store.search(
+    const search = await searchProducts(
+      store,
       ask.question && (plan.terms.length || !action.startsWith("inventory."))
         ? searchText(ask.question)
-        : (SEARCH_QUESTION[action] ?? questions[action]),
+        : (SEARCH_QUESTION[action] ?? questions[action])!,
     );
     return finish({
       state: "search",

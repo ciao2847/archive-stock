@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { answer, type Order, type Store } from "../src/lib/inventory-assistant/answer.ts";
 import { parseQuestion } from "../src/lib/inventory-assistant/parse-question.ts";
 import type { Context } from "../src/lib/inventory-assistant/contract.ts";
+import { parseQuery } from "../src/lib/poster-search/parse-query.ts";
 import { productionExchange } from "../src/components/assistant/production-exchange.ts";
 
 const 賴瑞 = { id: "c1", name: "賴瑞", nickname: null };
@@ -558,4 +559,79 @@ test("脈絡 C：搜到唯一商品 → 誰買過這個 → 其中某人那筆�
   const r3 = await ask("其中小晴那筆包好了嗎");
   assert.equal(r3.action, "order.packing", r3.answer);
   assert.match(r3.answer!, /HD-00000003/);
+});
+
+/* ------------------------------------------------------------- 正式站抽測剩 3 項 */
+
+test("-A1 單號不分大小寫、空格併回；查無回「查無此訂單」，不當名稱", async () => {
+  const addon = order({
+    id: "o9",
+    orderNo: "HD-DB1075EE74-A1",
+    customer: 賴瑞,
+    items: [{ sku: "K9", name: "天作之合 藝術套組", quantity: 1, packed: 1, unitPrice: 500 }],
+  });
+  const db: Store = {
+    ...store,
+    orders: async (f = {}) => [
+      ...(await store.orders(f)),
+      ...((!f.customerId || f.customerId === 賴瑞.id) && (!f.orderId || f.orderId === addon.id) ? [addon] : []),
+    ],
+  };
+  for (const q of ["hd-db1075ee74-a1 包好了嗎", "HD-DB1075EE74-a1 包好了嗎", "HD-DB1075EE74 -A1 包好了嗎"]) {
+    const r = await answer(db, { question: q }, { now });
+    assert.equal(r.action, "order.packing", q);
+    assert.match(r.answer!, /^訂單 HD-DB1075EE74-A1（賴瑞）/, q);
+  }
+  for (const q of ["HD-ZZZZZZZZZZ-A1 包好了嗎", "hd-db1075ee74-a9 付了沒"]) {
+    const r = await answer(db, { question: q }, { now });
+    assert.equal(r.state, "empty", q);
+    assert.match(r.answer!, /^查無此訂單：HD-[A-Z0-9]{10}-A\d。$/, q);
+    assert.doesNotMatch(r.answer!, /名稱|客人/, q);
+  }
+});
+
+test("「還有庫存嗎」與「還有現貨嗎」同一種查法：不加只看有庫存或缺貨的篩選", async () => {
+  const asked: string[] = [];
+  const db: Store = { ...store, search: async (q: string) => (asked.push(q), { state: "no_results" }) as never };
+  const ask = (q: string) => answer(db, { question: q }, { now });
+  for (const q of ["蝙蝠俠 黑暗騎士還有庫存嗎", "蝙蝠俠 黑暗騎士有庫存嗎", "蝙蝠俠 黑暗騎士有沒有庫存", "蝙蝠俠 黑暗騎士庫存還有嗎", "蝙蝠俠 黑暗騎士還有現貨嗎"]) {
+    asked.length = 0;
+    await ask(q);
+    const p = parseQuery(asked[0]);
+    assert.ok(p.state === "ready", q);
+    assert.equal(p.filters.stockStatus, undefined, `${q} → ${asked[0]}`);
+    assert.deepEqual(p.keywords, ["蝙蝠俠", "黑暗騎士"], q);
+  }
+  // 列清單「有庫存的有哪些」仍是只列有庫存。
+  asked.length = 0;
+  await ask("有庫存的海報有哪些");
+  const list = parseQuery(asked[0]);
+  assert.equal(list.state === "ready" && list.filters.stockStatus, "in_stock");
+});
+
+test("商品名稱空格容錯：「小丑九章套組」找到「小丑 九章套組」", async () => {
+  const asked: string[] = [];
+  const card = { sku: "A000740", title: "小丑 九章套組", stock: 2 } as never;
+  const db: Store = {
+    ...store,
+    products: async () => [...(await store.products()), { id: "p5", sku: "A000740", name: "小丑 九章套組" }],
+    search: async (q: string) => {
+      asked.push(q);
+      return (q.includes("小丑 九章套組")
+        ? { state: "ok", intent: "availability", filters: {}, answer: "有庫存", returnedProducts: 1, sources: [card] }
+        : { state: "no_results" }) as never;
+    },
+  };
+  for (const q of ["小丑九章套組還有現貨嗎", "小丑九章套組還有庫存嗎"]) {
+    asked.length = 0;
+    const r = await answer(db, { question: q }, { now });
+    assert.equal(r.search?.state, "ok", q);
+    assert.deepEqual(asked, ["小丑九章套組還有現貨嗎", "小丑 九章套組還有現貨嗎"], q);
+    assert.equal(r.subject?.id, "p5");
+  }
+  // 名稱對不到任何商品就照原樣回查無，不亂換。
+  asked.length = 0;
+  const none = await answer(db, { question: "不存在的商品名還有現貨嗎" }, { now });
+  assert.equal(asked.length, 1);
+  assert.notEqual(none.search?.state, "ok");
 });
