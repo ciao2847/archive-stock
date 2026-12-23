@@ -22,7 +22,8 @@ mkdir -p "$APP/reports"
 
 log() { echo "[$(date '+%F %T')] $*"; }
 notify() { osascript -e "display notification \"$1\" with title \"每日盲測\"" >/dev/null 2>&1 || true; }
-finish() { echo "$TODAY" > "$APP/last-run"; notify "$1"; log "$1"; rmdir "$APP/lock" 2>/dev/null; exit "${2:-0}"; }
+# 第三個參數 quiet：全過的日子不通知，只留報告。開了 PR、修題沒過或流程出錯才通知。
+finish() { echo "$TODAY" > "$APP/last-run"; [ "${3:-}" = quiet ] || notify "$1"; log "$1"; rmdir "$APP/lock" 2>/dev/null; exit "${2:-0}"; }
 die() { mkdir -p "$REPORT"; echo "## 每日盲測 $TODAY 沒跑完"$'\n\n'"$1" > "$REPORT/summary.md"; finish "沒跑完：$1" 1; }
 
 if ! mkdir "$APP/lock" 2>/dev/null; then log "另一輪還在跑，跳過"; exit 0; fi
@@ -62,7 +63,7 @@ pass=$(node -e 'console.log(require(process.argv[1]).pass)' "$R")
 failed=$((total - pass))
 if [ "$failed" -eq 0 ]; then
   (cd "$WT" && $NODE scripts/daily-blind/summary.mts --questions="$Q" --initial="$R") > "$REPORT/summary.md"
-  finish "$total 題全過，不用修（報告在 reports/$TODAY）"
+  finish "$total 題全過，不用修（報告在 reports/$TODAY）" 0 quiet
 fi
 
 # 4. 修題（Claude Code 訂閱登入，不用 API 金鑰）
@@ -102,4 +103,4 @@ url=$(cd "$WT" && GH_TOKEN="$GH_TOKEN" gh pr create --base "$BASE_REF" --head "$
   --title "每日盲測 $TODAY：修 $failed 題" --body-file "$WORK/pr-body.md" 2>>"$REPORT/fix.log") || die "分支已推送（$BRANCH），但開 PR 失敗"
 printf '\nPR：%s\n' "$url" >> "$REPORT/summary.md"
 git -C "$WT" checkout -q -f --detach "origin/$BASE_REF"
-finish "$total 題過 $pass 題，已修好並開 PR"
+finish "$total 題過 $pass 題，已修好，PR 待你合併：$url"
