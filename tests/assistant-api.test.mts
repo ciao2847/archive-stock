@@ -111,3 +111,34 @@ test("同一次請求裡，找對象與回答共用同一份客人清單", async
   assert.equal(res.status, 200);
   assert.equal(c.log.filter((l) => l === "from:customers").length, 1, c.log.join(","));
 });
+
+test("客人買了什麼：喊單讀登記品項，配單每張商品圖算一件、沒名稱的歸在配單標題", async () => {
+  const customer = { id: "c1", owner_id: inventory, name: "林小晴", nickname: "小晴", contact: null };
+  const base = {
+    status: "pending", payment_status: "unpaid", created_at: "2026-12-20T02:00:00Z", shipped_at: null,
+    discount: 0, shipping_income: 0, customers: customer, order_items: [],
+    claim_submission_id: null, bundle_claim_order_id: null, claim_submissions: null, bundle_claim_orders: null,
+  };
+  const c = client(async () => ({ error: null }), {
+    customers: [customer],
+    orders: [
+      { ...base, id: "o1", order_no: "A001", claim_submission_id: 5, claim_submissions: {
+        claim_forms: { owner_id: inventory },
+        claim_submission_items: [{ quantity: 2, unit_price: 300, product_name: "電次海報", product_sku: "P1" }],
+        claim_submission_payments: [],
+      } },
+      { ...base, id: "o2", order_no: "A002", bundle_claim_order_id: 9, bundle_claim_orders: {
+        owner_id: inventory, total_amount: 900, title: "雪梨福袋",
+        bundle_claim_order_images: [
+          { product_name: "蕾潔小卡", sort_order: 1 },
+          { product_name: null, sort_order: 2 },
+          { product_name: null, sort_order: 3 },
+        ],
+      } },
+    ],
+  });
+  g.assistantAuth = { ok: true, role: "staff", inventoryOwnerId: inventory, supabase: c.supabase };
+  const body = await (await ask({ question: "小晴買了什麼" })).json();
+  assert.equal(body.data.answer, "林小晴（小晴）買過 3 種商品，共 5 件（2 筆有效訂單）。");
+  assert.deepEqual(body.data.lines, ["P1 電次海報 × 2", "蕾潔小卡 × 1", "雪梨福袋 × 2"]);
+});

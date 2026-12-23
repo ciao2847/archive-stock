@@ -42,6 +42,17 @@ export type Order = {
   shippingIncome: number;
   customer: Customer | null;
   items: OrderLine[];
+  /**
+   * 訂單沒有逐項明細（order_items）時，改用來源（喊單、配單）記下的品項。
+   * 只用來回答「買了什麼」；包貨、出貨仍只看 items。
+   */
+  sourceItems?: SourceLine[];
+};
+export type SourceLine = {
+  sku: string;
+  name: string;
+  quantity: number;
+  source: "喊單" | "配單";
 };
 export type Form = { id: number; title: string };
 export type ProcurementLine = {
@@ -484,25 +495,39 @@ async function report(
     const who = ref.label;
     if (!orders.length) return empty(`${who}目前沒有有效訂單。`, "有效訂單");
     if (action === "customer.purchases") {
-      if (orders.some((o) => !o.items.length))
-        return {
-          ...base,
-          state: "unsupported",
-          answer: "部分訂單缺少可核對的商品明細，無法完整統計。",
-        };
-      const items = new Map<string, OrderLine>();
-      for (const i of orders.flatMap((o) => o.items)) {
+      // 沒有逐項明細的訂單改用喊單／配單的品項；都沒有的才列為缺明細，不整題拒答。
+      type Line = { sku: string; name: string; quantity: number };
+      const lines = (o: Order): Line[] =>
+        o.items.length ? o.items : (o.sourceItems ?? []);
+      const missing = orders.filter((o) => !lines(o).length);
+      const counted = orders.filter((o) => lines(o).length);
+      const items = new Map<string, Line>();
+      for (const i of counted.flatMap(lines)) {
         const key = i.sku || i.name;
         const prev = items.get(key);
-        items.set(
-          key,
-          prev ? { ...prev, quantity: prev.quantity + i.quantity } : { ...i },
-        );
+        items.set(key, {
+          sku: i.sku,
+          name: i.name,
+          quantity: (prev?.quantity ?? 0) + i.quantity,
+        });
       }
       const all = [...items.values()];
+      const gaps = missing.map(
+        (o) =>
+          `${day(o.createdAt)} · ${o.orderNo} · ${money(orderTotal(o))} · 沒有商品明細`,
+      );
+      if (!all.length)
+        return ok(
+          `${who}有 ${orders.length} 筆有效訂單，但都沒有商品明細，無法列出買了什麼。可到訂單頁補上品項。`,
+          gaps,
+          "有效訂單明細",
+        );
+      const note = missing.length
+        ? `另有 ${missing.length} 筆訂單沒有商品明細，未列入統計。`
+        : "";
       return ok(
-        `${who}買過 ${all.length} 種商品，共 ${sum(all.map((i) => i.quantity))} 件（${orders.length} 筆有效訂單）。`,
-        all.map((i) => `${productLabel(i)} × ${i.quantity}`),
+        `${who}買過 ${all.length} 種商品，共 ${sum(all.map((i) => i.quantity))} 件（${counted.length} 筆有效訂單）。${note}`,
+        [...all.map((i) => `${productLabel(i)} × ${i.quantity}`), ...gaps],
         "有效訂單明細",
       );
     }

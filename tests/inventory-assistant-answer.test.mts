@@ -205,3 +205,25 @@ test("「什麼時候出庫的」接著上一題的客人，列出每筆訂單�
     ]);
   }
 });
+
+test("客人買了什麼：沒有逐項明細的訂單改用喊單／配單品項，補不到的逐筆列出", async () => {
+  const 賴瑞 = { id: "c9", name: "賴瑞", nickname: null };
+  const larry: Order[] = [
+    order({ id: "l1", orderNo: "L001", customer: 賴瑞, items: [{ sku: "P1", name: "電次海報", quantity: 1, packed: 0, unitPrice: 300 }] }),
+    order({ id: "l2", orderNo: "L002", customer: 賴瑞, sourceTotal: 600, sourceItems: [
+      { sku: "P1", name: "電次海報", quantity: 2, source: "喊單" },
+      { sku: "", name: "蕾潔小卡", quantity: 1, source: "喊單" },
+    ] }),
+    order({ id: "l3", orderNo: "L003", customer: 賴瑞, createdAt: "2026-12-03T02:00:00Z", sourceTotal: 1200, sourceItems: [] }),
+  ];
+  const own: Store = { ...store, customers: async () => [賴瑞], orders: async () => larry };
+  const r = await answer(own, { question: "賴瑞買了什麼" }, { now });
+  assert.equal(r.state, "ok");
+  assert.equal(r.answer, "賴瑞買過 2 種商品，共 4 件（2 筆有效訂單）。另有 1 筆訂單沒有商品明細，未列入統計。");
+  assert.deepEqual(r.lines, ["P1 電次海報 × 3", "蕾潔小卡 × 1", "2026/12/3 · L003 · 1,200 元 · 沒有商品明細"]);
+
+  const none: Store = { ...own, orders: async () => [larry[2]] };
+  const empty = await answer(none, { question: "賴瑞買了什麼" }, { now });
+  assert.equal(empty.answer, "賴瑞有 1 筆有效訂單，但都沒有商品明細，無法列出買了什麼。可到訂單頁補上品項。");
+  assert.deepEqual(empty.lines, ["2026/12/3 · L003 · 1,200 元 · 沒有商品明細"]);
+});

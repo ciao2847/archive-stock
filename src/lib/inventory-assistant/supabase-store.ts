@@ -6,6 +6,7 @@ import type {
   Order,
   Procurement,
   ProcurementLine,
+  SourceLine,
   Store,
 } from "./answer";
 
@@ -46,10 +47,22 @@ const num = (v: unknown) => {
 type CustomerRow = Customer & { owner_id: string; contact: string | null };
 type ClaimRow = {
   claim_forms: { owner_id: string } | { owner_id: string }[];
-  claim_submission_items: { quantity: number; unit_price: number | string }[];
+  claim_submission_items: {
+    quantity: number;
+    unit_price: number | string;
+    product_name: string | null;
+    product_sku: string | null;
+  }[];
   claim_submission_payments: { amount: number | string }[];
 };
-type BundleRow = { owner_id: string; total_amount: number | string };
+type BundleRow = {
+  owner_id: string;
+  total_amount: number | string;
+  title: string | null;
+  bundle_claim_order_images:
+    | { product_name: string | null; sort_order: number }[]
+    | null;
+};
 type OrderRow = {
   claim_submission_id: number | null;
   bundle_claim_order_id: number | null;
@@ -84,6 +97,40 @@ function customerProjection(owner: string) {
     if (!aliases.has(mobile)) aliases.set(mobile, id);
     return { id, name, nickname, identity: aliases.get(mobile) };
   };
+}
+/**
+ * 喊單：每個登記品項。配單：每張商品圖算一件，沒填名稱的歸在配單標題下。
+ * 讀不到（沒有品項或沒有權限）就回空陣列，由回答列為缺明細。
+ */
+function sourceItems(row: OrderRow): SourceLine[] {
+  const claim = one(row.claim_submissions);
+  if (row.claim_submission_id != null && claim)
+    return (claim.claim_submission_items ?? [])
+      .filter((i) => num(i.quantity) > 0)
+      .map((i) => ({
+        sku: i.product_sku?.trim() ?? "",
+        name: i.product_name?.trim() ?? "",
+        quantity: num(i.quantity),
+        source: "喊單",
+      }));
+  const bundle = one(row.bundle_claim_orders);
+  if (row.bundle_claim_order_id != null && bundle) {
+    const images = [...(bundle.bundle_claim_order_images ?? [])].sort(
+      (a, b) => a.sort_order - b.sort_order,
+    );
+    const named = new Map<string, number>();
+    for (const image of images) {
+      const name = image.product_name?.trim() || bundle.title?.trim() || "";
+      if (name) named.set(name, (named.get(name) ?? 0) + 1);
+    }
+    return [...named].map(([name, quantity]) => ({
+      sku: "",
+      name,
+      quantity,
+      source: "配單",
+    }));
+  }
+  return [];
 }
 function sourcePayment(row: OrderRow, owner: string) {
   const claim = one(row.claim_submissions),
@@ -177,7 +224,7 @@ export function supabaseStore(
         let q = db
           .from("orders")
           .select(
-            "id,order_no,status,payment_status,created_at,shipped_at,discount,shipping_income,claim_submission_id,bundle_claim_order_id,claim_submissions(claim_forms(owner_id),claim_submission_items(quantity,unit_price),claim_submission_payments(amount)),bundle_claim_orders(owner_id,total_amount),customers(id,owner_id,name,nickname,contact),order_items(quantity,packed_quantity,unit_price,products(owner_id,sku,name))",
+            "id,order_no,status,payment_status,created_at,shipped_at,discount,shipping_income,claim_submission_id,bundle_claim_order_id,claim_submissions(claim_forms(owner_id),claim_submission_items(quantity,unit_price,product_name,product_sku),claim_submission_payments(amount)),bundle_claim_orders(owner_id,total_amount,title,bundle_claim_order_images(product_name,sort_order)),customers(id,owner_id,name,nickname,contact),order_items(quantity,packed_quantity,unit_price,products(owner_id,sku,name))",
           )
           .eq("owner_id", owner)
           .is("deleted_at", null)
@@ -198,6 +245,7 @@ export function supabaseStore(
           discount: num(o.discount),
           shippingIncome: num(o.shipping_income),
           customer: one(o.customers) ? customer(one(o.customers)!) : null,
+          ...(o.order_items?.length ? {} : { sourceItems: sourceItems(o) }),
           items: (o.order_items ?? []).map((i) => {
             const p = one(i.products);
             if (p && p.owner_id !== owner)
