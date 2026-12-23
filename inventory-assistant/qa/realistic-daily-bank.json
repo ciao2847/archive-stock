@@ -1,0 +1,336 @@
+{
+  "version": "daily",
+  "description": "每日盲測失敗題（.github/workflows/daily-blind-test.yml 自動併入，經人工審 PR 後合併）。試料沿用 qa/realistic-question-bank.json。每題的 source 是出題日期。",
+  "fixtureSummary": {
+    "businessDate": "2026-12-22 Asia/Taipei",
+    "orderFormat": "HD- + 10 uppercase alphanumeric (packing add-on suffix -A1)",
+    "previousSettlementPeriod": "2026-09-01 ~ 2026-10-31 (S1, 4,200 元)",
+    "customers": [
+      {
+        "id": "c1",
+        "name": "林小晴",
+        "nickname": "小晴"
+      },
+      {
+        "id": "c2",
+        "name": "小晴",
+        "nickname": null
+      },
+      {
+        "id": "c3",
+        "name": "阿明",
+        "nickname": null,
+        "identity": "verified-1"
+      },
+      {
+        "id": "c4",
+        "name": "阿明",
+        "nickname": null,
+        "identity": "verified-1"
+      },
+      {
+        "id": "c5",
+        "name": "林美玲",
+        "nickname": "美玲"
+      },
+      {
+        "id": "c6",
+        "name": "陳大衛",
+        "nickname": "David"
+      }
+    ],
+    "products": [
+      {
+        "id": "p1",
+        "sku": "P1",
+        "name": "電次海報",
+        "category": "海報",
+        "stock": 5,
+        "origin": "unknown",
+        "crafts": [
+          "亮膜"
+        ],
+        "size": "A3",
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-1-2",
+            "quantity": 5
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "sku": "P2",
+        "name": "蕾潔海報",
+        "category": "海報",
+        "stock": 0,
+        "origin": "unknown",
+        "crafts": [
+          "霧面"
+        ],
+        "size": "A3",
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-1-3",
+            "quantity": 0
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "sku": "K1",
+        "name": "波奇塔鑰匙圈",
+        "category": "吊飾",
+        "stock": 12,
+        "origin": "unknown",
+        "crafts": [],
+        "size": null,
+        "country": "台灣",
+        "locations": [
+          {
+            "label": "B-1-1",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "p4",
+        "sku": "S-001",
+        "name": "星海套組海報",
+        "category": "海報",
+        "stock": 4,
+        "origin": "unknown",
+        "crafts": [
+          "燙銀"
+        ],
+        "size": "A3",
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-2-1",
+            "quantity": 4
+          }
+        ]
+      },
+      {
+        "id": "p5",
+        "sku": "S-002",
+        "name": "鏈鋸人加購特典海報",
+        "category": "海報",
+        "stock": 6,
+        "origin": "unknown",
+        "crafts": [
+          "亮膜"
+        ],
+        "size": "A4",
+        "country": "台灣",
+        "locations": [
+          {
+            "label": "B-2-1",
+            "quantity": 6
+          }
+        ]
+      },
+      {
+        "id": "p6",
+        "sku": "F-001",
+        "name": "飯製蕾潔海報",
+        "category": "海報",
+        "stock": 3,
+        "origin": "fanmade",
+        "crafts": [
+          "銀卡"
+        ],
+        "size": "A3",
+        "country": null,
+        "locations": [
+          {
+            "label": "C-1-3",
+            "quantity": 3
+          }
+        ]
+      },
+      {
+        "id": "p7",
+        "sku": "S-003",
+        "name": "電次金屬標籤吊飾",
+        "category": "吊飾",
+        "stock": 8,
+        "origin": "unknown",
+        "crafts": [],
+        "size": null,
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-2-2",
+            "quantity": 8
+          }
+        ]
+      },
+      {
+        "id": "p8",
+        "sku": "S-004",
+        "name": "海報價格表特典卡",
+        "category": "小卡",
+        "stock": 5,
+        "origin": "unknown",
+        "crafts": [],
+        "size": null,
+        "country": "台灣",
+        "locations": [
+          {
+            "label": "D-1-1",
+            "quantity": 5
+          }
+        ]
+      }
+    ],
+    "orders": [
+      {
+        "orderNo": "HD-1A2B3C4D5E",
+        "customer": "林小晴",
+        "paid": false,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "P1",
+            "name": "電次海報",
+            "quantity": 2,
+            "packed": 0,
+            "unitPrice": 300
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-2B3C4D5E6F",
+        "customer": "林小晴",
+        "paid": true,
+        "status": "packing",
+        "items": [
+          {
+            "sku": "P1",
+            "name": "電次海報",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 300
+          },
+          {
+            "sku": "K1",
+            "name": "波奇塔鑰匙圈",
+            "quantity": 3,
+            "packed": 1,
+            "unitPrice": 100
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-3C4D5E6F7A",
+        "customer": "阿明",
+        "paid": false,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "K1",
+            "name": "波奇塔鑰匙圈",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 100
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-4D5E6F7A8B",
+        "customer": "小晴",
+        "paid": true,
+        "status": "shipped",
+        "items": [
+          {
+            "sku": "S-002",
+            "name": "鏈鋸人加購特典海報",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 350
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-5E6F7A8B9C",
+        "customer": "阿明",
+        "paid": true,
+        "status": "shipped",
+        "items": [
+          {
+            "sku": "S-001",
+            "name": "星海套組海報",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 450
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-7A3F9C2B10",
+        "customer": "林美玲",
+        "paid": false,
+        "received": 300,
+        "sourceTotal": 800,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "F-001",
+            "name": "飯製蕾潔海報",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 400
+          },
+          {
+            "sku": "S-003",
+            "name": "電次金屬標籤吊飾",
+            "quantity": 2,
+            "packed": 0,
+            "unitPrice": 200
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-7A3F9C2B10-A1",
+        "addonOf": {
+          "orderNo": "HD-7A3F9C2B10",
+          "packageNo": "PKG-01"
+        },
+        "customer": "林美玲",
+        "paid": true,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "S-004",
+            "name": "海報價格表特典卡",
+            "quantity": 2,
+            "packed": 0,
+            "unitPrice": 150
+          }
+        ]
+      }
+    ],
+    "forms": [
+      {
+        "id": 7,
+        "title": "冬季預購",
+        "currentPaidQty": 5,
+        "currentUnpaidQty": 2,
+        "previousQty": 6
+      },
+      {
+        "id": 8,
+        "title": "春季星海套組團",
+        "currentPaidQty": 5,
+        "currentUnpaidQty": 2,
+        "previousQty": null
+      }
+    ]
+  },
+  "cases": [],
+  "context_scenarios": []
+}
