@@ -70,6 +70,7 @@ type OrderRow = {
   bundle_claim_orders: BundleRow | BundleRow[] | null;
   id: string;
   order_no: string;
+  notes: string | null;
   status: string;
   payment_status: string;
   created_at: string;
@@ -131,6 +132,12 @@ function sourceItems(row: OrderRow): SourceLine[] {
     }));
   }
   return [];
+}
+/** 包貨追加訂單的備註由資料庫寫入（packing_addon_checkout）；只取出原訂單與包裹編號。 */
+const ADDON = /^包貨追加｜原訂單 (\S+)｜包裹 (\S+)/;
+function addonOf(notes: string | null) {
+  const m = notes?.match(ADDON);
+  return m ? { addonOf: { orderNo: m[1], packageNo: m[2] } } : {};
 }
 function sourcePayment(row: OrderRow, owner: string) {
   const claim = one(row.claim_submissions),
@@ -224,7 +231,7 @@ export function supabaseStore(
         let q = db
           .from("orders")
           .select(
-            "id,order_no,status,payment_status,created_at,shipped_at,discount,shipping_income,claim_submission_id,bundle_claim_order_id,claim_submissions(claim_forms(owner_id),claim_submission_items(quantity,unit_price,product_name,product_sku),claim_submission_payments(amount)),bundle_claim_orders(owner_id,total_amount,title,bundle_claim_order_images(product_name,sort_order)),customers(id,owner_id,name,nickname,contact),order_items(quantity,packed_quantity,unit_price,products(owner_id,sku,name))",
+            "id,order_no,notes,status,payment_status,created_at,shipped_at,discount,shipping_income,claim_submission_id,bundle_claim_order_id,claim_submissions(claim_forms(owner_id),claim_submission_items(quantity,unit_price,product_name,product_sku),claim_submission_payments(amount)),bundle_claim_orders(owner_id,total_amount,title,bundle_claim_order_images(product_name,sort_order)),customers(id,owner_id,name,nickname,contact),order_items(quantity,packed_quantity,unit_price,products(owner_id,sku,name))",
           )
           .eq("owner_id", owner)
           .is("deleted_at", null)
@@ -237,6 +244,7 @@ export function supabaseStore(
         (o): Order => ({
           id: o.id,
           orderNo: o.order_no,
+          ...addonOf(o.notes),
           status: o.status,
           paid: o.payment_status === "paid",
           ...sourcePayment(o, owner),

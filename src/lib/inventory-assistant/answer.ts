@@ -32,6 +32,8 @@ export type OrderLine = {
 export type Order = {
   id: string;
   orderNo: string;
+  /** 包貨時加購另開的訂單：訂單頁看不到這個編號，回答要帶出原訂單與包裹。 */
+  addonOf?: { orderNo: string; packageNo: string };
   status: string;
   paid: boolean;
   received?: number;
@@ -232,6 +234,10 @@ function customerChoices(hits: Customer[]) {
 }
 const productLabel = (p: { sku: string; name: string }) =>
   [p.sku, p.name].filter(Boolean).join(" ");
+const orderName = (o: Pick<Order, "orderNo" | "addonOf">) =>
+  o.addonOf
+    ? `${o.orderNo}（包貨追加：原訂單 ${o.addonOf.orderNo}、包裹 ${o.addonOf.packageNo}）`
+    : o.orderNo;
 const kindOf = (a: Action) => {
   const d = a.split(".")[0];
   return d === "inventory" || d === "orders" || d === "finance"
@@ -319,7 +325,7 @@ async function resolve(
       (o) => ({
         kind,
         id: o.id,
-        label: `訂單 ${o.orderNo}（${customerLabel(o.customer)}）`,
+        label: `訂單 ${orderName(o)}（${customerLabel(o.customer)}）`,
       }),
       "訂單",
     );
@@ -403,7 +409,7 @@ async function report(
       .sort((a, b) => b.total - a.total)
       .map(
         ({ who, os, total }) =>
-          `${who}：${os.length} 筆（${os.map((o) => o.orderNo).join("、")}），共 ${money(total)}`,
+          `${who}：${os.length} 筆（${os.map(orderName).join("、")}），共 ${money(total)}`,
       );
     return ok(
       `目前有 ${groups.size} 位客人尚未付款，共 ${unpaid.length} 筆訂單，未付金額合計 ${money(sum(unpaid.map(outstanding)))}。`,
@@ -421,7 +427,7 @@ async function report(
         `目前有 ${orders.length} 筆訂單尚未出貨。`,
         orders.map(
           (o) =>
-            `${o.orderNo} · ${customerLabel(o.customer)} · ${STATUS[o.status] ?? o.status} · ${o.paid ? "已付款" : "待付款"}`,
+            `${orderName(o)} · ${customerLabel(o.customer)} · ${STATUS[o.status] ?? o.status} · ${o.paid ? "已付款" : "待付款"}`,
         ),
         "有效訂單的出貨紀錄",
       );
@@ -440,7 +446,7 @@ async function report(
       `目前有 ${rows.length} 筆已付款訂單等候包貨，共 ${sum(rows.map(left))} 件未包。`,
       rows.map(
         (o) =>
-          `${o.orderNo} · ${customerLabel(o.customer)} · ${STATUS[o.status] ?? o.status} · 未包 ${left(o)} 件`,
+          `${orderName(o)} · ${customerLabel(o.customer)} · ${STATUS[o.status] ?? o.status} · 未包 ${left(o)} 件`,
       ),
       "已付款訂單的包貨進度",
     );
@@ -514,7 +520,7 @@ async function report(
       const all = [...items.values()];
       const gaps = missing.map(
         (o) =>
-          `${day(o.createdAt)} · ${o.orderNo} · ${money(orderTotal(o))} · 沒有商品明細`,
+          `${day(o.createdAt)} · ${orderName(o)} · ${money(orderTotal(o))} · 沒有商品明細`,
       );
       if (!all.length)
         return ok(
@@ -539,7 +545,7 @@ async function report(
           : `${who}的 ${orders.length} 筆訂單都已付款。`,
         orders.map(
           (o) =>
-            `${day(o.createdAt)} · ${o.orderNo} · ${o.paid ? "已付款" : "待付款"} · ${STATUS[o.status] ?? o.status} · ${money(orderTotal(o))}${o.received && !o.paid ? " · 尚欠 " + money(outstanding(o)) : ""}`,
+            `${day(o.createdAt)} · ${orderName(o)} · ${o.paid ? "已付款" : "待付款"} · ${STATUS[o.status] ?? o.status} · ${money(orderTotal(o))}${o.received && !o.paid ? " · 尚欠 " + money(outstanding(o)) : ""}`,
         ),
         "有效訂單的付款狀態",
       );
@@ -557,11 +563,11 @@ async function report(
       [
         ...open.map(
           (o) =>
-            `${o.orderNo} · 未出貨（${STATUS[o.status] ?? o.status}，${o.paid ? "已付款" : "待付款"}，未包 ${left(o)} 件） · ${contents(o)}`,
+            `${orderName(o)} · 未出貨（${STATUS[o.status] ?? o.status}，${o.paid ? "已付款" : "待付款"}，未包 ${left(o)} 件） · ${contents(o)}`,
         ),
         ...shipped.map(
           (o) =>
-            `${o.orderNo} · ${o.shippedAt ? day(o.shippedAt) + " 出貨" : "已出貨（沒有記錄日期）"} · ${contents(o)}`,
+            `${orderName(o)} · ${o.shippedAt ? day(o.shippedAt) + " 出貨" : "已出貨（沒有記錄日期）"} · ${contents(o)}`,
         ),
       ],
       "有效訂單的出貨紀錄",
@@ -570,7 +576,7 @@ async function report(
   if (action.startsWith("order.")) {
     const [o] = await store.orders({ orderId: ref.id });
     if (!o) return empty("這筆訂單已刪除或取消。", "有效訂單");
-    const no = `訂單 ${o.orderNo}（${customerLabel(o.customer)}）`;
+    const no = `訂單 ${orderName(o)}（${customerLabel(o.customer)}）`;
     if (action === "order.balance")
       return ok(
         o.paid

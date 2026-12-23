@@ -142,3 +142,23 @@ test("客人買了什麼：喊單讀登記品項，配單每張商品圖算一�
   assert.equal(body.data.answer, "林小晴（小晴）買過 3 種商品，共 5 件（2 筆有效訂單）。");
   assert.deepEqual(body.data.lines, ["P1 電次海報 × 2", "蕾潔小卡 × 1", "雪梨福袋 × 2"]);
 });
+
+test("包貨追加訂單在回答裡帶出原訂單與包裹，不只給訂單頁找不到的編號", async () => {
+  const customer = { id: "c1", owner_id: inventory, name: "林小晴", nickname: "小晴", contact: null };
+  const c = client(async () => ({ error: null }), {
+    customers: [customer],
+    orders: [{
+      id: "o9", order_no: "ORDER-000090", notes: "包貨追加｜原訂單 HD-73617B3358｜包裹 PACK-000052",
+      status: "pending", payment_status: "pending", created_at: "2026-12-18T03:55:17Z", shipped_at: null,
+      discount: 0, shipping_income: 0, customers: customer,
+      claim_submission_id: null, bundle_claim_order_id: null, claim_submissions: null, bundle_claim_orders: null,
+      order_items: [{ quantity: 1, packed_quantity: 0, unit_price: 300, products: { owner_id: inventory, sku: "P1", name: "電次海報" } }],
+    }],
+  });
+  g.assistantAuth = { ok: true, role: "staff", inventoryOwnerId: inventory, supabase: c.supabase };
+  const body = await (await ask({ question: "小晴還沒付多少" })).json();
+  assert.ok(
+    body.data.lines.some((l: string) => l.includes("ORDER-000090（包貨追加：原訂單 HD-73617B3358、包裹 PACK-000052）")),
+    JSON.stringify(body.data),
+  );
+});
