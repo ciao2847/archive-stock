@@ -1,6 +1,6 @@
 {
   "version": "2026-12-23-round2",
-  "description": "東東第二輪盲測（20 題＋3 組多輪），試料依題目補齊；正式站無此資料的題（2、10、12、13、15）在試料中補上客人、商品與表單。；R2-21～32 為正式站抽測後補：-A1 大小寫與查無、缺貨商品問「還有庫存嗎」、名稱空格容錯（試料含缺貨商品 A000750 與不存在的 -A1／-A9 單號）。",
+  "description": "東東第二輪盲測（20 題＋3 組多輪），試料依題目補齊；正式站無此資料的題（2、10、12、13、15）在試料中補上客人、商品與表單。；R2-21～32 為正式站抽測後補：-A1 大小寫與查無、缺貨商品問「還有庫存嗎」、名稱空格容錯（試料含缺貨商品 A000750 與不存在的 -A1／-A9 單號）。；R2-33～40 為正式站複測後補：名稱空格容錯三條路徑（搜尋、誰買的、排除句），試料 A000760 的「沙丘」只在作品名。",
   "fixtureSummary": {
     "businessDate": "2026-12-23 Asia/Taipei",
     "customers": [
@@ -110,6 +110,22 @@
         "origin": "unknown",
         "crafts": [],
         "locations": []
+      },
+      {
+        "id": "p7",
+        "sku": "A000760",
+        "name": "冬日限定款",
+        "work": "沙丘",
+        "category": "海報",
+        "stock": 1,
+        "origin": "unknown",
+        "crafts": [],
+        "locations": [
+          {
+            "label": "B-2-4",
+            "quantity": 1
+          }
+        ]
       }
     ],
     "orders": [
@@ -625,6 +641,102 @@
         "question": "有庫存的海報有哪些"
       },
       "expected_intent": "inventory.available / search"
+    },
+    {
+      "id": "R2-33",
+      "category": "round2",
+      "tags": [
+        "name_space",
+        "production-recheck"
+      ],
+      "input": {
+        "question": "小丑九章套組"
+      },
+      "expected_intent": "product.stock / search"
+    },
+    {
+      "id": "R2-34",
+      "category": "round2",
+      "tags": [
+        "name_space",
+        "production-recheck"
+      ],
+      "input": {
+        "question": "小丑九章套組還剩幾個"
+      },
+      "expected_intent": "product.stock / search"
+    },
+    {
+      "id": "R2-35",
+      "category": "round2",
+      "tags": [
+        "name_space",
+        "production-recheck"
+      ],
+      "input": {
+        "question": "除了賴瑞還有誰買小丑九章套組"
+      },
+      "expected_intent": "orders.byItem"
+    },
+    {
+      "id": "R2-36",
+      "category": "round2",
+      "tags": [
+        "name_space",
+        "production-recheck"
+      ],
+      "input": {
+        "question": "除了美玲也有人買小丑九章套組嗎"
+      },
+      "expected_intent": "orders.byItem"
+    },
+    {
+      "id": "R2-37",
+      "category": "round2",
+      "tags": [
+        "name_space",
+        "production-recheck"
+      ],
+      "input": {
+        "question": "誰買了小丑九章套組"
+      },
+      "expected_intent": "orders.byItem"
+    },
+    {
+      "id": "R2-38",
+      "category": "round2",
+      "tags": [
+        "name_space",
+        "production-recheck"
+      ],
+      "input": {
+        "question": "小丑 九 章套組有誰買"
+      },
+      "expected_intent": "orders.byItem"
+    },
+    {
+      "id": "R2-39",
+      "category": "round2",
+      "tags": [
+        "name_space",
+        "production-recheck"
+      ],
+      "input": {
+        "question": "沙丘冬日限定款還有現貨嗎"
+      },
+      "expected_intent": "product.stock / search"
+    },
+    {
+      "id": "R2-40",
+      "category": "round2",
+      "tags": [
+        "name_space",
+        "production-recheck"
+      ],
+      "input": {
+        "question": "小丑九章套組放在哪"
+      },
+      "expected_intent": "product.locations"
     }
   ],
   "context_scenarios": [

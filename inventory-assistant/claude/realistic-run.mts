@@ -16,6 +16,7 @@ type Fixture = {
     stock: number;
     origin: "fanmade" | "official" | "unknown";
     crafts: string[];
+    work?: string;
     locations: { label: string; quantity: number }[];
   }[];
   orders: {
@@ -76,7 +77,8 @@ const posterNorm = (s: string) => s.normalize("NFKC").toLowerCase();
 /** search_poster_inventory 的記憶體版：關鍵字都要整段出現在名稱、SKU 或品類。 */
 async function lookup(params: { keywords: string[]; filters: Record<string, string | undefined>; intent: string }) {
   const rows = fx.products.filter((p) => {
-    const hay = posterNorm([p.name, p.sku, p.category, ...p.crafts].join(" "));
+    // 正式站另比對作品名（works.title_*），各欄位之間以換行分開。
+    const hay = posterNorm([p.name, p.sku, p.category, p.work ?? "", ...p.crafts].join("\n"));
     if (!params.keywords.every((k) => hay.includes(posterNorm(k)))) return false;
     const f = params.filters;
     if (f.originType && p.origin !== f.originType) return false;
