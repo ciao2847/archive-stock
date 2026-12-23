@@ -227,3 +227,21 @@ test("客人買了什麼：沒有逐項明細的訂單改用喊單／配單品�
   assert.equal(empty.answer, "賴瑞有 1 筆有效訂單，但都沒有商品明細，無法列出買了什麼。可到訂單頁補上品項。");
   assert.deepEqual(empty.lines, ["2026/12/3 · L003 · 1,200 元 · 沒有商品明細"]);
 });
+
+test("待出貨：配單轉來、沒有逐項明細的訂單列出配單品項，不說「未包 0 件」", async () => {
+  const 賴瑞 = { id: "c9", name: "賴瑞", nickname: null };
+  const larry: Order[] = [
+    order({ id: "l1", orderNo: "HD-E223E137FD", customer: 賴瑞, paid: true, items: [{ sku: "A000746", name: "小丑 九章套組", quantity: 1, packed: 0, unitPrice: 300 }] }),
+    order({ id: "l2", orderNo: "HD-DB1075EE74", customer: 賴瑞, paid: true, sourceTotal: 900, sourceItems: [
+      { sku: "", name: "天作之合 藝術套組", quantity: 1, source: "配單" },
+      { sku: "", name: "異星特攻隊 浣熊款", quantity: 1, source: "配單" },
+    ] }),
+  ];
+  const own: Store = { ...store, customers: async () => [賴瑞], orders: async () => larry };
+  const r = await answer(own, { question: "賴瑞有哪些訂單待出貨" }, { now });
+  assert.equal(r.answer, "賴瑞有 2 筆訂單：2 筆尚未出貨（共 1 件未包，另 1 筆的包貨進度記在配單／喊單）。");
+  assert.deepEqual(r.lines, [
+    "HD-E223E137FD · 未出貨（待處理，已付款，未包 1 件） · 小丑 九章套組",
+    "HD-DB1075EE74 · 未出貨（待處理，已付款，包貨進度記在配單／喊單） · 天作之合 藝術套組 等 2 件",
+  ]);
+});

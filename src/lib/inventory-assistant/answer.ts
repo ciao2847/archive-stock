@@ -190,10 +190,15 @@ const money = (n: number) =>
   (Math.round(n * 100) / 100).toLocaleString("zh-TW") + " 元";
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei" });
+type Line = { sku: string; name: string; quantity: number };
+/** 訂單買了什麼：逐項明細，沒有時用喊單／配單登記的品項。 */
+const linesOf = (o: Order): Line[] =>
+  o.items.length ? o.items : (o.sourceItems ?? []);
 /** 訂單內容摘要：第一件商品名稱，多件時加「等 N 件」。 */
 const contents = (o: Order) => {
-  const n = o.items.reduce((a, i) => a + i.quantity, 0);
-  const first = o.items[0]?.name || o.items[0]?.sku || "（無明細）";
+  const lines = linesOf(o);
+  const n = lines.reduce((a, i) => a + i.quantity, 0);
+  const first = lines[0]?.name || lines[0]?.sku || "（無明細）";
   return n > 1 ? `${first} 等 ${n} 件` : first;
 };
 const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0);
@@ -502,9 +507,7 @@ async function report(
     if (!orders.length) return empty(`${who}目前沒有有效訂單。`, "有效訂單");
     if (action === "customer.purchases") {
       // 沒有逐項明細的訂單改用喊單／配單的品項；都沒有的才列為缺明細，不整題拒答。
-      type Line = { sku: string; name: string; quantity: number };
-      const lines = (o: Order): Line[] =>
-        o.items.length ? o.items : (o.sourceItems ?? []);
+      const lines = linesOf;
       const missing = orders.filter((o) => !lines(o).length);
       const counted = orders.filter((o) => lines(o).length);
       const items = new Map<string, Line>();
@@ -556,14 +559,17 @@ async function report(
       .filter((o) => o.status === "shipped")
       .sort((a, b) => (b.shippedAt ?? "").localeCompare(a.shippedAt ?? ""));
     const left = (o: Order) => sum(o.items.map((i) => i.quantity - i.packed));
+    // 配單／喊單轉來、沒有逐項明細的訂單，包貨進度記在來源，不能說「未包 0 件」。
+    const tracked = (o: Order) => o.items.length > 0;
+    const untracked = open.filter((o) => !tracked(o)).length;
     return ok(
       open.length
-        ? `${who}有 ${orders.length} 筆訂單：${open.length} 筆尚未出貨（共 ${sum(open.map(left))} 件未包）${shipped.length ? `，${shipped.length} 筆已出貨` : ""}。`
+        ? `${who}有 ${orders.length} 筆訂單：${open.length} 筆尚未出貨（共 ${sum(open.filter(tracked).map(left))} 件未包${untracked ? `，另 ${untracked} 筆的包貨進度記在配單／喊單` : ""}）${shipped.length ? `，${shipped.length} 筆已出貨` : ""}。`
         : `${who}的 ${orders.length} 筆訂單都已出貨。`,
       [
         ...open.map(
           (o) =>
-            `${orderName(o)} · 未出貨（${STATUS[o.status] ?? o.status}，${o.paid ? "已付款" : "待付款"}，未包 ${left(o)} 件） · ${contents(o)}`,
+            `${orderName(o)} · 未出貨（${STATUS[o.status] ?? o.status}，${o.paid ? "已付款" : "待付款"}，${tracked(o) ? `未包 ${left(o)} 件` : "包貨進度記在配單／喊單"}） · ${contents(o)}`,
         ),
         ...shipped.map(
           (o) =>
@@ -586,6 +592,13 @@ async function report(
             : `${no}尚未付款，應付 ${money(orderTotal(o))}。`,
         [],
         "訂單付款狀態",
+      );
+    const source = o.sourceItems ?? [];
+    if (!o.items.length && action === "order.items" && source.length)
+      return ok(
+        `${no}有 ${source.length} 種商品，共 ${sum(source.map((i) => i.quantity))} 件（依${source[0].source}登記）。`,
+        source.map((i) => `${productLabel(i)} × ${i.quantity}`),
+        "訂單明細",
       );
     if (!o.items.length)
       return {
