@@ -112,7 +112,7 @@ test("同一次請求裡，找對象與回答共用同一份客人清單", async
   assert.equal(c.log.filter((l) => l === "from:customers").length, 1, c.log.join(","));
 });
 
-test("客人買了什麼：喊單讀登記品項，配單每張商品圖算一件、沒名稱的歸在配單標題", async () => {
+test("客人買了什麼：喊單讀登記品項，配單每張商品圖算一件；已入庫用庫存 SKU，沒名稱的歸在配單標題", async () => {
   const customer = { id: "c1", owner_id: inventory, name: "林小晴", nickname: "小晴", contact: null };
   const base = {
     status: "pending", payment_status: "unpaid", created_at: "2026-12-20T02:00:00Z", shipped_at: null,
@@ -130,9 +130,9 @@ test("客人買了什麼：喊單讀登記品項，配單每張商品圖算一�
       { ...base, id: "o2", order_no: "A002", bundle_claim_order_id: 9, bundle_claim_orders: {
         owner_id: inventory, total_amount: 900, title: "雪梨福袋",
         bundle_claim_order_images: [
-          { product_name: "蕾潔小卡", sort_order: 1 },
-          { product_name: null, sort_order: 2 },
-          { product_name: null, sort_order: 3 },
+          { product_name: "蕾潔", sort_order: 1, products: { owner_id: inventory, sku: "A000801", name: "蕾潔小卡" } },
+          { product_name: null, sort_order: 2, products: null },
+          { product_name: null, sort_order: 3, products: null },
         ],
       } },
     ],
@@ -140,7 +140,7 @@ test("客人買了什麼：喊單讀登記品項，配單每張商品圖算一�
   g.assistantAuth = { ok: true, role: "staff", inventoryOwnerId: inventory, supabase: c.supabase };
   const body = await (await ask({ question: "小晴買了什麼" })).json();
   assert.equal(body.data.answer, "林小晴（小晴）買過 3 種商品，共 5 件（2 筆有效訂單）。");
-  assert.deepEqual(body.data.lines, ["P1 電次海報 × 2", "蕾潔小卡 × 1", "雪梨福袋 × 2"]);
+  assert.deepEqual(body.data.lines, ["P1 電次海報 × 2", "A000801 蕾潔小卡 × 1", "雪梨福袋 × 2"]);
 });
 
 test("包貨追加訂單在回答裡帶出原訂單與包裹，不只給訂單頁找不到的編號", async () => {
