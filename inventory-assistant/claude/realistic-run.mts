@@ -71,11 +71,13 @@ const orders: Order[] = fx.orders.map((o, i) => ({
 }));
 
 const norm = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s/g, "");
-/** search_poster_inventory 的記憶體版：關鍵字都要出現在名稱、SKU 或品類。 */
+/** 與正式站 private.poster_norm 相同：不拿掉空格（「小丑九章套組」對不到「小丑 九章套組」）。 */
+const posterNorm = (s: string) => s.normalize("NFKC").toLowerCase();
+/** search_poster_inventory 的記憶體版：關鍵字都要整段出現在名稱、SKU 或品類。 */
 async function lookup(params: { keywords: string[]; filters: Record<string, string | undefined>; intent: string }) {
   const rows = fx.products.filter((p) => {
-    const hay = norm([p.name, p.sku, p.category, ...p.crafts].join(" "));
-    if (!params.keywords.every((k) => hay.includes(norm(k)))) return false;
+    const hay = posterNorm([p.name, p.sku, p.category, ...p.crafts].join(" "));
+    if (!params.keywords.every((k) => hay.includes(posterNorm(k)))) return false;
     const f = params.filters;
     if (f.originType && p.origin !== f.originType) return false;
     if (f.sku && norm(p.sku) !== norm(f.sku)) return false;
