@@ -218,7 +218,7 @@ function pickAction(domain: Domain, a: Analysis, last?: Action): Pick | undefine
       // 「他什麼時候買的」：列出每筆訂單的下單日期與付款狀態（不是出貨日期）。
       if (/(什麼時候|何時|哪天|哪一天|幾時|幾號)(買|訂|下單)/.test(a.n)) return "customer.payments";
       // 「他有哪幾張單」「美玲有幾筆單」：列出他的訂單（含付款狀態），不是買了什麼。
-      if (/(幾|哪幾|哪些)(張|筆)(訂)?單/.test(a.n) && !f("shipping") && !f("packing")) return "customer.payments";
+      if (/(幾|哪幾|哪些)(張|筆)(訂)?單|(有|的)(哪些|哪幾筆|什麼)訂單/.test(a.n) && !f("shipping") && !f("packing")) return "customer.payments";
       // 「什麼時候出庫的」「已經寄了哪些」：列出每筆訂單的出貨狀態與日期。
       if (f("shippedDone")) return "customer.shipping";
       if (/(現貨|有貨|在庫|庫存|存貨)/.test(a.n) || f("locations"))
@@ -418,7 +418,7 @@ const REVERSE_HINT = "要查哪一款商品？請說出或貼上商品名稱（�
 /** 片段開頭與結尾的口語（「又是」「請問」「的」），不是商品名稱的一部分；分開列，免得切掉名字的尾巴（「不存在」）。 */
 const ITEM_LEAD = ["這張", "那張", "這件", "那件", "這份", "那份", "這組", "那組", "這隻", "那隻", "又是", "還是", "請問", "那麼", "就是", "這些", "那些", "這幾", "那幾", "東西", "商品", "項目",
   "那", "這", "又", "還", "跟", "和", "與", "也", "都", "是", "的", "在", "了"];
-const ITEM_TAIL = ["又是", "還是", "就是", "的", "是", "呢", "嗎", "吧", "啊", "了", "喔", "呀", "跟", "和", "有", "還", "也", "都"];
+const ITEM_TAIL = ["又是", "還是", "就是", "的", "是", "被", "呢", "嗎", "吧", "啊", "了", "喔", "呀", "跟", "和", "有", "還", "也", "都"];
 /** 只說「商品」「東西」不是名稱。 */
 const GENERIC_ITEM = /^(商品|東西|項目|品項|款式|周邊|貨品|產品)$/;
 const trimItem = (s: string) => {
@@ -500,7 +500,12 @@ const whoBuys = (a: Analysis) =>
   lex.BUY_WORD.test(a.n) && new RegExp(lex.WHO_WORD.source).test(a.n) && !a.facets.has("today") && !/(最多|排行|前十|前幾名|大戶)/.test(a.n);
 
 /** 「除了小晴以外還有誰買…」：排除的客人由伺服器處理，不是商品名稱。 */
-export const EXCLUDED = /除了?\s*([^，,。]{1,20}?)\s*(以外|之外|外)/;
+export const EXCLUDED = /除了\s*([^，,。\s]{1,20}?)\s*(以外|之外|外|(?=[，,\s]))|除\s*([^，,。\s]{1,20}?)\s*(以外|之外)/;
+/** 排除的名字（兩種寫法取有值的那個）。 */
+export const excludedName = (n: string) => {
+  const m = n.match(EXCLUDED);
+  return m ? (m[1] ?? m[3]) : undefined;
+};
 
 function reverseLookup(question: string, a: Analysis, context: Context): Plan | undefined {
   const inverted = whoBuys(a);

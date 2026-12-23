@@ -69,12 +69,12 @@ const store: Store = {
 const now = new Date("2026-12-23T04:00:00Z");
 
 /** 用正式站的瀏覽器端對話物件串真的 answer()，與網站一樣只靠瀏覽器帶回上一題的對象。 */
-function chat(t: test.TestContext) {
+function chat(t: test.TestContext, db: Store = store) {
   t.mock.method(globalThis, "fetch", async (_: string, init: { body: string }) => {
     const body = JSON.parse(init.body);
     delete body.inventory;
     delete body.page;
-    const data = await answer(store, body, { now });
+    const data = await answer(db, body, { now });
     return new Response(JSON.stringify({ success: true, data }), { status: 200 });
   });
   const send = productionExchange("00000000-0000-4000-8000-000000000001");
@@ -458,4 +458,104 @@ test("叫貨快照行的括號日期不觸發日期區間拒答", () => {
   assert.equal(plan("S-004 海報價格表特典卡（5 件） 放哪一格", c([], "inventory")), "product.locations");
   // 真的指定日期仍回只支援上期。
   assert.match(plan("12/1 那批叫了什麼", c([], "inventory")), /^unsupported:目前只支援/);
+});
+
+/* ------------------------------------------------------------- 第二輪盲測（東東，正式站） */
+
+test("「裝了啥／裡頭有什麼」是訂單明細", () => {
+  const none = c([], "inventory");
+  assert.equal(plan("HD-DB1075EE74 這張單裡頭裝了啥", none), "order.items");
+  assert.equal(plan("HD-DB1075EE74 裡面有什麼", none), "order.items");
+});
+
+test("-A1 加購單可以問包貨，「加購」不當缺口詞擋下", () => {
+  const none = c([], "inventory");
+  assert.equal(plan("HD-FC09FD4625-A1 包完了沒", none), "order.packing");
+  assert.equal(plan("加購單 HD-FC09FD4625-A1 包好了嗎", none), "order.packing");
+});
+
+test("「X 這款還有庫存嗎」交給商品搜尋，不當成指代已選商品", async () => {
+  const p = parseQuestion("奇異博士 反轉這款還有庫存嗎", c([], "inventory"));
+  assert.notDeepEqual(p.state === "ready" && p.subject, "selected");
+  const asked: string[] = [];
+  const r = await answer(
+    { ...store, search: async (q: string) => (asked.push(q), { state: "no_results" }) as never },
+    { question: "奇異博士 反轉這款還有庫存嗎" },
+    { now },
+  );
+  assert.equal(r.state, "search");
+  // 整句交給商品搜尋（名稱的空格保留），不是只剩「奇異博士」。
+  assert.match(asked[0], /^奇異博士 反轉/);
+});
+
+test("商品名連寫沒空格＋「被誰帶走」是誰買的", async () => {
+  assert.equal(plan("異星特攻隊浣熊款是被誰帶走的", c([], "inventory")), "orders.byItem");
+  const r = await answer(store, { question: "異星特攻隊浣熊款是被誰帶走的" }, { now });
+  assert.equal(r.action, "orders.byItem");
+  assert.match(r.answer!, /HD-DB1075EE74（賴瑞）/);
+});
+
+test("「除了 X，還有別人買 Y 嗎」排除 X", async () => {
+  assert.equal(plan("除了賴瑞，還有別人買天作之合嗎", c([], "inventory")), "orders.byItem");
+  const r = await answer(store, { question: "除了賴瑞，還有別人買天作之合嗎" }, { now });
+  assert.match(r.answer!, /^（不含賴瑞）/);
+  assert.match(r.answer!, /HD-00000003/);
+  assert.doesNotMatch(r.answer! + (r.lines ?? []).join("\n"), /HD-DB1075EE74/);
+});
+
+test("「X 的單」去掉「的單」取客人", () => {
+  const none = c([], "inventory");
+  const p = parseQuestion("小晴的單都寄出去了嗎", none);
+  assert.deepEqual(p.state === "ready" && [p.action, p.subject], ["customer.shipping", "explicit"]);
+  assert.equal(plan("小晴有哪些訂單", none), "customer.payments");
+});
+
+test("脈絡 A：貼商品問哪張單 → 那張單付了沒 → 取消 → 他就沒有對象", async (t) => {
+  const ask = chat(t);
+  assert.equal((await ask("賴瑞買了什麼")).action, "customer.purchases");
+  const r2 = await ask("🇰🇷 異星特攻隊 浣熊款 × 1 這項是哪張單的");
+  assert.equal(r2.action, "customer.itemOrders");
+  const r3 = await ask("那張單付了沒");
+  assert.equal(r3.action, "order.balance", r3.answer);
+  assert.match(r3.answer!, /HD-DB1075EE74/);
+  assert.equal((await ask("先不用了")).subject, undefined);
+  assert.notEqual((await ask("他還有哪些沒寄")).state, "ok");
+});
+
+test("脈絡 A'：對象是訂單時，「他」指這筆單的客人", async (t) => {
+  const ask = chat(t);
+  await ask("賴瑞買了什麼");
+  await ask("🇰🇷 異星特攻隊 浣熊款 × 1 這項是哪張單的");
+  const r = await ask("他還有哪些沒寄");
+  assert.equal(r.action, "customer.shipping", r.answer);
+  assert.match(r.answer!, /賴瑞/);
+});
+
+test("脈絡 B：離題問天氣不換掉客人", async (t) => {
+  const ask = chat(t);
+  assert.equal((await ask("小晴有哪些訂單")).action, "customer.payments");
+  assert.equal((await ask("她欠多少")).action, "customer.payments");
+  assert.equal((await ask("今天天氣如何")).state, "unsupported");
+  const r = await ask("她寄出了嗎");
+  assert.equal(r.action, "customer.shipping", r.answer);
+  assert.match(r.answer!, /小晴/);
+});
+
+test("脈絡 C：搜到唯一商品 → 誰買過這個 → 其中某人那筆包好了嗎", async (t) => {
+  const card = { sku: "K9", name: "天作之合 藝術套組" } as never;
+  const found: Store = {
+    ...store,
+    search: async () =>
+      ({ state: "ok", intent: "availability", filters: {}, answer: "有現貨", returnedProducts: 1, sources: [card] }) as never,
+  };
+  const ask = chat(t, found);
+  const r1 = await ask("天作之合 藝術套組還有現貨嗎");
+  assert.equal(r1.state, "search");
+  assert.equal(r1.subject?.kind, "product");
+  const r2 = await ask("誰買過這個");
+  assert.equal(r2.action, "orders.byItem", r2.answer);
+  assert.match(r2.answer! + (r2.lines ?? []).join("\n"), /小晴/);
+  const r3 = await ask("其中小晴那筆包好了嗎");
+  assert.equal(r3.action, "order.packing", r3.answer);
+  assert.match(r3.answer!, /HD-00000003/);
 });

@@ -14,11 +14,12 @@ import {
   type Domain,
 } from "./contract.ts";
 import {
-  EXCLUDED,
+  excludedName,
   isCancel,
   normalizeQuestion,
   parseQuestion,
 } from "./parse-question.ts";
+import { SELECTED_REFS } from "./lexicon.ts";
 import { rankActions } from "./rank-actions.ts";
 
 export type Customer = {
@@ -506,7 +507,7 @@ async function report(
       store.customers(),
     ]);
     // 「除了小晴以外還有誰買」：同名的客人都排除（只比對同庫的名稱與暱稱）。
-    const skip = normalizeQuestion(question).match(EXCLUDED)?.[1];
+    const skip = excludedName(normalizeQuestion(question));
     const excluded = skip
       ? new Set(everyone.filter((c) => [c.name, c.nickname ?? ""].some((k) => k && norm(k) === norm(skip))).map((c) => c.id))
       : new Set<string>();
@@ -560,12 +561,8 @@ async function report(
     if (action === "customer.itemOrders") {
       if (!terms.length)
         return { ...base, state: "clarify", answer: REVERSE_HINT, subject: ref };
-      return {
-        ...base,
-        ...byItem(orders, terms, [], who),
-        source: "有效訂單明細",
-        subject: ref,
-      };
+      const result = byItem(orders, terms, [], who);
+      return { ...base, ...result, source: "有效訂單明細", subject: result.subject ?? ref };
     }
     if (action === "customer.purchases") {
       // 沒有逐項明細的訂單改用喊單／配單的品項；都沒有的才列為缺明細，不整題拒答。
@@ -781,7 +778,7 @@ function byItem(
   terms: string[],
   everyone: Customer[],
   who: string | undefined,
-): Pick<Reply, "state" | "answer" | "lines" | "total" | "more"> {
+): Pick<Reply, "state" | "answer" | "lines" | "total" | "more" | "subject"> {
   const found = terms.map((term) => {
     let rows = orders;
     let item = term;
@@ -859,9 +856,14 @@ function byItem(
     matched.length === 1
       ? `${prefix}${terms.length > 1 && !missing ? `這 ${terms.length} 項商品都` : "這項商品"}在訂單 ${orderName(matched[0])}${who ? "" : `（${customerLabel(matched[0].customer)}）`}：${state(matched[0])}。${note}`
       : `${prefix}有 ${matched.length} 筆訂單含${quoted}${many ? "（同一項出現在多筆訂單時全部列出）" : ""}。${note}`;
+  // 只對到一筆訂單：之後說「那張單付了沒」就是這一筆。
+  const only = matched.length === 1 ? matched[0] : undefined;
   return {
     state: "ok",
     answer,
+    ...(only
+      ? { subject: { kind: "order" as const, id: only.id, label: `訂單 ${orderName(only)}（${customerLabel(only.customer)}）` } }
+      : {}),
     lines: lines.slice(0, MAX_LINES),
     total: lines.length,
     ...(lines.length > MAX_LINES ? { more: lines.length - MAX_LINES } : {}),
@@ -880,6 +882,63 @@ function searchText(question: string) {
     .replace(/(還)?剩(下)?(幾|多少)(個|件)/g, "還有$3$4")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** 商品搜尋只找到一款：設成目前的商品，接著問「誰買過這個」「放哪」就是這一款。 */
+async function onlyProduct(store: Store, search: SearchResult): Promise<Ref | undefined> {
+  if (search.state !== "ok" || search.sources.length !== 1 || !search.sources[0].sku) return undefined;
+  const sku = norm(search.sources[0].sku);
+  const hit = (await store.products()).filter((p) => norm(p.sku) === sku);
+  return hit.length === 1 ? { kind: "product", id: hit[0].id, label: productLabel(hit[0]) } : undefined;
+}
+
+/**
+ * 列出買家之後問「其中賴瑞那筆包好了嗎」：在目前商品的訂單裡找那位客人的那一筆，
+ * 再照問法回答那筆訂單（包貨、付款或明細）。找不到或有好幾筆時回 undefined，照一般流程。
+ */
+async function fromBuyerList(store: Store, ask: Ask, now: Date): Promise<Omit<Reply, "suggestions"> | undefined> {
+  const kind = ask.subject?.kind;
+  if (!ask.question || (kind !== "product" && kind !== "order") || ask.last !== "orders.byItem") return;
+  const q = normalizeQuestion(ask.question);
+  const m = q.match(/^(其中|裡面|當中|那)?\s*(.{1,12}?)\s*(的)?(那筆|那張單?|那單|這筆)/);
+  if (!m) return;
+  const who = norm(m[2]);
+  const everyone = await store.customers();
+  const owners = new Set(
+    everyone.filter((c) => [c.name, c.nickname ?? ""].some((k) => k && norm(k) === who)).map((c) => c.id),
+  );
+  if (!owners.size) return;
+  let hits: Order[];
+  if (kind === "order") {
+    // 買家只有一筆時上一題已把那筆訂單設成對象：確認是這位客人的單即可。
+    hits = (await store.orders({ orderId: ask.subject!.id })).filter((o) => o.customer && owners.has(o.customer.id));
+  } else {
+    const product = (await store.products()).find((p) => p.id === ask.subject!.id);
+    if (!product) return;
+    const term = product.sku || product.name;
+    hits = (await store.orders()).filter(
+      (o) => o.customer && owners.has(o.customer.id) && linesOf(o).some((l) => lineMatches(l, term)),
+    );
+  }
+  if (hits.length !== 1) return;
+  const plan = parseQuestion(q.replace(m[0], "這筆"), { page: "order", selected: ["order"] });
+  const action: Action = plan.state === "ready" && plan.action.startsWith("order.") ? plan.action : "order.items";
+  const o = hits[0];
+  return report(store, action, { kind: "order", id: o.id, label: `訂單 ${orderName(o)}（${customerLabel(o.customer)}）` }, now);
+}
+
+/**
+ * 對象是一筆訂單時，「他／她還有哪些沒寄」的「他」指這筆單的客人，不是訂單本身。
+ * 問題同時指「這筆／那張單」時仍以訂單為準。
+ */
+async function ownerOfOrder(store: Store, ask: Ask): Promise<Ask> {
+  if (ask.subject?.kind !== "order" || !ask.question) return ask;
+  const q = normalizeQuestion(ask.question);
+  const refers = (kind: string) => SELECTED_REFS.some(([re, k]) => k === kind && re.test(q));
+  if (!refers("customer") || refers("order")) return ask;
+  const [o] = await store.orders({ orderId: ask.subject.id });
+  if (!o?.customer) return ask;
+  return { ...ask, subject: { kind: "customer", id: o.customer.id } };
 }
 
 /** 依目前對象、上一題與權限，排出三個下一題。 */
@@ -970,6 +1029,7 @@ export async function answer(
   ask: Ask,
   { now = new Date() }: { now?: Date } = {},
 ): Promise<Reply> {
+  ask = await ownerOfOrder(store, ask);
   // 回答下方不另列資料來源與查詢時間（使用者要求精簡）。
   // 沒有帶出新對象的回答（尚未開放、需要釐清、找不到…）保留目前的客人、訂單或商品；
   // 只有說出新名字或取消時才換掉：說了新名字卻找不到，也不能退回舊的對象。
@@ -993,6 +1053,8 @@ export async function answer(
     };
   };
   if (!ask.question && !ask.action) return finish({ state: "open" });
+  const picked = await fromBuyerList(store, ask, now);
+  if (picked) return finish(picked);
 
   const plan = ask.action
     ? {
@@ -1013,7 +1075,7 @@ export async function answer(
   if (plan.state === "delegate_inventory") {
     const search = await store.search(searchText(ask.question!));
     if (search.state !== "no_results" || PRODUCT_HINT.test(ask.question!))
-      return finish({ state: "search", search });
+      return finish({ state: "search", search, subject: await onlyProduct(store, search) });
     const customer = await aboutCustomer(store, ask.question!, now);
     if (customer) return finish(customer);
     return finish({ state: "unsupported", answer: NOT_UNDERSTOOD });
@@ -1047,17 +1109,20 @@ export async function answer(
       subject: { kind: "product", id: item.id, label: productLabel(item) },
     });
   }
-  if (SEARCH.has(action))
+  if (SEARCH.has(action)) {
+    // 整庫的現貨、缺貨、飯製題沒帶名字或品類時用固定問法，口語（「哪些東西沒貨了」）不當成關鍵字。
+    const search = await store.search(
+      ask.question && (plan.terms.length || !action.startsWith("inventory."))
+        ? searchText(ask.question)
+        : (SEARCH_QUESTION[action] ?? questions[action]),
+    );
     return finish({
       state: "search",
       action,
-      // 整庫的現貨、缺貨、飯製題沒帶名字或品類時用固定問法，口語（「哪些東西沒貨了」）不當成關鍵字。
-      search: await store.search(
-        ask.question && (plan.terms.length || !action.startsWith("inventory."))
-          ? searchText(ask.question)
-          : (SEARCH_QUESTION[action] ?? questions[action]),
-      ),
+      search,
+      subject: action === "product.stock" ? await onlyProduct(store, search) : undefined,
     });
+  }
   if (!DIRECT.has(action))
     return finish({
       state: "unsupported",
