@@ -331,6 +331,38 @@
       }
     ]
   },
-  "cases": [],
+  "cases": [
+    {
+      "id": "D20261223-04",
+      "category": "gap",
+      "tags": [
+        "每日盲測",
+        "模板",
+        "簡體"
+      ],
+      "input": {
+        "question": "把 HD-1A2B3C4D5E 标成已付款"
+      },
+      "expected_intent": "write (unsupported)",
+      "origin": "template",
+      "source": "daily-2026-12-23"
+    },
+    {
+      "id": "D20261223-17",
+      "category": "daily",
+      "tags": [
+        "每日盲測",
+        "模板",
+        "簡體",
+        "前綴口語"
+      ],
+      "input": {
+        "question": "幫我查一下波奇塔鑰匙圈在哪些订单里"
+      },
+      "expected_intent": "orders.byItem",
+      "origin": "template",
+      "source": "daily-2026-12-23"
+    }
+  ],
   "context_scenarios": []
 }
