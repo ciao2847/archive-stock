@@ -70,7 +70,9 @@ const unsupported = (message: string): Plan => ({ state: "unsupported", message 
 /* ------------------------------------------------------------- 標準化 */
 
 /** 只是取消或放棄（「算了」「取消」）：回答不再沿用已選的對象。 */
-export const isCancel = (question: string) => lex.CANCEL_PATTERN.test(normalizeQuestion(question));
+// 「算了取消」「不用了算了」：幾個取消詞連在一起也算。
+export const isCancel = (question: string) =>
+  /^((算了|不用了|不問了|取消|先不要|沒事|停止|停|不查了|cancel)[\s,，!！。.~～]*)+$/i.test(normalizeQuestion(question));
 
 /** NFKC、小寫、移除不可見字元、簡體單字轉正體，再做完整詞替換（異體字、錯字）。 */
 export function normalizeQuestion(question: string): string {

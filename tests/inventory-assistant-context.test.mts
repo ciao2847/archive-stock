@@ -139,6 +139,10 @@ test("尚未開放、需要釐清、找不到都保留已選客人；取消或�
   assert.equal(cancel.subject, undefined);
   assert.notEqual((await ask("他還有哪些沒有出貨")).state, "ok");
 
+  await ask("賴瑞買了什麼東西");
+  assert.equal((await ask("算了取消")).subject, undefined);
+  assert.notEqual((await ask("他還有哪些沒有出貨")).state, "ok");
+
   // 說出新名字：換成新的客人。
   await ask("賴瑞買了什麼東西");
   const other = await ask("小晴買了什麼");
