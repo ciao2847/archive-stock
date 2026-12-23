@@ -9,6 +9,8 @@ export type OrderItemRow = {
   scanned_quantity: number;
   packed_quantity: number;
   unit_price: number;
+  // Stall checkout lines typed in by hand: no product, only a name.
+  manual_name?: string | null;
   products:
     | { id: string; sku: string | null; name: string | null }
     | { id: string; sku: string | null; name: string | null }[]
@@ -26,6 +28,7 @@ export type OrderRow = {
   source?: "general" | "stall" | "claim" | "bundle";
   claim_submission_id?: number | null;
   bundle_claim_order_id?: number | null;
+  discount?: number | string | null;
   customers:
     | {
         name: string | null;

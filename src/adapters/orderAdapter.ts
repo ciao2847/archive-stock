@@ -36,6 +36,18 @@ export const adaptOrder = (row: OrderRow): Order => {
       },
     ];
   });
+  // Every line counts toward the amount, including hand-typed stall lines that
+  // have no product (they stay out of items, which packing works from).
+  const total =
+    Math.round(
+      (items.reduce(
+        (sum, item) =>
+          sum + Number(item.quantity) * Number(item.unit_price ?? 0),
+        0,
+      ) -
+        Number(row.discount ?? 0)) *
+        100,
+    ) / 100;
   const customerName = customer?.name ?? "";
   const customerNickname = customer?.nickname ?? "";
   const customerContact = customer?.contact ?? "";
@@ -69,6 +81,13 @@ export const adaptOrder = (row: OrderRow): Order => {
         : [],
     ),
     items: adaptedItems,
+    total,
+    placedAt: row.created_at || undefined,
+    manualItemNames: items.flatMap((item) =>
+      !firstRelation(item.products) && item.manual_name
+        ? [item.manual_name]
+        : [],
+    ),
   };
 };
 

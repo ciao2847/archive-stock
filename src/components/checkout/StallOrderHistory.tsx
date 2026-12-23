@@ -22,6 +22,20 @@ import { StallOrderEditor } from "./StallOrderEditor";
 import styles from "../../../styles/components/checkout/StallOrderHistory.module.scss";
 
 const money = (value: number) => `NT$ ${value.toLocaleString("zh-TW")}`;
+// One request per URL and reload while it is in flight. React mounts twice in
+// development; aborting the first fetch showed up as a red, failed request.
+const pendingPages = new Map<string, Promise<StallOrderPage>>();
+function loadStallOrderPage(url: string, reload: string) {
+  const key = `${reload}|${url}`;
+  let pending = pendingPages.get(key);
+  if (!pending) {
+    pending = fetch(url, { cache: "no-store" })
+      .then((response) => readApiResponse<StallOrderPage>(response))
+      .finally(() => pendingPages.delete(key));
+    pendingPages.set(key, pending);
+  }
+  return pending;
+}
 export function StallOrderHistory({
   ownerId,
   refreshKey,
@@ -86,17 +100,17 @@ export function StallOrderHistory({
     return () => window.clearTimeout(timeout);
   }, [query, setFilters]);
   useEffect(() => {
-    const controller = new AbortController();
+    // Late answers are ignored, not aborted, so a newer search always wins.
+    let stale = false;
     setLoading(true);
     setError("");
     void (async () => {
       try {
-        const response = await fetch(
+        const result = await loadStallOrderPage(
           `/api/checkout/orders?${new URLSearchParams({ ownerId, ...filters, page: String(filters.page) })}`,
-          { cache: "no-store", signal: controller.signal },
+          `${version}:${refreshKey}`,
         );
-        const result = await readApiResponse<StallOrderPage>(response);
-        if (!controller.signal.aborted) {
+        if (!stale) {
           if (filters.page > 1 && result.orders.length === 0)
             setFilters((current) => ({
               ...current,
@@ -105,13 +119,15 @@ export function StallOrderHistory({
           else setData(result);
         }
       } catch (cause) {
-        if (!controller.signal.aborted)
+        if (!stale)
           setError(cause instanceof Error ? cause.message : "訂單讀取失敗");
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!stale) setLoading(false);
       }
     })();
-    return () => controller.abort();
+    return () => {
+      stale = true;
+    };
   }, [ownerId, filters, version, refreshKey, setFilters, setData]);
   async function cancel(order: StallOrder) {
     if (

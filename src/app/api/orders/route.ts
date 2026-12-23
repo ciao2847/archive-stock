@@ -22,7 +22,7 @@ export async function GET() {
       .from("orders")
       .select(
         fulfillmentColumns
-          ? "id,owner_id,order_no,notes,claim_submission_id,bundle_claim_order_id,payment_status,status,created_at,customers(name,nickname,contact),order_items(id,quantity,scanned_quantity,packed_quantity,unit_price,products(id,sku,name))"
+          ? "id,owner_id,order_no,notes,claim_submission_id,bundle_claim_order_id,payment_status,status,created_at,discount,customers(name,nickname,contact),order_items(id,quantity,scanned_quantity,packed_quantity,unit_price,manual_name,products(id,sku,name))"
           : "id,owner_id,order_no,notes,payment_status,status,created_at,customers(name,nickname,contact),order_items(id,quantity,scanned_quantity,packed_quantity,unit_price,products(id,sku,name))",
       )
       .is("deleted_at", null)

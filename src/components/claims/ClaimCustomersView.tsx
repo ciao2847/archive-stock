@@ -9,6 +9,7 @@ import {
   CustomerList,
   type CustomerListEntry,
 } from "@/components/order-management/CustomerList";
+import { sortNewestFirst } from "@/lib/newest-first";
 import { CustomerDetailsLayout } from "@/components/order-management/CustomerDetailsLayout";
 import { CustomerNameEditor } from "@/components/order-management/CustomerNameEditor";
 
@@ -191,10 +192,24 @@ export function ClaimCustomersView({
       )
     );
   });
-  const activeCustomerKey =
-    selectedCustomerKey ??
-    filteredAdditionalEntries[0]?.row.key ??
-    filteredGroups[0]?.customerKey;
+  // Stall orders and customers share one list, newest activity first.
+  const orderedListKeys = sortNewestFirst(
+    [
+      ...filteredAdditionalEntries.map((entry) => ({
+        key: entry.row.key,
+        time: entry.sortTime,
+      })),
+      ...filteredGroups.map((group) => ({
+        key: group.customerKey,
+        time: group.latestCreatedAt,
+      })),
+    ],
+    (item) => item.time,
+  ).map((item) => item.key);
+  const activeCustomerKey = selectedCustomerKey ?? orderedListKeys[0];
+  const listPosition = new Map(
+    orderedListKeys.map((key, index) => [key, index]),
+  );
   const selectedExtra = filteredAdditionalEntries.find(
     (entry) => entry.row.key === activeCustomerKey,
   );
@@ -510,7 +525,11 @@ export function ClaimCustomersView({
                           : "bg-light text-muted",
                     description: `${group.phone} · ${group.submissions.length} 筆訂購 · ${group.totalQuantity} 件 · ${group.status === "paid" ? "總額" : "待付款"}`,
                   })),
-                ]}
+                ].sort(
+                  (a, b) =>
+                    (listPosition.get(a.key) ?? 0) -
+                    (listPosition.get(b.key) ?? 0),
+                )}
                 selectedKey={activeKey}
                 disabled={busy}
                 onSelect={setSelectedCustomerKey}

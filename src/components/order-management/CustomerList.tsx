@@ -16,6 +16,8 @@ export type CustomerListEntry = {
   row: CustomerListRow;
   detail: ReactNode;
   searchText?: string;
+  /** ISO time used to place the entry among the other customers, newest first. */
+  sortTime?: string;
 };
 
 export function CustomerList({

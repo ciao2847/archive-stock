@@ -38,6 +38,7 @@ import {
   CustomerList,
   type CustomerListEntry,
 } from "@/components/order-management/CustomerList";
+import { sortNewestFirst } from "@/lib/newest-first";
 import { OrderContactDetails } from "@/components/order-management/OrderContactDetails";
 import { OrderItems } from "@/components/order-management/OrderItems";
 import { PaymentHistory } from "@/components/order-management/PaymentHistory";
@@ -145,11 +146,25 @@ export function ClaimSubmissionsView({
   const selectionScope = `${data.form?.id}:${customerPhone}:${data.pagination.page}`;
   const recordKey = (record: ClaimSubmission) =>
     `${record.source}:${record.id}`;
+  // Stall orders and submissions share one list, newest first.
+  const orderedListKeys = sortNewestFirst(
+    [
+      ...additionalEntries.map((entry) => ({
+        key: entry.row.key,
+        time: entry.sortTime,
+      })),
+      ...data.submissions.map((record) => ({
+        key: recordKey(record),
+        time: record.createdAt,
+      })),
+    ],
+    (item) => item.time,
+  ).map((item) => item.key);
+  const listPosition = new Map(
+    orderedListKeys.map((key, index) => [key, index]),
+  );
   const selectedKey =
-    selection?.scope === selectionScope
-      ? selection.key
-      : (additionalEntries[0]?.row.key ??
-        (data.submissions[0] && recordKey(data.submissions[0])));
+    selection?.scope === selectionScope ? selection.key : orderedListKeys[0];
   const selectedExtra = additionalEntries.find(
     (entry) => entry.row.key === selectedKey,
   );
@@ -579,7 +594,11 @@ export function ClaimSubmissionsView({
                           ? record.formTitle
                           : undefined,
                   })),
-                ]}
+                ].sort(
+                  (a, b) =>
+                    (listPosition.get(a.key) ?? 0) -
+                    (listPosition.get(b.key) ?? 0),
+                )}
                 selectedKey={activeKey}
                 disabled={loading || savingPayment || deletingId !== null}
                 onSelect={(key) => {

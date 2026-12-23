@@ -61,6 +61,10 @@ export type Order = {
   packedIds: string[];
   items: OrderItem[];
   total?: number;
+  /** ISO time the order was placed, for sorting. */
+  placedAt?: string;
+  /** Names of hand-typed stall lines, which have no product. */
+  manualItemNames?: string[];
   source?: "general" | "stall" | "claim" | "bundle";
   claimSubmissionId?: number;
   bundleClaimOrderId?: number;

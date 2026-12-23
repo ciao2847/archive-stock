@@ -151,7 +151,9 @@ export function OrdersWorkspace({
               order.customer,
               order.customerContact,
               ...order.items.flatMap((item) => [item.name, item.sku]),
+              ...(order.manualItemNames ?? []),
             ].join(" "),
+            sortTime: order.placedAt,
             row: {
               key: `stall:${order.dbId}`,
               name: order.customer || "攤位現場客人",

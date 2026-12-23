@@ -16,6 +16,7 @@ import {
   filterClaimProductOrders,
 } from "@/lib/order-search";
 import type { CustomerListEntry } from "@/components/order-management/CustomerList";
+import { newestFirst } from "@/lib/newest-first";
 
 import { ErrorMessage } from "@/components/ui/ErrorMessage";
 import { TypedDeleteDialog } from "@/components/ui/TypedDeleteDialog";
@@ -146,6 +147,13 @@ export function ClaimFormPanel({
       submission,
     })),
   ];
+  // Stall orders take their place among submissions by time, newest first.
+  combinedManagementEntries.sort((a, b) =>
+    newestFirst(
+      a.kind === "extra" ? a.entry.sortTime : a.submission.createdAt,
+      b.kind === "extra" ? b.entry.sortTime : b.submission.createdAt,
+    ),
+  );
   const managementPageEntries = combinedManagementEntries.slice(
     (managementPage - 1) * 10,
     managementPage * 10,
