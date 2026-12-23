@@ -2,7 +2,8 @@ begin;
 
 -- A membership edit can restore disabled -> staff. Reject it atomically
 -- while the dashboard ban is active, even if the JWT has not expired.
-create function private.guard_banned_profile_reactivation()
+-- Safe to run again: replaces the function and the trigger.
+create or replace function private.guard_banned_profile_reactivation()
 returns trigger
 language plpgsql security definer
 set search_path = ''
@@ -16,6 +17,7 @@ end;
 $$;
 revoke all on function private.guard_banned_profile_reactivation() from public, anon, authenticated;
 
+drop trigger if exists guard_banned_profile_reactivation on public.profiles;
 create trigger guard_banned_profile_reactivation
 before insert or update of role on public.profiles
 for each row when (new.role <> 'disabled'::public.user_role)
