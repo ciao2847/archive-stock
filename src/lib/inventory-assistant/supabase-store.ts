@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SearchResult } from "@/lib/poster-search/contract";
+import { getPackingAddon } from "@/lib/order-source";
 import type {
   Customer,
   Order,
@@ -133,11 +134,9 @@ function sourceItems(row: OrderRow): SourceLine[] {
   }
   return [];
 }
-/** 包貨追加訂單的備註由資料庫寫入（packing_addon_checkout）；只取出原訂單與包裹編號。 */
-const ADDON = /^包貨追加｜原訂單 (\S+)｜包裹 (\S+)/;
 function addonOf(notes: string | null) {
-  const m = notes?.match(ADDON);
-  return m ? { addonOf: { orderNo: m[1], packageNo: m[2] } } : {};
+  const addon = getPackingAddon(notes);
+  return addon ? { addonOf: addon } : {};
 }
 function sourcePayment(row: OrderRow, owner: string) {
   const claim = one(row.claim_submissions),

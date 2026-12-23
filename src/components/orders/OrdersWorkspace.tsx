@@ -25,6 +25,7 @@ import {
   type OrderSourceFilter,
 } from "@/lib/order-source";
 import type { Order } from "@/lib/types";
+import { generalOrderEntry } from "@/lib/general-order-entry";
 import type { CustomerListEntry } from "@/components/order-management/CustomerList";
 import { OrderTable } from "./OrderTable";
 
@@ -177,6 +178,29 @@ export function OrdersWorkspace({
             ),
           }))
       : [];
+  // 一般訂單與包貨追加訂單也列進客人清單：查任何一位客人，所有形式的訂單都要找得到。
+  const generalEntries: CustomerListEntry[] =
+    source === "all"
+      ? orders
+          .filter(
+            (order) =>
+              order.source !== "stall" &&
+              !order.claimSubmissionId &&
+              !order.bundleClaimOrderId,
+          )
+          .map((order) => ({
+            ...generalOrderEntry(order),
+            detail: (
+              <OrderTable
+                onChanged={onChanged}
+                orders={[order]}
+                onPack={onPack}
+                onEditAmount={onEditAmount}
+                onDelete={onDelete}
+              />
+            ),
+          }))
+      : [];
   function selectSource(next: OrderSourceFilter, orderNo?: string) {
     const path = getOrdersPath(next, orderNo);
     if (window.location.pathname + window.location.search !== path)
@@ -207,7 +231,7 @@ export function OrdersWorkspace({
       {renderCustomerReconciliation && source !== "stall" ? (
         <>
           {renderToolbar(null)}
-          {renderCustomerReconciliation(stallEntries)}
+          {renderCustomerReconciliation([...stallEntries, ...generalEntries])}
         </>
       ) : reconciliation && customerReconciliation ? (
         customerReconciliation

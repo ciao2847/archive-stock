@@ -66,6 +66,8 @@ export type Order = {
   /** Names of hand-typed stall lines, which have no product. */
   manualItemNames?: string[];
   source?: "general" | "stall" | "claim" | "bundle";
+  /** 包貨時加購另開的訂單：原訂單與包裹編號。 */
+  addonOf?: import("./order-source").PackingAddon;
   claimSubmissionId?: number;
   bundleClaimOrderId?: number;
 };

@@ -145,14 +145,21 @@ export function ClaimCustomersView({
       }
     }
 
+    const owing = additionalEntries.filter(
+      (entry) => (entry.unpaidAmount ?? 0) > 0,
+    );
     return {
       totalCustomers: allGroups.length + additionalEntries.length,
-      unsettledCustomerCount,
-      unsettledAmount,
+      unsettledCustomerCount: unsettledCustomerCount + owing.length,
+      unsettledAmount:
+        unsettledAmount +
+        owing.reduce((sum, entry) => sum + (entry.unpaidAmount ?? 0), 0),
       paidCustomerCount:
         paidCustomerCount +
-        additionalEntries.filter((entry) => entry.row.status !== "已撤銷")
-          .length,
+        additionalEntries.filter(
+          (entry) =>
+            entry.row.status !== "已撤銷" && !((entry.unpaidAmount ?? 0) > 0),
+        ).length,
       totalItems,
     };
   }, [allGroups, additionalEntries]);
@@ -170,8 +177,16 @@ export function ClaimCustomersView({
       const cleanQuery = query.replace(/\D/g, "");
       const matchPhone = cleanQuery && cleanPhone.includes(cleanQuery);
       const matchNickname = group.nickname.toLowerCase().includes(query);
+      // 喊單、配單轉成的正式訂單編號（HD-…）也能搜到這位客人。
       const matchFormOrItem = group.submissions.some(
         (sub) =>
+          orders.some(
+            (order) =>
+              (sub.source === "bundle"
+                ? order.bundleClaimOrderId === sub.id
+                : order.claimSubmissionId === sub.id) &&
+              order.id.toLowerCase().includes(query),
+          ) ||
           sub.confirmationCode.toLowerCase().includes(query) ||
           sub.formTitle.toLowerCase().includes(query) ||
           sub.items.some((item) => item.name.toLowerCase().includes(query)),
@@ -179,11 +194,13 @@ export function ClaimCustomersView({
 
       return matchPhone || matchNickname || matchFormOrItem;
     });
-  }, [allGroups, searchQuery, statusFilter]);
+  }, [allGroups, orders, searchQuery, statusFilter]);
 
   const filteredAdditionalEntries = additionalEntries.filter((entry) => {
-    if (statusFilter === "unsettled") return false;
-    if (statusFilter === "paid" && entry.row.status === "已撤銷") return false;
+    const owing = (entry.unpaidAmount ?? 0) > 0;
+    if (statusFilter === "unsettled" && !owing) return false;
+    if (statusFilter === "paid" && (owing || entry.row.status === "已撤銷"))
+      return false;
     const query = searchQuery.trim().toLocaleLowerCase();
     return (
       !query ||

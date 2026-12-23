@@ -2,7 +2,7 @@ import { serverTiming } from "@/lib/api/server-timing";
 import { z } from "zod";
 import { SALES_CHANNELS } from "@/constants";
 import { apiFailure, apiSuccess, requireApiUser } from "@/lib/api/server-auth";
-import { getOrderSource } from "@/lib/order-source";
+import { getOrderSource, getPackingAddon } from "@/lib/order-source";
 
 export async function GET() {
   const timing = serverTiming();
@@ -54,6 +54,7 @@ export async function GET() {
     apiSuccess(
       rows.map(({ notes, ...order }) => ({
         ...order,
+        addon_of: getPackingAddon(notes),
         source: order.claim_submission_id
           ? "claim"
           : order.bundle_claim_order_id

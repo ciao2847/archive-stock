@@ -26,6 +26,7 @@ export type OrderRow = {
   created_at: string;
   notes?: string | null;
   source?: "general" | "stall" | "claim" | "bundle";
+  addon_of?: import("@/lib/order-source").PackingAddon | null;
   claim_submission_id?: number | null;
   bundle_claim_order_id?: number | null;
   discount?: number | string | null;

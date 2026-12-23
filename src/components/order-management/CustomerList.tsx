@@ -18,6 +18,8 @@ export type CustomerListEntry = {
   searchText?: string;
   /** ISO time used to place the entry among the other customers, newest first. */
   sortTime?: string;
+  /** Amount still owed. Entries with a positive amount count as unsettled. */
+  unpaidAmount?: number;
 };
 
 export function CustomerList({
