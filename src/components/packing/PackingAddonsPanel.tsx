@@ -34,6 +34,7 @@ export function PackingAddonsPanel({
   onChanged,
   onBlocked,
   onBusy,
+  onAddonsChange,
 }: {
   packageId: string;
   customerName: string;
@@ -42,8 +43,13 @@ export function PackingAddonsPanel({
   onChanged: () => Promise<void>;
   onBlocked: (blocked: boolean) => void;
   onBusy: (busy: boolean) => void;
+  /** 追加清單每次變動都回報，讓右側「客人訂單商品」一起列出本次追加。 */
+  onAddonsChange?: (addons: PackingAddon[]) => void;
 }) {
   const [addons, setAddons] = useState<PackingAddon[]>([]);
+  useEffect(() => {
+    onAddonsChange?.(addons);
+  }, [addons, onAddonsChange]);
   const [refund, setRefund] = useState<{
     addon: PackingAddon;
     requestId: string;

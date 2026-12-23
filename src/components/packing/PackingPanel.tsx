@@ -26,6 +26,7 @@ import {
 import type { PackingCustomer } from "./PackingQueue";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { PackingAddonsPanel, type AddonScan } from "./PackingAddonsPanel";
+import type { PackingAddon } from "@/lib/packing-addons";
 import { DataState } from "@/components/ui/DataState";
 
 type Feedback = "ok" | "bad" | null;
@@ -58,6 +59,11 @@ export function PackingPanel({
   const [addonScan, setAddonScan] = useState<AddonScan | null>(null);
   const [addonBlocked, setAddonBlocked] = useState(true);
   const [addonBusy, setAddonBusy] = useState(false);
+  // 本次追加：由追加面板回報，與客人訂單商品列在一起（只列待收款與已收款）。
+  const [addonList, setAddonList] = useState<{
+    packageId: string;
+    addons: PackingAddon[];
+  } | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState("");
   const [cameraStarting, setCameraStarting] = useState(false);
@@ -273,6 +279,15 @@ export function PackingPanel({
 
   useEffect(() => () => stopCamera(), [stopCamera]);
 
+  const currentPackageId = packageData?.id;
+  const onAddonsChange = useCallback(
+    (addons: PackingAddon[]) => {
+      if (currentPackageId)
+        setAddonList({ packageId: currentPackageId, addons });
+    },
+    [currentPackageId],
+  );
+
   useEffect(() => {
     if (!feedback) return;
     const timer = setTimeout(() => {
@@ -311,6 +326,12 @@ export function PackingPanel({
       order.items.map((item) => ({ ...item, orderNo: order.orderNo })),
     ) ?? [];
   const packageOrders = packageData?.orders ?? [];
+  const activeAddons =
+    addonList && addonList.packageId === packageData?.id
+      ? addonList.addons.filter(
+          (addon) => addon.state === "pending" || addon.state === "paid",
+        )
+      : [];
   const productById = new Map(
     products
       .filter((product) => product.dbId)
@@ -483,6 +504,7 @@ export function PackingPanel({
               onChanged={() => refreshPackage(packageData.id)}
               onBlocked={setAddonBlocked}
               onBusy={setAddonBusy}
+              onAddonsChange={onAddonsChange}
             />
           )}
         </section>
@@ -579,6 +601,71 @@ export function PackingPanel({
               </div>
             ))}
           </DataState>
+          {activeAddons.length > 0 && (
+            <div className="packing-order-group">
+              <div className="packing-order-divider">
+                <span>本次追加</span>
+                <small>{activeAddons.length} 筆</small>
+              </div>
+              {activeAddons.map((addon) => {
+                const product = productById.get(addon.productId);
+                const name = addon.name || product?.name || "商品";
+                const image = product?.thumbnail || product?.image;
+                return (
+                  <div
+                    className={`pack-item ${addon.state === "paid" ? "checked" : ""}`}
+                    key={addon.orderId}
+                  >
+                    <span className="check">
+                      {addon.state === "paid" ? <Check /> : null}
+                    </span>
+                    {image ? (
+                      <button
+                        type="button"
+                        className="packing-product-image"
+                        aria-label={`查看 ${name} 的商品圖片`}
+                        onClick={() =>
+                          setPreviewImage({
+                            src: product?.image || image,
+                            name,
+                          })
+                        }
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={image}
+                          alt={name}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </button>
+                    ) : (
+                      <span
+                        className="packing-product-image packing-product-placeholder"
+                        role="img"
+                        aria-label={`${name} 尚無圖片`}
+                      >
+                        <ImageIcon aria-hidden="true" />
+                      </span>
+                    )}
+                    <div className="packing-product-info">
+                      <code>{addon.sku}</code>
+                      <b>{name}</b>
+                      <small>
+                        {addon.orderNo} · {addon.quantity} 件 · $
+                        {addon.amount.toLocaleString("zh-TW")}
+                      </small>
+                    </div>
+                    <span
+                      className={`${addon.state === "paid" ? "done-label" : "wait-label"} packing-product-status`}
+                    >
+                      {addon.state === "paid" ? "已收款" : "待收款"}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <button
             className="complete"
             disabled={
