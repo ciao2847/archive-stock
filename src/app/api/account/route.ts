@@ -7,8 +7,8 @@ import type { AccountData } from "@/lib/types";
 
 export async function GET(request: Request) {
   const timing = serverTiming();
-  const auth = await timing.measure("auth", requireApiUser());
-  if (!auth.ok) return auth.response;
+  const auth = await timing.measure("auth", requireApiUser(undefined, timing));
+  if (!auth.ok) return timing.finish(auth.response);
 
   const section = new URL(request.url).searchParams.get("section");
   const settingsOnly = section === "settings";

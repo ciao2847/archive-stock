@@ -47,8 +47,8 @@ const input = z
 
 export async function POST(request: Request) {
   const timing = serverTiming();
-  const auth = await timing.measure("auth", requireApiUser());
-  if (!auth.ok) return auth.response;
+  const auth = await timing.measure("auth", requireApiUser(undefined, timing));
+  if (!auth.ok) return timing.finish(auth.response);
   const parsed = input.safeParse(await request.json().catch(() => null));
   if (!parsed.success)
     return apiFailure("請選擇庫藏並輸入 500 字內的問題", 400);

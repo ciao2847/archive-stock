@@ -6,8 +6,8 @@ import { getOrderSource } from "@/lib/order-source";
 
 export async function GET() {
   const timing = serverTiming();
-  const auth = await timing.measure("auth", requireApiUser());
-  if (!auth.ok) return auth.response;
+  const auth = await timing.measure("auth", requireApiUser(undefined, timing));
+  if (!auth.ok) return timing.finish(auth.response);
   const rows: Array<{
     id: string;
     created_at: string;

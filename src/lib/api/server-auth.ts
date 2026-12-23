@@ -1,4 +1,5 @@
 import "server-only";
+import type { serverTiming } from "./server-timing";
 
 import { createClient } from "@/utils/supabase/server";
 
@@ -20,12 +21,16 @@ type RejectedApiContext = {
 
 export async function requireApiUser(
   allowedRoles: readonly UserRole[] = ["admin", "staff"],
+  timing?: ReturnType<typeof serverTiming>,
 ): Promise<AuthenticatedApiContext | RejectedApiContext> {
-  const supabase = await createClient();
+  function measure<T>(name: string, task: PromiseLike<T>) {
+    return timing ? timing.measure(name, task) : task;
+  }
+  const supabase = await measure("auth.client", createClient());
   const {
     data: { user },
     error: userError,
-  } = await supabase.auth.getUser();
+  } = await measure("auth.user", supabase.auth.getUser());
 
   if (userError || !user) {
     return {
@@ -36,11 +41,14 @@ export async function requireApiUser(
 
   // 角色、綁定庫藏與名稱在同一列：一次查完（每個 API 都經過這裡）。
   // my_role() 讀的也是這一列；'disabled' 或任何未知角色都不放行。
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role,inventory_owner_id,display_name")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: profile, error: profileError } = await measure(
+    "auth.profile",
+    supabase
+      .from("profiles")
+      .select("role,inventory_owner_id,display_name")
+      .eq("id", user.id)
+      .maybeSingle(),
+  );
   const role =
     profile?.role === "admin" || profile?.role === "staff"
       ? profile.role

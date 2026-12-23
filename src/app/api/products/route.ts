@@ -50,8 +50,8 @@ const firstRelation = <T>(relation: T | T[] | null): T | null =>
 
 export async function GET() {
   const timing = serverTiming();
-  const auth = await timing.measure("auth", requireApiUser());
-  if (!auth.ok) return auth.response;
+  const auth = await timing.measure("auth", requireApiUser(undefined, timing));
+  if (!auth.ok) return timing.finish(auth.response);
 
   const db = auth.supabase as import("@supabase/supabase-js").SupabaseClient;
   // Reservations, fan-made tags and storage allocations do not depend on the

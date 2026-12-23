@@ -79,3 +79,17 @@ test("被移出或停權（disabled）的帳號一律拒絕", async () => {
   assert.equal(disabled.response.status, 403);
   assert.equal((await disabled.response.json()).error, "權限不足");
 });
+
+test("認證分段計時不重查角色，未登入時不讀 profile", async () => {
+  const { serverTiming } = await import("../src/lib/api/server-timing.ts");
+  for (const user of [null, { id: "private-id" }]) {
+    const started = fake(ok({ role: "staff", inventory_owner_id: "inv" }), user);
+    const timing = serverTiming();
+    const result = await timing.measure("auth", requireApiUser(undefined, timing));
+    const header = timing.finish(result.response ?? new Response()).headers.get("Server-Timing")!;
+    assert.deepEqual(started, user ? ["profiles"] : []);
+    assert.deepEqual(header.split(", ").map(entry => entry.split(";")[0]),
+      ["auth.client", "auth.user", ...(user ? ["auth.profile"] : []), "auth", "total"]);
+    assert.doesNotMatch(header, /private-id/);
+  }
+});
