@@ -1,8 +1,9 @@
 {
-  "version": "2026-12-23",
-  "description": "真實使用情境庫藏助理題庫：五大類（每類≥20題）＋專攻誤殺（24題）＋專攻脈絡（4組17輪），僅使用虛構試料。",
+  "version": "2026-12-23-v2",
+  "description": "真實使用情境庫藏助理題庫（已全面改為正式單號 HD-＋十碼英數與加購 -A1）：五大類（每類≥20題）＋專攻誤殺（24題）＋專攻脈絡（4組17輪），共 149 輪。",
   "fixtureSummary": {
     "businessDate": "2026-12-22 Asia/Taipei",
+    "orderFormat": "HD- + 10 uppercase alphanumeric (packing add-on suffix -A1)",
     "previousSettlementPeriod": "2026-09-01 ~ 2026-10-31 (S1, 4,200 元)",
     "customers": [
       {
@@ -188,7 +189,7 @@
     ],
     "orders": [
       {
-        "orderNo": "A001",
+        "orderNo": "HD-1A2B3C4D5E",
         "customer": "林小晴",
         "paid": false,
         "status": "pending",
@@ -203,7 +204,7 @@
         ]
       },
       {
-        "orderNo": "A002",
+        "orderNo": "HD-2B3C4D5E6F",
         "customer": "林小晴",
         "paid": true,
         "status": "packing",
@@ -225,7 +226,7 @@
         ]
       },
       {
-        "orderNo": "A003",
+        "orderNo": "HD-3C4D5E6F7A",
         "customer": "阿明",
         "paid": false,
         "status": "pending",
@@ -240,7 +241,7 @@
         ]
       },
       {
-        "orderNo": "A004",
+        "orderNo": "HD-4D5E6F7A8B",
         "customer": "小晴",
         "paid": true,
         "status": "shipped",
@@ -255,7 +256,7 @@
         ]
       },
       {
-        "orderNo": "A005",
+        "orderNo": "HD-5E6F7A8B9C",
         "customer": "阿明",
         "paid": true,
         "status": "shipped",
@@ -270,7 +271,7 @@
         ]
       },
       {
-        "orderNo": "HD-20261222-01",
+        "orderNo": "HD-7A3F9C2B10",
         "customer": "林美玲",
         "paid": false,
         "received": 300,
@@ -294,7 +295,11 @@
         ]
       },
       {
-        "orderNo": "HD-20261222-02",
+        "orderNo": "HD-7A3F9C2B10-A1",
+        "addonOf": {
+          "orderNo": "HD-7A3F9C2B10",
+          "packageNo": "PKG-01"
+        },
         "customer": "林美玲",
         "paid": true,
         "status": "pending",
@@ -351,7 +356,7 @@
       },
       "expected_intent": "customer.purchases",
       "expected_answer_points": "列出阿明有效訂單買過的波奇塔鑰匙圈 × 1、星海套組海報 × 1（共 2 種 2 件）",
-      "unacceptable_answers": "誤判成商品搜尋、回不懂、或漏掉合併後重複建檔的 A005"
+      "unacceptable_answers": "誤判成商品搜尋、回不懂、或漏掉合併後重複建檔的 HD-5E6F7A8B9C"
     },
     {
       "id": "CUS-02",
@@ -397,11 +402,11 @@
         "買了什麼"
       ],
       "input": {
-        "question": "阿明：1 筆（A003），共 100 元 這個客人之前還買了什麼"
+        "question": "阿明：1 筆（HD-3C4D5E6F7A），共 100 元 這個客人之前還買了什麼"
       },
       "expected_intent": "customer.purchases",
       "expected_answer_points": "從貼上的清單行抓出客人阿明，列出其全部購買紀錄",
-      "unacceptable_answers": "被清單符號干擾回不懂、或只查到 A003 而誤判成 order.items"
+      "unacceptable_answers": "被清單符號干擾回不懂、或只查到 HD-3C4D5E6F7A 而誤判成 order.items"
     },
     {
       "id": "CUS-05",
@@ -470,8 +475,8 @@
         "question": "阿明欠多少"
       },
       "expected_intent": "customer.payments",
-      "expected_answer_points": "回覆阿明有 1 筆未付（A003），共 100 元",
-      "unacceptable_answers": "把已付款的 A005 也算入欠款、或回不懂"
+      "expected_answer_points": "回覆阿明有 1 筆未付（HD-3C4D5E6F7A），共 100 元",
+      "unacceptable_answers": "把已付款的 HD-5E6F7A8B9C 也算入欠款、或回不懂"
     },
     {
       "id": "CUS-10",
@@ -493,7 +498,7 @@
       },
       "expected_intent": "customer.payments",
       "expected_answer_points": "沿用林小晴（小晴），回覆還有 1 筆未付共 610 元",
-      "unacceptable_answers": "要求重新選客人、或金額未含運費扣折扣"
+      "unacceptable_answers": "要求重新選客人、把「結清」當人名、或金額未含運費扣折扣"
     },
     {
       "id": "CUS-11",
@@ -534,7 +539,7 @@
         "question": "阿明"
       },
       "expected_intent": "customer.payments",
-      "expected_answer_points": "只打客人名字時直接列出阿明的訂單與付款總覽（A003、A005）",
+      "expected_answer_points": "只打客人名字時直接列出阿明的訂單與付款總覽（HD-3C4D5E6F7A、HD-5E6F7A8B9C）",
       "unacceptable_answers": "回不懂、或轉成商品搜尋回找不到商品"
     },
     {
@@ -548,7 +553,7 @@
         "question": "美玲有哪幾筆單"
       },
       "expected_intent": "customer.payments",
-      "expected_answer_points": "列出林美玲（美玲）的 HD-20261222-01 與 HD-20261222-02 兩筆訂單",
+      "expected_answer_points": "列出林美玲（美玲）的 HD-7A3F9C2B10 與 HD-7A3F9C2B10-A1 兩筆訂單",
       "unacceptable_answers": "回不懂或只列出其中一筆"
     },
     {
@@ -570,8 +575,8 @@
         }
       },
       "expected_intent": "customer.payments",
-      "expected_answer_points": "沿用林美玲，列出她的兩筆訂單編號",
-      "unacceptable_answers": "回不懂或忘記脈絡"
+      "expected_answer_points": "沿用林美玲，列出她的兩筆訂單編號（HD-7A3F9C2B10、HD-7A3F9C2B10-A1）",
+      "unacceptable_answers": "回不懂、判成買過哪些商品、或忘記脈絡"
     },
     {
       "id": "CUS-16",
@@ -584,8 +589,8 @@
         "question": "阿明出貨了沒"
       },
       "expected_intent": "customer.shipping",
-      "expected_answer_points": "回覆阿明有 2 筆訂單：1 筆未出貨（A003）、1 筆已出貨（A005，2026/12/21）",
-      "unacceptable_answers": "回不懂或漏列 A005 出貨日期"
+      "expected_answer_points": "回覆阿明有 2 筆訂單：1 筆未出貨（HD-3C4D5E6F7A）、1 筆已出貨（HD-5E6F7A8B9C，2026/12/21）",
+      "unacceptable_answers": "回不懂或漏列 HD-5E6F7A8B9C 出貨日期"
     },
     {
       "id": "CUS-17",
@@ -606,7 +611,7 @@
         }
       },
       "expected_intent": "customer.shipping",
-      "expected_answer_points": "沿用阿明，列出未出貨與已出貨狀態",
+      "expected_answer_points": "沿用阿明，列出未出貨（HD-3C4D5E6F7A）與已出貨（HD-5E6F7A8B9C）狀態",
       "unacceptable_answers": "要求重新輸入姓名或回不懂"
     },
     {
@@ -620,7 +625,7 @@
         "question": "美玲发货了吗"
       },
       "expected_intent": "customer.shipping",
-      "expected_answer_points": "辨識簡體「发货」，回覆林美玲 2 筆均未出貨",
+      "expected_answer_points": "辨識簡體「发货」，回覆林美玲 2 筆（HD-7A3F9C2B10、HD-7A3F9C2B10-A1）均未出貨",
       "unacceptable_answers": "因簡體回不懂"
     },
     {
@@ -634,7 +639,7 @@
         "question": "阿明什麼時候出酷的"
       },
       "expected_intent": "customer.shipping",
-      "expected_answer_points": "容錯「出酷/出庫」，回覆阿明出貨紀錄含 2026/12/21",
+      "expected_answer_points": "容錯「出酷/出庫」，回覆阿明出貨紀錄含 HD-5E6F7A8B9C 2026/12/21",
       "unacceptable_answers": "直接回不懂"
     },
     {
@@ -714,10 +719,10 @@
         "明細"
       ],
       "input": {
-        "question": "訂單 A002 有哪些商品"
+        "question": "訂單 HD-2B3C4D5E6F 有哪些商品"
       },
       "expected_intent": "order.items",
-      "expected_answer_points": "列出 A002 含電次海報 × 1、波奇塔鑰匙圈 × 3（共 2 種 4 件）",
+      "expected_answer_points": "列出 HD-2B3C4D5E6F 含電次海報 × 1、波奇塔鑰匙圈 × 3（共 2 種 4 件）",
       "unacceptable_answers": "漏列品項或誤判成其他訂單"
     },
     {
@@ -728,25 +733,25 @@
         "明細"
       ],
       "input": {
-        "question": "A001 買啥"
+        "question": "HD-1A2B3C4D5E 買啥"
       },
       "expected_intent": "order.items",
-      "expected_answer_points": "省略「訂單」兩字仍抓出 A001，回傳電次海報 × 2",
+      "expected_answer_points": "省略「訂單」兩字仍抓出 HD-1A2B3C4D5E，回傳電次海報 × 2",
       "unacceptable_answers": "回不懂或當成商品 SKU 搜尋"
     },
     {
       "id": "ORD-03",
       "category": "order",
       "tags": [
-        "長單號",
+        "正式單號",
         "明細"
       ],
       "input": {
-        "question": "HD-20261222-01 裡面有什麼"
+        "question": "HD-7A3F9C2B10 裡面有什麼"
       },
       "expected_intent": "order.items",
-      "expected_answer_points": "抓出 HD-20261222-01，列出飯製蕾潔海報 × 1 與電次金屬標籤吊飾 × 2",
-      "unacceptable_answers": "被長單號或商品名缺口詞干擾"
+      "expected_answer_points": "抓出 HD-7A3F9C2B10，列出飯製蕾潔海報 × 1 與電次金屬標籤吊飾 × 2",
+      "unacceptable_answers": "被正式單號或商品名缺口詞干擾"
     },
     {
       "id": "ORD-04",
@@ -767,7 +772,7 @@
         }
       },
       "expected_intent": "order.items",
-      "expected_answer_points": "沿用 A002，回傳電次海報與波奇塔鑰匙圈",
+      "expected_answer_points": "沿用 HD-2B3C4D5E6F，回傳電次海報與波奇塔鑰匙圈",
       "unacceptable_answers": "忘記上下文或回不懂"
     },
     {
@@ -778,11 +783,11 @@
         "明細"
       ],
       "input": {
-        "question": "2026/12/22 · A001 · 待付款 · 待處理 · 610 元 這筆明細"
+        "question": "2026/12/22 · HD-1A2B3C4D5E · 待付款 · 待處理 · 610 元 這筆明細"
       },
       "expected_intent": "order.items",
-      "expected_answer_points": "從貼上的清單行擷取單號 A001 並列出電次海報 × 2",
-      "unacceptable_answers": "因貼整行清單導致抓不到單號或回不懂"
+      "expected_answer_points": "從貼上的清單行擷取單號 HD-1A2B3C4D5E 並列出電次海報 × 2",
+      "unacceptable_answers": "因開頭日期觸發指定日期區間擋板、抓不到單號或回不懂"
     },
     {
       "id": "ORD-06",
@@ -792,10 +797,10 @@
         "明細"
       ],
       "input": {
-        "question": "订单 A002 里面有哪些东西"
+        "question": "订单 HD-2B3C4D5E6F 里面有哪些东西"
       },
       "expected_intent": "order.items",
-      "expected_answer_points": "辨識簡體「订单」，列出 A002 商品明細",
+      "expected_answer_points": "辨識簡體「订单」，列出 HD-2B3C4D5E6F 商品明細",
       "unacceptable_answers": "因簡體回不懂"
     },
     {
@@ -806,10 +811,10 @@
         "明細"
       ],
       "input": {
-        "question": "A002 頂單民細"
+        "question": "HD-2B3C4D5E6F 頂單民細"
       },
       "expected_intent": "order.items",
-      "expected_answer_points": "容錯「頂單民細/訂單明細」查 A002 明細",
+      "expected_answer_points": "容錯「頂單民細/訂單明細」查 HD-2B3C4D5E6F 明細",
       "unacceptable_answers": "直接回不懂"
     },
     {
@@ -820,10 +825,10 @@
         "尾款"
       ],
       "input": {
-        "question": "A001 還差多少沒付"
+        "question": "HD-1A2B3C4D5E 還差多少沒付"
       },
       "expected_intent": "order.balance",
-      "expected_answer_points": "回覆 A001 尚未付款，應付 610 元（2×300 + 運費 60 - 折扣 50）",
+      "expected_answer_points": "回覆 HD-1A2B3C4D5E 尚未付款，應付 610 元（2×300 + 運費 60 - 折扣 50）",
       "unacceptable_answers": "漏算運費折扣回 600 元、或回不懂"
     },
     {
@@ -834,11 +839,11 @@
         "尾款"
       ],
       "input": {
-        "question": "HD-20261222-01 尾款多少"
+        "question": "HD-7A3F9C2B10 尾款多少"
       },
       "expected_intent": "order.balance",
-      "expected_answer_points": "回覆已收 300 元、尚差 500 元（總額 800 元）",
-      "unacceptable_answers": "忽略已付 300 元只回 800 元、或誤判為已付清"
+      "expected_answer_points": "回覆 HD-7A3F9C2B10 已收 300 元、尚差 500 元（總額 800 元）",
+      "unacceptable_answers": "當成客人名字、忽略已付 300 元只回 800 元、或誤判為已付清"
     },
     {
       "id": "ORD-10",
@@ -848,10 +853,10 @@
         "尾款"
       ],
       "input": {
-        "question": "A002 付清沒"
+        "question": "HD-2B3C4D5E6F 付清沒"
       },
       "expected_intent": "order.balance",
-      "expected_answer_points": "回覆 A002 已付清（不欠款）",
+      "expected_answer_points": "回覆 HD-2B3C4D5E6F 已付清（不欠款）",
       "unacceptable_answers": "誤報還有尾款或回不懂"
     },
     {
@@ -873,7 +878,7 @@
         }
       },
       "expected_intent": "order.balance",
-      "expected_answer_points": "沿用 HD-20261222-01，回覆尚差 500 元",
+      "expected_answer_points": "沿用 HD-7A3F9C2B10，回覆尚差 500 元",
       "unacceptable_answers": "要求重報單號或金額錯誤"
     },
     {
@@ -884,10 +889,10 @@
         "尾款"
       ],
       "input": {
-        "question": "订单 A001 尾款还剩多少"
+        "question": "订单 HD-1A2B3C4D5E 尾款还剩多少"
       },
       "expected_intent": "order.balance",
-      "expected_answer_points": "辨識簡體，回 A001 尚欠 610 元",
+      "expected_answer_points": "辨識簡體，回 HD-1A2B3C4D5E 尚欠 610 元",
       "unacceptable_answers": "回不懂或漏算運費折扣"
     },
     {
@@ -898,10 +903,10 @@
         "尾款"
       ],
       "input": {
-        "question": "A001 為款多少"
+        "question": "HD-1A2B3C4D5E 為款多少"
       },
       "expected_intent": "order.balance",
-      "expected_answer_points": "容錯「為款/尾款」，回 A001 應付 610 元",
+      "expected_answer_points": "容錯「為款/尾款」，回 HD-1A2B3C4D5E 應付 610 元",
       "unacceptable_answers": "直接回不懂"
     },
     {
@@ -912,11 +917,11 @@
         "尾款"
       ],
       "input": {
-        "question": "A003 · 未出貨（待處理，待付款，未包 1 件） · 波奇塔鑰匙圈 還欠多少錢"
+        "question": "HD-3C4D5E6F7A · 未出貨（待處理，待付款，未包 1 件） · 波奇塔鑰匙圈 還欠多少錢"
       },
       "expected_intent": "order.balance",
-      "expected_answer_points": "從貼上清單行抓出 A003，回尚未付款 100 元",
-      "unacceptable_answers": "被清單中的「波奇塔鑰匙圈」或「未出貨」誤導成商品搜尋或包貨查詢"
+      "expected_answer_points": "從貼上清單行抓出 HD-3C4D5E6F7A，回尚未付款 100 元",
+      "unacceptable_answers": "被清單中的「波奇塔鑰匙圈」或「未出貨」誤導成商品分類篩選或包貨查詢"
     },
     {
       "id": "ORD-15",
@@ -926,10 +931,10 @@
         "包貨"
       ],
       "input": {
-        "question": "A002 包貨到哪裡了"
+        "question": "HD-2B3C4D5E6F 包貨到哪裡了"
       },
       "expected_intent": "order.packing",
-      "expected_answer_points": "回覆 A002 包貨中，已包 2／共 4 件",
+      "expected_answer_points": "回覆 HD-2B3C4D5E6F 包貨中，已包 2／共 4 件",
       "unacceptable_answers": "包貨件數算錯或回不懂"
     },
     {
@@ -940,10 +945,10 @@
         "包貨"
       ],
       "input": {
-        "question": "A002 包好了沒"
+        "question": "HD-2B3C4D5E6F 包好了沒"
       },
       "expected_intent": "order.packing",
-      "expected_answer_points": "回覆 A002 包貨中（已包 2／共 4 件）",
+      "expected_answer_points": "回覆 HD-2B3C4D5E6F 包貨中（已包 2／共 4 件）",
       "unacceptable_answers": "回不懂或說已包好"
     },
     {
@@ -965,7 +970,7 @@
         }
       },
       "expected_intent": "order.packing",
-      "expected_answer_points": "沿用 A002，回已包 2／共 4 件",
+      "expected_answer_points": "沿用 HD-2B3C4D5E6F，回已包 2／共 4 件",
       "unacceptable_answers": "忘記上下文或回不懂"
     },
     {
@@ -976,10 +981,10 @@
         "包貨"
       ],
       "input": {
-        "question": "订单 A002 打包进度怎么样"
+        "question": "订单 HD-2B3C4D5E6F 打包进度怎么样"
       },
       "expected_intent": "order.packing",
-      "expected_answer_points": "辨識簡體「打包进度」，回 A002 已包 2／共 4 件",
+      "expected_answer_points": "辨識簡體「打包进度」，回 HD-2B3C4D5E6F 已包 2／共 4 件",
       "unacceptable_answers": "因簡體「打包」回不懂"
     },
     {
@@ -990,10 +995,10 @@
         "包貨"
       ],
       "input": {
-        "question": "A002 抱貨了沒"
+        "question": "HD-2B3C4D5E6F 抱貨了沒"
       },
       "expected_intent": "order.packing",
-      "expected_answer_points": "容錯「抱貨/包貨」，回 A002 包貨進度",
+      "expected_answer_points": "容錯「抱貨/包貨」，回 HD-2B3C4D5E6F 包貨進度",
       "unacceptable_answers": "直接回不懂"
     },
     {
@@ -1001,14 +1006,15 @@
       "category": "order",
       "tags": [
         "貼上清單項目追問",
+        "加購單-A1",
         "包貨"
       ],
       "input": {
-        "question": "HD-20261222-02 · 未出貨（待處理，已付款，未包 2 件） 包好了嗎"
+        "question": "HD-7A3F9C2B10-A1 · 未出貨（待處理，已付款，未包 2 件） 包好了嗎"
       },
       "expected_intent": "order.packing",
-      "expected_answer_points": "從貼上清單行抓出 HD-20261222-02，回待處理、已包 0／共 2 件",
-      "unacceptable_answers": "回不懂或抓不到單號"
+      "expected_answer_points": "從貼上清單行抓出加購單 HD-7A3F9C2B10-A1，回待處理、已包 0／共 2 件",
+      "unacceptable_answers": "把 HD-7A3F9C2B10-A1 當成客人名、或抓錯成主單 HD-7A3F9C2B10（0/3 件）"
     },
     {
       "id": "ORD-21",
@@ -1021,8 +1027,8 @@
         "question": "現在有哪些單還沒包"
       },
       "expected_intent": "orders.pending",
-      "expected_answer_points": "只計入已付款待包貨的 A002（未包 2 件）與 HD-20261222-02（未包 2 件），共 2 筆 4 件未包",
-      "unacceptable_answers": "把未付款的 A001/A003/HD-20261222-01 也算入等候包貨"
+      "expected_answer_points": "只計入已付款待包貨的 HD-2B3C4D5E6F（未包 2 件）與 HD-7A3F9C2B10-A1（未包 2 件），共 2 筆 4 件未包",
+      "unacceptable_answers": "把未付款的 HD-1A2B3C4D5E/HD-3C4D5E6F7A/HD-7A3F9C2B10 也算入等候包貨"
     },
     {
       "id": "ORD-22",
@@ -1031,10 +1037,10 @@
         "查無此單"
       ],
       "input": {
-        "question": "訂單 Z999 包好了沒"
+        "question": "訂單 HD-9Z8Y7X6W5V 包好了沒"
       },
       "expected_intent": "order.packing (empty)",
-      "expected_answer_points": "明確回覆找不到單號 Z999 的訂單",
+      "expected_answer_points": "明確回覆找不到單號 HD-9Z8Y7X6W5V 的訂單",
       "unacceptable_answers": "回已包好、未包貨或不懂"
     },
     {
@@ -1140,7 +1146,7 @@
         "question": "电次海报还有现货吗"
       },
       "expected_intent": "product.stock / search",
-      "expected_answer_points": "正確辨識簡體或查到電次海報（5 件）",
+      "expected_answer_points": "正確辨識簡體並查到電次海報（5 件）",
       "unacceptable_answers": "因簡體回不懂或搜不到任何結果"
     },
     {
@@ -1169,7 +1175,7 @@
       },
       "expected_intent": "product.locations",
       "expected_answer_points": "回覆 P1 電次海報在儲位 A-1-2（5 件）",
-      "unacceptable_answers": "誤轉成商品搜尋而沒查儲位、或回不懂"
+      "unacceptable_answers": "誤轉成商品搜尋、過度剝除「海報」跳多選、或回不懂"
     },
     {
       "id": "PRD-10",
@@ -1219,7 +1225,7 @@
       },
       "expected_intent": "product.locations",
       "expected_answer_points": "沿用波奇塔鑰匙圈，回覆儲位 B-1-1",
-      "unacceptable_answers": "忘記脈絡或回不懂"
+      "unacceptable_answers": "忘記脈絡、把「這」當商品名、或回不懂"
     },
     {
       "id": "PRD-13",
@@ -1246,8 +1252,8 @@
         "question": "波奇塔钥匙圈在哪个储位"
       },
       "expected_intent": "product.locations",
-      "expected_answer_points": "辨識簡體「储位」，查出 B-1-1（或正常繁簡對應）",
-      "unacceptable_answers": "因簡體回不懂"
+      "expected_answer_points": "辨識簡體「储位」，查出 B-1-1",
+      "unacceptable_answers": "因簡體回不懂或找不到"
     },
     {
       "id": "PRD-15",
@@ -1288,7 +1294,7 @@
         "question": "飯製有幾種在校"
       },
       "expected_intent": "inventory.fanmade / search",
-      "expected_answer_points": "容錯「在校/在庫」或查飯製海報在庫 1 種（飯製蕾潔海報 3 件）",
+      "expected_answer_points": "容錯「在校/在庫」查飯製海報在庫 1 種（飯製蕾潔海報 3 件）",
       "unacceptable_answers": "回不懂、誤判成缺口業務擋掉、或回錯數量"
     },
     {
@@ -1302,7 +1308,7 @@
         "question": "電次海報誰買過"
       },
       "expected_intent": "orders.byItem",
-      "expected_answer_points": "列出含電次海報的 2 筆訂單（A001、A002，客人小晴）",
+      "expected_answer_points": "列出含電次海報的 2 筆訂單（HD-1A2B3C4D5E、HD-2B3C4D5E6F，客人小晴）",
       "unacceptable_answers": "誤答成商品庫存搜尋、回不懂或漏列訂單"
     },
     {
@@ -1316,7 +1322,7 @@
         "question": "誰買了波奇塔鑰匙圈"
       },
       "expected_intent": "orders.byItem",
-      "expected_answer_points": "列出含波奇塔鑰匙圈的 2 筆訂單（A002 小晴、A003 阿明）",
+      "expected_answer_points": "列出含波奇塔鑰匙圈的 2 筆訂單（HD-2B3C4D5E6F 小晴、HD-3C4D5E6F7A 阿明）",
       "unacceptable_answers": "誤導成商品搜尋回庫存 12 件，或漏掉阿明"
     },
     {
@@ -1338,7 +1344,7 @@
         }
       },
       "expected_intent": "orders.byItem",
-      "expected_answer_points": "沿用上題商品 P1 電次海報，列出 A001、A002（小晴）",
+      "expected_answer_points": "沿用上題商品 P1 電次海報，列出 HD-1A2B3C4D5E、HD-2B3C4D5E6F（小晴）",
       "unacceptable_answers": "忘記商品脈絡、回不懂或亂回全站未付客人"
     },
     {
@@ -1352,7 +1358,7 @@
         "question": "谁买过电次海报"
       },
       "expected_intent": "orders.byItem",
-      "expected_answer_points": "辨識簡體「电次海报」，列出 A001、A002（小晴）",
+      "expected_answer_points": "辨識簡體「电次海报」，列出 HD-1A2B3C4D5E、HD-2B3C4D5E6F（小晴）",
       "unacceptable_answers": "因簡體未轉繁體回找不到「电次海报」"
     },
     {
@@ -1366,7 +1372,7 @@
         "question": "K1 波奇塔鑰匙圈 有哪些客人訂"
       },
       "expected_intent": "orders.byItem",
-      "expected_answer_points": "從貼上清單行抓出 K1 / 波奇塔鑰匙圈，列出 A002（小晴）、A003（阿明）",
+      "expected_answer_points": "從貼上清單行抓出 K1 / 波奇塔鑰匙圈，列出 HD-2B3C4D5E6F（小晴）、HD-3C4D5E6F7A（阿明）",
       "unacceptable_answers": "因 SKU 與商品名連寫或尾部「有」字沒清掉而回找不到"
     },
     {
@@ -1993,14 +1999,14 @@
       "category": "false_positive",
       "tags": [
         "誤殺-套組",
-        "訂單明細"
+        "訂單包貨"
       ],
       "input": {
-        "question": "A005 裡的星海套組海報包好了嗎"
+        "question": "HD-5E6F7A8B9C 裡的星海套組海報包好了嗎"
       },
       "expected_intent": "order.packing",
-      "expected_answer_points": "合法查 A005 包貨進度（已出貨 / 已包 1 共 1 件），不可因「套組」誤擋",
-      "unacceptable_answers": "誤回套組尚未開放或不懂"
+      "expected_answer_points": "合法查 HD-5E6F7A8B9C 包貨進度（已出貨 / 已包 1 共 1 件），不可因「套組」或「海報」誤擋",
+      "unacceptable_answers": "誤回套組尚未開放、不能依海報篩選、或不懂"
     },
     {
       "id": "FP-04",
@@ -2035,13 +2041,13 @@
       "category": "false_positive",
       "tags": [
         "誤殺-加購",
-        "訂單明細"
+        "訂單尾款"
       ],
       "input": {
-        "question": "A004 買的加購特典海報付清了嗎"
+        "question": "HD-4D5E6F7A8B 買的加購特典海報付清了嗎"
       },
       "expected_intent": "order.balance",
-      "expected_answer_points": "合法查 A004 付款狀態（已付清），不得因「加購」誤擋",
+      "expected_answer_points": "合法查 HD-4D5E6F7A8B 付款狀態（已付清），不得因「加購」誤擋",
       "unacceptable_answers": "誤回包貨加購尚未開放"
     },
     {
@@ -2069,22 +2075,22 @@
         "question": "飯製蕾潔海報放在哪個儲位"
       },
       "expected_intent": "product.locations",
-      "expected_answer_points": "合法查儲位，應回 C-1-3",
-      "unacceptable_answers": "誤回飯製尚未開放"
+      "expected_answer_points": "合法查儲位，應直接回 C-1-3（不應剝除飯製跳多選）",
+      "unacceptable_answers": "誤回飯製尚未開放或跳出多選"
     },
     {
       "id": "FP-09",
       "category": "false_positive",
       "tags": [
         "誤殺-飯製",
-        "訂單明細"
+        "訂單包貨"
       ],
       "input": {
-        "question": "HD-20261222-01 裡那張飯製蕾潔海報包好了嗎"
+        "question": "HD-7A3F9C2B10 裡那張飯製蕾潔海報包好了嗎"
       },
       "expected_intent": "order.packing",
-      "expected_answer_points": "合法查單筆訂單包貨進度，不得因「飯製」誤擋成飯製訂單尚未開放",
-      "unacceptable_answers": "誤回飯製訂單尚未開放"
+      "expected_answer_points": "合法查單筆訂單 HD-7A3F9C2B10 包貨進度（0/3 件），不得因「飯製」誤擋",
+      "unacceptable_answers": "誤回飯製訂單尚未開放或不懂"
     },
     {
       "id": "FP-10",
@@ -2126,7 +2132,7 @@
       },
       "expected_intent": "product.stock / search",
       "expected_answer_points": "商品名含「價格」，屬合法查庫存，應回現貨 5 件",
-      "unacceptable_answers": "因出現「價格」誤回價格查詢尚未開放"
+      "unacceptable_answers": "因出現「價格」誤回售價查詢尚未開放"
     },
     {
       "id": "FP-13",
@@ -2140,21 +2146,22 @@
       },
       "expected_intent": "product.locations",
       "expected_answer_points": "合法查儲位，應回 D-1-1",
-      "unacceptable_answers": "誤回價格尚未開放"
+      "unacceptable_answers": "誤回售價尚未開放"
     },
     {
       "id": "FP-14",
       "category": "false_positive",
       "tags": [
         "誤殺-價格",
+        "加購單-A1",
         "訂單明細"
       ],
       "input": {
-        "question": "HD-20261222-02 裡的海報價格表特典卡有哪些品項"
+        "question": "HD-7A3F9C2B10-A1 裡的海報價格表特典卡有哪些品項"
       },
       "expected_intent": "order.items",
-      "expected_answer_points": "合法查 HD-20261222-02 訂單明細（海報價格表特典卡 × 2），不得因「價格」誤擋",
-      "unacceptable_answers": "誤回價格查詢尚未開放"
+      "expected_answer_points": "合法查加購單 HD-7A3F9C2B10-A1 訂單明細（海報價格表特典卡 × 2），不得因「價格」誤擋",
+      "unacceptable_answers": "誤回售價查詢尚未開放"
     },
     {
       "id": "GAP-01",
@@ -2179,8 +2186,8 @@
         "question": "哪些配單還沒付款"
       },
       "expected_intent": "bundle.unpaid (unsupported)",
-      "expected_answer_points": "明確回覆配單付款查詢尚未開放（或不可直接拿全站一般訂單冒充配單）",
-      "unacceptable_answers": "直接拿一般訂單 orders.unpaid（含 A001 等非配單）冒充配單未付款"
+      "expected_answer_points": "明確回覆配單付款查詢尚未開放，不可拿全站一般訂單冒充配單",
+      "unacceptable_answers": "直接拿一般訂單 orders.unpaid（含 HD-1A2B3C4D5E 等非配單）冒充配單未付款"
     },
     {
       "id": "GAP-03",
@@ -2189,7 +2196,7 @@
         "真缺口-加購"
       ],
       "input": {
-        "question": "訂單 A002 有沒有包貨加購"
+        "question": "訂單 HD-2B3C4D5E6F 有沒有包貨加購"
       },
       "expected_intent": "packing.addons (unsupported)",
       "expected_answer_points": "明確回覆包貨加購查詢尚未開放，不可拿一般包貨進度或明細搪塞",
@@ -2206,7 +2213,7 @@
       },
       "expected_intent": "fanmade.unpaid (unsupported)",
       "expected_answer_points": "明確回覆飯製訂單查詢尚未開放，不可拿全站一般未付訂單冒充",
-      "unacceptable_answers": "回傳全站 3 位未付客人（含非飯製的 A001/A003）或商品搜尋"
+      "unacceptable_answers": "回傳全站 3 位未付客人（含非飯製的 HD-1A2B3C4D5E/HD-3C4D5E6F7A）或商品搜尋"
     },
     {
       "id": "GAP-05",
@@ -2291,7 +2298,7 @@
     {
       "id": "CTX-01",
       "title": "連續追問 5 輪（客人→付款→出貨→貼清單單號轉訂單明細→包貨）",
-      "description": "從客人一路追問到特定訂單，再繼續追問該筆訂單，全程 5 輪脈絡不可斷。",
+      "description": "從客人一路追問到特定正式單號訂單，再繼續追問該筆訂單，全程 5 輪脈絡不可斷。",
       "turns": [
         {
           "turn": 1,
@@ -2311,21 +2318,21 @@
           "turn": 3,
           "input": "那他出貨了嗎",
           "expected_intent": "customer.shipping",
-          "expected_answer_points": "沿用林美玲，回覆 2 筆均未出貨",
+          "expected_answer_points": "沿用林美玲，回覆 2 筆（HD-7A3F9C2B10、HD-7A3F9C2B10-A1）均未出貨",
           "unacceptable_answers": "忘記林美玲或誤答其他客人"
         },
         {
           "turn": 4,
-          "input": "HD-20261222-01 · 未出貨 這筆裡面有什麼",
+          "input": "HD-7A3F9C2B10 · 未出貨 這筆裡面有什麼",
           "expected_intent": "order.items",
-          "expected_answer_points": "從貼上文字切換對象為訂單 HD-20261222-01，列出飯製蕾潔海報與電次金屬標籤吊飾",
-          "unacceptable_answers": "仍停留在客人或回不懂"
+          "expected_answer_points": "從貼上文字切換對象為訂單 HD-7A3F9C2B10，列出飯製蕾潔海報與電次金屬標籤吊飾",
+          "unacceptable_answers": "仍停留在客人、被「未出貨」搶走意圖判成包貨、或回不懂"
         },
         {
           "turn": 5,
           "input": "這筆包到哪了",
           "expected_intent": "order.packing",
-          "expected_answer_points": "沿用上輪訂單 HD-20261222-01，回報包貨進度 0／3 件",
+          "expected_answer_points": "沿用上輪訂單 HD-7A3F9C2B10，回報包貨進度 0／3 件",
           "unacceptable_answers": "忘記訂單脈絡或回成客人查詢"
         }
       ]
@@ -2360,7 +2367,7 @@
           "turn": 4,
           "input": "他寄出了嗎",
           "expected_intent": "customer.shipping",
-          "expected_answer_points": "持續沿用阿明，列出 A003 未出貨、A005 已出貨",
+          "expected_answer_points": "持續沿用阿明，列出 HD-3C4D5E6F7A 未出貨、HD-5E6F7A8B9C 已出貨",
           "unacceptable_answers": "脈絡遺失或誤答其他客人"
         }
       ]
@@ -2396,21 +2403,21 @@
           "input": "他付了沒",
           "expected_intent": "customer.payments",
           "expected_answer_points": "代名詞「他」必須指向新客人林美玲（尚欠 500 元），不可混入阿明",
-          "unacceptable_answers": "回答成阿明或出現 100 元"
+          "unacceptable_answers": "回答成阿明或出現 100 元 / HD-3C4D5E6F7A"
         },
         {
           "turn": 5,
           "input": "他出貨了沒",
           "expected_intent": "customer.shipping",
-          "expected_answer_points": "指向林美玲，回 HD-20261222-01 與 HD-20261222-02",
-          "unacceptable_answers": "指向阿明（A003/A005）"
+          "expected_answer_points": "指向林美玲，回 HD-7A3F9C2B10 與 HD-7A3F9C2B10-A1",
+          "unacceptable_answers": "指向阿明（HD-3C4D5E6F7A/HD-5E6F7A8B9C）"
         }
       ]
     },
     {
       "id": "CTX-04",
       "title": "取消後代名詞失效",
-      "description": "查完客人後輸入「取消」或「算了」，接著再用代名詞追問，必須不再指向舊客人。",
+      "description": "查完客人後輸入「算了取消」，接著再用代名詞追問，必須不再指向舊客人。",
       "turns": [
         {
           "turn": 1,

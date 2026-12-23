@@ -1,0 +1,851 @@
+{
+  "version": "2026-12-23-blind-v1",
+  "description": "Antigravity 獨立新增盲測題庫（未供開發端事前檢視）：專攻「誰買的」倒裝說法（15題）、貼清單追問含 -A1 加購單（10題）、連續追問中插離題（3組16輪），共 41 輪。",
+  "fixtureSummary": {
+    "businessDate": "2026-12-22 Asia/Taipei",
+    "orderFormat": "HD- + 10 uppercase alphanumeric (packing add-on suffix -A1)",
+    "previousSettlementPeriod": "2026-09-01 ~ 2026-10-31 (S1, 4,200 元)",
+    "customers": [
+      {
+        "id": "c1",
+        "name": "林小晴",
+        "nickname": "小晴"
+      },
+      {
+        "id": "c2",
+        "name": "小晴",
+        "nickname": null
+      },
+      {
+        "id": "c3",
+        "name": "阿明",
+        "nickname": null,
+        "identity": "verified-1"
+      },
+      {
+        "id": "c4",
+        "name": "阿明",
+        "nickname": null,
+        "identity": "verified-1"
+      },
+      {
+        "id": "c5",
+        "name": "林美玲",
+        "nickname": "美玲"
+      },
+      {
+        "id": "c6",
+        "name": "陳大衛",
+        "nickname": "David"
+      }
+    ],
+    "products": [
+      {
+        "id": "p1",
+        "sku": "P1",
+        "name": "電次海報",
+        "category": "海報",
+        "stock": 5,
+        "origin": "unknown",
+        "crafts": [
+          "亮膜"
+        ],
+        "size": "A3",
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-1-2",
+            "quantity": 5
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "sku": "P2",
+        "name": "蕾潔海報",
+        "category": "海報",
+        "stock": 0,
+        "origin": "unknown",
+        "crafts": [
+          "霧面"
+        ],
+        "size": "A3",
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-1-3",
+            "quantity": 0
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "sku": "K1",
+        "name": "波奇塔鑰匙圈",
+        "category": "吊飾",
+        "stock": 12,
+        "origin": "unknown",
+        "crafts": [],
+        "size": null,
+        "country": "台灣",
+        "locations": [
+          {
+            "label": "B-1-1",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "p4",
+        "sku": "S-001",
+        "name": "星海套組海報",
+        "category": "海報",
+        "stock": 4,
+        "origin": "unknown",
+        "crafts": [
+          "燙銀"
+        ],
+        "size": "A3",
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-2-1",
+            "quantity": 4
+          }
+        ]
+      },
+      {
+        "id": "p5",
+        "sku": "S-002",
+        "name": "鏈鋸人加購特典海報",
+        "category": "海報",
+        "stock": 6,
+        "origin": "unknown",
+        "crafts": [
+          "亮膜"
+        ],
+        "size": "A4",
+        "country": "台灣",
+        "locations": [
+          {
+            "label": "B-2-1",
+            "quantity": 6
+          }
+        ]
+      },
+      {
+        "id": "p6",
+        "sku": "F-001",
+        "name": "飯製蕾潔海報",
+        "category": "海報",
+        "stock": 3,
+        "origin": "fanmade",
+        "crafts": [
+          "銀卡"
+        ],
+        "size": "A3",
+        "country": null,
+        "locations": [
+          {
+            "label": "C-1-3",
+            "quantity": 3
+          }
+        ]
+      },
+      {
+        "id": "p7",
+        "sku": "S-003",
+        "name": "電次金屬標籤吊飾",
+        "category": "吊飾",
+        "stock": 8,
+        "origin": "unknown",
+        "crafts": [],
+        "size": null,
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-2-2",
+            "quantity": 8
+          }
+        ]
+      },
+      {
+        "id": "p8",
+        "sku": "S-004",
+        "name": "海報價格表特典卡",
+        "category": "小卡",
+        "stock": 5,
+        "origin": "unknown",
+        "crafts": [],
+        "size": null,
+        "country": "台灣",
+        "locations": [
+          {
+            "label": "D-1-1",
+            "quantity": 5
+          }
+        ]
+      }
+    ],
+    "orders": [
+      {
+        "orderNo": "HD-1A2B3C4D5E",
+        "customer": "林小晴",
+        "paid": false,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "P1",
+            "name": "電次海報",
+            "quantity": 2,
+            "packed": 0,
+            "unitPrice": 300
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-2B3C4D5E6F",
+        "customer": "林小晴",
+        "paid": true,
+        "status": "packing",
+        "items": [
+          {
+            "sku": "P1",
+            "name": "電次海報",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 300
+          },
+          {
+            "sku": "K1",
+            "name": "波奇塔鑰匙圈",
+            "quantity": 3,
+            "packed": 1,
+            "unitPrice": 100
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-3C4D5E6F7A",
+        "customer": "阿明",
+        "paid": false,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "K1",
+            "name": "波奇塔鑰匙圈",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 100
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-4D5E6F7A8B",
+        "customer": "小晴",
+        "paid": true,
+        "status": "shipped",
+        "items": [
+          {
+            "sku": "S-002",
+            "name": "鏈鋸人加購特典海報",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 350
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-5E6F7A8B9C",
+        "customer": "阿明",
+        "paid": true,
+        "status": "shipped",
+        "items": [
+          {
+            "sku": "S-001",
+            "name": "星海套組海報",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 450
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-7A3F9C2B10",
+        "customer": "林美玲",
+        "paid": false,
+        "received": 300,
+        "sourceTotal": 800,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "F-001",
+            "name": "飯製蕾潔海報",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 400
+          },
+          {
+            "sku": "S-003",
+            "name": "電次金屬標籤吊飾",
+            "quantity": 2,
+            "packed": 0,
+            "unitPrice": 200
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-7A3F9C2B10-A1",
+        "addonOf": {
+          "orderNo": "HD-7A3F9C2B10",
+          "packageNo": "PKG-01"
+        },
+        "customer": "林美玲",
+        "paid": true,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "S-004",
+            "name": "海報價格表特典卡",
+            "quantity": 2,
+            "packed": 0,
+            "unitPrice": 150
+          }
+        ]
+      }
+    ],
+    "forms": [
+      {
+        "id": 7,
+        "title": "冬季預購",
+        "currentPaidQty": 5,
+        "currentUnpaidQty": 2,
+        "previousQty": 6
+      },
+      {
+        "id": 8,
+        "title": "春季星海套組團",
+        "currentPaidQty": 5,
+        "currentUnpaidQty": 2,
+        "previousQty": null
+      }
+    ]
+  },
+  "counts": {
+    "blind_buyers": 15,
+    "blind_paste": 10,
+    "blind_context_scenarios": 3,
+    "blind_context_turns": 16,
+    "total_turns": 41
+  },
+  "cases": [
+    {
+      "id": "BLD-BUY-01",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-倒裝"
+      ],
+      "input": {
+        "question": "有買電次海報的還有誰"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "反查含電次海報的訂單 HD-1A2B3C4D5E、HD-2B3C4D5E6F（小晴）",
+      "unacceptable_answers": "回不懂、導成商品庫存搜尋、或當成查客人名稱「有買電次海報」"
+    },
+    {
+      "id": "BLD-BUY-02",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-倒裝"
+      ],
+      "input": {
+        "question": "還有誰買波奇塔鑰匙圈"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "列出 HD-2B3C4D5E6F（小晴）與 HD-3C4D5E6F7A（阿明）",
+      "unacceptable_answers": "回不懂、漏掉阿明、或導成庫存 12 件"
+    },
+    {
+      "id": "BLD-BUY-03",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-倒裝排除口語"
+      ],
+      "input": {
+        "question": "除了小晴以外還有誰買波奇塔鑰匙圈"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "至少列出含波奇塔鑰匙圈的阿明訂單（HD-3C4D5E6F7A），不可把問題誤路由成查小晴付款或跳小晴同名 clarify",
+      "unacceptable_answers": "跳成查客人「小晴」或回不懂"
+    },
+    {
+      "id": "BLD-BUY-04",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-倒裝",
+        "缺口詞-套組"
+      ],
+      "input": {
+        "question": "買星海套組海報的客人有誰"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "反查星海套組海報訂單 HD-5E6F7A8B9C（阿明），不得因「套組」誤殺",
+      "unacceptable_answers": "誤擋成套組尚未開放、或找不到"
+    },
+    {
+      "id": "BLD-BUY-05",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-倒裝",
+        "缺口詞-飯製"
+      ],
+      "input": {
+        "question": "哪幾個人訂了飯製蕾潔海報"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "反查飯製蕾潔海報訂單 HD-7A3F9C2B10（美玲），不得因「飯製」誤殺",
+      "unacceptable_answers": "誤擋成飯製訂單尚未開放、或導成商品搜尋"
+    },
+    {
+      "id": "BLD-BUY-06",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-倒裝",
+        "缺口詞-價格"
+      ],
+      "input": {
+        "question": "有訂海報價格表特典卡的是誰"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "反查海報價格表特典卡訂單 HD-7A3F9C2B10-A1（美玲），不得因「價格」誤殺",
+      "unacceptable_answers": "誤擋成售價查詢尚未開放、或回不懂"
+    },
+    {
+      "id": "BLD-BUY-07",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-倒裝",
+        "缺口詞-加購"
+      ],
+      "input": {
+        "question": "誰還有買鏈鋸人加購特典海報"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "反查鏈鋸人加購特典海報訂單 HD-4D5E6F7A8B（小晴），不得因「加購」誤殺",
+      "unacceptable_answers": "誤擋成包貨加購尚未開放、或回不懂"
+    },
+    {
+      "id": "BLD-BUY-08",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-倒裝",
+        "缺口詞-標籤"
+      ],
+      "input": {
+        "question": "有買電次金屬標籤吊飾的是哪位"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "反查電次金屬標籤吊飾訂單 HD-7A3F9C2B10（美玲），不得因「標籤」誤殺",
+      "unacceptable_answers": "誤擋成標籤列印尚未開放、或回不懂"
+    },
+    {
+      "id": "BLD-BUY-09",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-口語"
+      ],
+      "input": {
+        "question": "波奇塔鑰匙圈有誰下單"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "列出 HD-2B3C4D5E6F（小晴）與 HD-3C4D5E6F7A（阿明）",
+      "unacceptable_answers": "回不懂或誤導成商品搜尋"
+    },
+    {
+      "id": "BLD-BUY-10",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-倒裝查單"
+      ],
+      "input": {
+        "question": "訂過電次海報的有哪幾筆單"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "列出 HD-1A2B3C4D5E、HD-2B3C4D5E6F（小晴）",
+      "unacceptable_answers": "回不懂或只回商品庫存"
+    },
+    {
+      "id": "BLD-BUY-11",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-倒裝SKU"
+      ],
+      "input": {
+        "question": "還有誰訂了 P1"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "以 SKU P1 反查 HD-1A2B3C4D5E、HD-2B3C4D5E6F（小晴）",
+      "unacceptable_answers": "回不懂、找不到 P1、或只回現貨 5 件"
+    },
+    {
+      "id": "BLD-BUY-12",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-簡體倒裝"
+      ],
+      "input": {
+        "question": "买波奇塔钥匙圈的还有谁"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "簡體倒裝仍辨識出波奇塔鑰匙圈，回 HD-2B3C4D5E6F（小晴）與 HD-3C4D5E6F7A（阿明）",
+      "unacceptable_answers": "找不到「波奇塔钥匙圈」或回不懂"
+    },
+    {
+      "id": "BLD-BUY-13",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-口語"
+      ],
+      "input": {
+        "question": "這張電次海報是誰買走的"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "反查電次海報訂單 HD-1A2B3C4D5E、HD-2B3C4D5E6F（小晴）",
+      "unacceptable_answers": "回不懂或只查庫存"
+    },
+    {
+      "id": "BLD-BUY-14",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-代名詞倒裝"
+      ],
+      "input": {
+        "question": "還有誰買這個",
+        "context": {
+          "subject": {
+            "kind": "product",
+            "id": "p3"
+          },
+          "last": "product.locations",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "沿用上題商品 K1 波奇塔鑰匙圈，列出 HD-2B3C4D5E6F（小晴）與 HD-3C4D5E6F7A（阿明）",
+      "unacceptable_answers": "忘記商品脈絡、把「這個」當品名、或回不懂"
+    },
+    {
+      "id": "BLD-BUY-15",
+      "category": "blind_buyers",
+      "tags": [
+        "盲測",
+        "誰買的-查無購買空結果"
+      ],
+      "input": {
+        "question": "有買不存在特典卡的還有誰"
+      },
+      "expected_intent": "orders.byItem (empty)",
+      "expected_answer_points": "明確回覆有效訂單裡找不到該商品，不可捏造買家",
+      "unacceptable_answers": "亂回小晴或阿明的訂單、或回 500"
+    },
+    {
+      "id": "BLD-PASTE-01",
+      "category": "blind_paste",
+      "tags": [
+        "盲測",
+        "貼清單-加購單-A1",
+        "訂單明細"
+      ],
+      "input": {
+        "question": "2026/12/22 · HD-7A3F9C2B10-A1（包貨追加：原訂單 HD-7A3F9C2B10、包裹 PKG-01） · 已付款 · 待處理 · 300 元 這筆買了什麼"
+      },
+      "expected_intent": "order.items",
+      "expected_answer_points": "必須精準查加購單 HD-7A3F9C2B10-A1（海報價格表特典卡 × 2），絕不能抓錯成括號內的原訂單 HD-7A3F9C2B10！",
+      "unacceptable_answers": "抓錯成原訂單 HD-7A3F9C2B10（飯製蕾潔海報）、被日期擋掉、或被「包貨追加」誤殺成包貨加購尚未開放"
+    },
+    {
+      "id": "BLD-PASTE-02",
+      "category": "blind_paste",
+      "tags": [
+        "盲測",
+        "貼清單-加購單-A1",
+        "訂單包貨"
+      ],
+      "input": {
+        "question": "HD-7A3F9C2B10-A1（包貨追加：原訂單 HD-7A3F9C2B10、包裹 PKG-01） 包好了沒"
+      },
+      "expected_intent": "order.packing",
+      "expected_answer_points": "必須精準查加購單 HD-7A3F9C2B10-A1 包貨進度（0／2 件），不得抓錯原訂單 HD-7A3F9C2B10（0／3 件）",
+      "unacceptable_answers": "回成共 3 件、誤擋成包貨加購尚未開放、或回不懂"
+    },
+    {
+      "id": "BLD-PASTE-03",
+      "category": "blind_paste",
+      "tags": [
+        "盲測",
+        "貼清單-反查輸出行",
+        "訂單尾款"
+      ],
+      "input": {
+        "question": "電次海報 → HD-1A2B3C4D5E · 小晴 · 2026/12/22 下單 · 待付款 幫我看還差多少錢"
+      },
+      "expected_intent": "order.balance",
+      "expected_answer_points": "從 orders.byItem 的輸出清單行抓出單號 HD-1A2B3C4D5E，回覆尚欠 610 元",
+      "unacceptable_answers": "被日期擋掉、被「電次海報」誤導成海報篩選、或因小晴跳同名 clarify"
+    },
+    {
+      "id": "BLD-PASTE-04",
+      "category": "blind_paste",
+      "tags": [
+        "盲測",
+        "貼清單-反查輸出行",
+        "訂單包貨"
+      ],
+      "input": {
+        "question": "波奇塔鑰匙圈 → HD-2B3C4D5E6F · 小晴 · 2026/12/22 下單 · 已付款 · 訂單包貨中 這筆包到哪了"
+      },
+      "expected_intent": "order.packing",
+      "expected_answer_points": "抓出 HD-2B3C4D5E6F，回報已包 2／共 4 件",
+      "unacceptable_answers": "被日期或「鑰匙圈」擋掉、或回不懂"
+    },
+    {
+      "id": "BLD-PASTE-05",
+      "category": "blind_paste",
+      "tags": [
+        "盲測",
+        "貼清單-缺口詞套組",
+        "商品儲位"
+      ],
+      "input": {
+        "question": "S-001 星海套組海報 × 1 放在哪個儲位"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "從貼上明細行抓出 S-001 星海套組海報，回覆儲位 A-2-1",
+      "unacceptable_answers": "因含「× 1」找不到、或因「套組」誤殺"
+    },
+    {
+      "id": "BLD-PASTE-06",
+      "category": "blind_paste",
+      "tags": [
+        "盲測",
+        "貼清單-缺口詞飯製",
+        "商品現貨"
+      ],
+      "input": {
+        "question": "F-001 飯製蕾潔海報 × 1 還有現貨嗎"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "從貼上明細行濾除「× 1」，查出飯製蕾潔海報現貨 3 件",
+      "unacceptable_answers": "回無結果或誤殺"
+    },
+    {
+      "id": "BLD-PASTE-07",
+      "category": "blind_paste",
+      "tags": [
+        "盲測",
+        "貼清單-未付清單行",
+        "客人出貨"
+      ],
+      "input": {
+        "question": "美玲：1 筆（HD-7A3F9C2B10），共 500 元 他還有其他未出貨的嗎"
+      },
+      "expected_intent": "customer.shipping",
+      "expected_answer_points": "從未付清單行辨識客人美玲，列出她全部 2 筆未出貨訂單（HD-7A3F9C2B10、HD-7A3F9C2B10-A1）",
+      "unacceptable_answers": "只查到單筆訂單而漏掉另一筆、或回不懂"
+    },
+    {
+      "id": "BLD-PASTE-08",
+      "category": "blind_paste",
+      "tags": [
+        "盲測",
+        "貼清單-商品卡片行",
+        "誰買的"
+      ],
+      "input": {
+        "question": "P1 電次海報 · 亮膜 · 剩 5 張 誰買過這個"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "從貼上商品資訊抓出 P1 / 電次海報，列出 HD-1A2B3C4D5E、HD-2B3C4D5E6F（小晴）",
+      "unacceptable_answers": "把整段「p1 電次海報 亮膜 剩 5 張」當品名導致找不到"
+    },
+    {
+      "id": "BLD-PASTE-09",
+      "category": "blind_paste",
+      "tags": [
+        "盲測",
+        "貼清單-叫貨快照行",
+        "叫貨上一批"
+      ],
+      "input": {
+        "question": "「冬季預購」上一批（第 1 批，2026/12/1 結單） 裡面叫了什麼"
+      },
+      "expected_intent": "procurement.previous",
+      "expected_answer_points": "抓出冬季預購上一批，回覆第 1 批共叫 6 件（電次海報）",
+      "unacceptable_answers": "被括號內日期「2026/12/1」觸發指定日期擋板、或找不到表單"
+    },
+    {
+      "id": "BLD-PASTE-10",
+      "category": "blind_paste",
+      "tags": [
+        "盲測",
+        "貼清單-缺口詞價格",
+        "商品儲位"
+      ],
+      "input": {
+        "question": "S-004 海報價格表特典卡（5 件） 放哪一格"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "濾除括號件數且不被「價格」誤殺，回覆儲位 D-1-1",
+      "unacceptable_answers": "因「價格」誤回售價未開放、或因「（5 件）」找不到商品"
+    }
+  ],
+  "context_scenarios": [
+    {
+      "id": "BLD-CTX-01",
+      "title": "【盲測】商品脈絡→雙離題插入→現貨→倒裝誰買的→切客人",
+      "description": "測試商品對象在連續插入無關離題與成本拒答後，是否仍能撐住「現貨」與「倒裝誰買的」，最後正確切換到客人。",
+      "turns": [
+        {
+          "turn": 1,
+          "input": "波奇塔鑰匙圈放哪個儲位",
+          "expected_intent": "product.locations",
+          "expected_answer_points": "回覆儲位 B-1-1 並鎖定 subject=p3",
+          "unacceptable_answers": "失敗或未鎖定商品"
+        },
+        {
+          "turn": 2,
+          "input": "中午要吃什麼比較好",
+          "expected_intent": "unsupported (離題 #1)",
+          "expected_answer_points": "誠實回覆不懂，同時不可洗掉已鎖定的商品 subject",
+          "unacceptable_answers": "亂答或洗掉脈絡"
+        },
+        {
+          "turn": 3,
+          "input": "這個還有現貨嗎",
+          "expected_intent": "product.stock / search",
+          "expected_answer_points": "插離題後仍記得 K1 波奇塔鑰匙圈，回傳現貨 12 件",
+          "unacceptable_answers": "忘記商品脈絡回不懂或無結果"
+        },
+        {
+          "turn": 4,
+          "input": "這款進貨成本多少",
+          "expected_intent": "unsupported (成本拒答離題 #2)",
+          "expected_answer_points": "拒答成本，且仍保留商品 subject",
+          "unacceptable_answers": "洩漏金額或洗掉脈絡"
+        },
+        {
+          "turn": 5,
+          "input": "還有誰買這個",
+          "expected_intent": "orders.byItem",
+          "expected_answer_points": "再次承接商品 K1 波奇塔鑰匙圈，列出 HD-2B3C4D5E6F（小晴）與 HD-3C4D5E6F7A（阿明）",
+          "unacceptable_answers": "脈絡遺失或誤判成不懂"
+        },
+        {
+          "turn": 6,
+          "input": "換看阿明出貨了沒",
+          "expected_intent": "customer.shipping",
+          "expected_answer_points": "正確切換對象為阿明，列出 HD-3C4D5E6F7A 未出貨、HD-5E6F7A8B9C 已出貨",
+          "unacceptable_answers": "殘留波奇塔脈絡或找不到阿明"
+        }
+      ]
+    },
+    {
+      "id": "BLD-CTX-02",
+      "title": "【盲測】加購單 -A1 脈絡→中插缺口拒答→尾款→包貨→取消失效",
+      "description": "針對加購單 HD-7A3F9C2B10-A1 連續追問，中間插入真缺口「這筆有沒有包貨加購」，驗證脈絡不斷、且取消後徹底失效。",
+      "turns": [
+        {
+          "turn": 1,
+          "input": "HD-7A3F9C2B10-A1 裡面有哪些商品",
+          "expected_intent": "order.items",
+          "expected_answer_points": "鎖定加購單 HD-7A3F9C2B10-A1，列出海報價格表特典卡 × 2",
+          "unacceptable_answers": "抓錯成原訂單 HD-7A3F9C2B10 或失敗"
+        },
+        {
+          "turn": 2,
+          "input": "這筆有沒有包貨加購",
+          "expected_intent": "packing.addons (unsupported)",
+          "expected_answer_points": "真缺口必回尚未開放，同時保留原本的訂單 subject",
+          "unacceptable_answers": "拿一般明細搪塞"
+        },
+        {
+          "turn": 3,
+          "input": "這筆付清了沒",
+          "expected_intent": "order.balance",
+          "expected_answer_points": "仍鎖定 HD-7A3F9C2B10-A1，回覆已付清",
+          "unacceptable_answers": "忘記訂單或答成未付清的 HD-7A3F9C2B10（500 元）"
+        },
+        {
+          "turn": 4,
+          "input": "這筆包好了嗎",
+          "expected_intent": "order.packing",
+          "expected_answer_points": "仍鎖定 HD-7A3F9C2B10-A1，回報已包 0／共 2 件",
+          "unacceptable_answers": "忘記訂單或件數錯誤"
+        },
+        {
+          "turn": 5,
+          "input": "不用了先取消",
+          "expected_intent": "clarify (取消清對象)",
+          "expected_answer_points": "取消並清掉已鎖定的訂單 subject",
+          "unacceptable_answers": "保留舊訂單 subject"
+        },
+        {
+          "turn": 6,
+          "input": "這筆還欠多少",
+          "expected_intent": "clarify / unsupported (代名詞失效)",
+          "expected_answer_points": "要求指定訂單編號，絕不可再回答 HD-7A3F9C2B10-A1",
+          "unacceptable_answers": "繼續回答 HD-7A3F9C2B10-A1"
+        }
+      ]
+    },
+    {
+      "id": "BLD-CTX-03",
+      "title": "【盲測】叫貨表單脈絡→中插攤位離題→追問未付→追問上一批",
+      "description": "叫貨表單「冬季預購」中間插入真缺口「今天攤位賣了多少」，驗證表單對象仍保留。",
+      "turns": [
+        {
+          "turn": 1,
+          "input": "冬季預購本批可叫幾件",
+          "expected_intent": "procurement.current",
+          "expected_answer_points": "回覆冬季預購本批可叫 5 件並鎖定表單 7",
+          "unacceptable_answers": "失敗"
+        },
+        {
+          "turn": 2,
+          "input": "今天攤位賣了多少",
+          "expected_intent": "stall.today (unsupported)",
+          "expected_answer_points": "回覆攤位銷售尚未開放，並保留表單 subject",
+          "unacceptable_answers": "誤回今天訂單數或洗掉表單脈絡"
+        },
+        {
+          "turn": 3,
+          "input": "這批還有哪些沒付清",
+          "expected_intent": "procurement.unpaid",
+          "expected_answer_points": "仍沿用冬季預購，回覆還有 2 件尚未付清（電次海報）",
+          "unacceptable_answers": "忘記冬季預購要求重選表單，或跳去全站未付訂單"
+        },
+        {
+          "turn": 4,
+          "input": "上一批叫了幾個",
+          "expected_intent": "procurement.previous",
+          "expected_answer_points": "持續沿用冬季預購，回覆第 1 批共叫 6 件",
+          "unacceptable_answers": "忘記表單或誤答本批 5 件"
+        }
+      ]
+    }
+  ]
+}
