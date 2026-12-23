@@ -901,30 +901,46 @@ const STOCK_ASK =
   /(還有沒有|有沒有|還有|有)\s*(庫存|存貨)(嗎|呢|嘛)?$|(庫存|存貨)\s*(還有|有沒有|還有沒有)?(嗎|呢)$/u;
 
 /**
- * 商品搜尋的關鍵字是整段比對，「小丑九章套組」對不到名稱「小丑 九章套組」。
- * 查無時找名稱去掉空格後相同的商品，把關鍵字換成名稱原本的寫法（帶空格）再查一次。
+ * 商品搜尋的關鍵字是整段比對，「小丑九章套組」對不到「小丑 九章套組」（名稱有空格，
+ * 或「小丑」在作品名、「九章套組」在商品名）。查無時改用帶空格的寫法再查，結果與使用者
+ * 自己打空格相同：
+ * 1. 商品名稱去掉空格後含這個關鍵字：換成名稱原本的寫法；
+ * 2. 再把沒空格的關鍵字切成兩段（每段至少兩個字）分別比對。
+ * 有好幾種寫法都查得到時取商品最少（最精確）的那個。
  */
+const MAX_RETRIES = 16;
 async function searchProducts(store: Store, text: string): Promise<SearchResult> {
   const first = await store.search(text);
   if (first.state !== "no_results") return first;
   const parsed = parseQuery(text);
   if (parsed.state !== "ready") return first;
-  const compact = (s: string) => s.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
-  const products = await store.products();
-  let retry = text;
+  const fold = (s: string) => s.normalize("NFKC").toLowerCase();
+  const lower = fold(text);
+  const swap = (k: string, by: string) => {
+    const at = lower.indexOf(fold(k));
+    return at < 0 || lower.length !== text.length ? undefined : text.slice(0, at) + by + text.slice(at + k.length);
+  };
+  const names = (await store.products()).map((p) => fold(p.name));
+  const retries: string[] = [];
   for (const k of parsed.keywords) {
-    const key = compact(k);
-    if ([...key].length < 3) continue;
-    const spaced = new RegExp([...key].map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*"), "u");
-    const spans = new Set(
-      products.map((p) => p.name.normalize("NFKC").toLowerCase().match(spaced)?.[0]).filter((m): m is string => !!m),
-    );
-    const [span] = spans;
-    if (spans.size !== 1 || span === k.normalize("NFKC").toLowerCase()) continue;
-    const at = retry.toLowerCase().indexOf(k.toLowerCase());
-    if (at >= 0) retry = retry.slice(0, at) + span + retry.slice(at + k.length);
+    const chars = [...fold(k).replace(/\s+/g, "")];
+    if (chars.length < 3) continue;
+    const spaced = new RegExp(chars.map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*"), "u");
+    const spans = new Set(names.map((n) => n.match(spaced)?.[0]).filter((m): m is string => !!m && m !== fold(k)));
+    const splits =
+      chars.length >= 4 && chars.length <= 12 && /\p{Script=Han}/u.test(k)
+        ? chars.slice(2, -1).map((_, i) => `${chars.slice(0, i + 2).join("")} ${chars.slice(i + 2).join("")}`).filter((v) => !/ .$/.test(v))
+        : [];
+    for (const by of [...spans, ...splits]) {
+      const t = swap(k, by);
+      if (t && !retries.includes(t)) retries.push(t);
+    }
   }
-  return retry === text ? first : store.search(retry);
+  const found = (await Promise.all(retries.slice(0, MAX_RETRIES).map((t) => store.search(t)))).filter(
+    (r): r is Extract<SearchResult, { totalProducts: number }> => r.state === "ok",
+  );
+  if (!found.length) return first;
+  return found.reduce((best, r) => (r.totalProducts < best.totalProducts ? r : best));
 }
 
 /** 商品搜尋只找到一款：設成目前的商品，接著問「誰買過這個」「放哪」就是這一款。 */

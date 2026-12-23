@@ -626,7 +626,8 @@ test("商品名稱空格容錯：「小丑九章套組」找到「小丑 九章�
     asked.length = 0;
     const r = await answer(db, { question: q }, { now });
     assert.equal(r.search?.state, "ok", q);
-    assert.deepEqual(asked, ["小丑九章套組還有現貨嗎", "小丑 九章套組還有現貨嗎"], q);
+    assert.equal(asked[0], "小丑九章套組還有現貨嗎", q);
+    assert.ok(asked.includes("小丑 九章套組還有現貨嗎"), q);
     assert.equal(r.subject?.id, "p5");
   }
   // 名稱對不到任何商品就照原樣回查無，不亂換。
@@ -634,4 +635,75 @@ test("商品名稱空格容錯：「小丑九章套組」找到「小丑 九章�
   const none = await answer(db, { question: "不存在的商品名還有現貨嗎" }, { now });
   assert.equal(asked.length, 1);
   assert.notEqual(none.search?.state, "ok");
+});
+
+/* ------------------------------------------------------------- 正式站複測：名稱空格容錯三條路徑 */
+
+test("名稱空格容錯：搜尋、誰買的、排除句一致（「小丑九章套組」＝「小丑 九章套組」）", async () => {
+  const joker = order({
+    id: "o8",
+    orderNo: "HD-AB12CD34EF",
+    customer: 小晴,
+    paid: true,
+    items: [{ sku: "A000740", name: "小丑 九章套組", quantity: 1, packed: 0, unitPrice: 800 }],
+  });
+  const joker2 = order({
+    id: "o7",
+    orderNo: "HD-0011223344",
+    customer: 賴瑞,
+    sourceItems: [{ sku: "", name: "🇺🇸 小丑 九章套組", quantity: 1, source: "配單" }],
+  });
+  const asked: string[] = [];
+  const db: Store = {
+    ...store,
+    orders: async (f = {}) =>
+      [...(await store.orders(f)), joker, joker2].filter(
+        (o, i, all) => all.indexOf(o) === i && (!f.customerId || o.customer?.id === f.customerId) && (!f.orderId || o.id === f.orderId),
+      ),
+    // 正式站資料可能是「小丑」在作品名、「九章套組」在商品名：商品名稱裡找不到「小丑」。
+    products: async () => [...(await store.products()), { id: "p5", sku: "A000740", name: "九章套組" }],
+    search: async (q: string) => {
+      asked.push(q);
+      const p = parseQuery(q);
+      const hit = p.state === "ready" && p.keywords.every((k) => ["小丑", "九章套組"].includes(k)) && p.keywords.length === 2;
+      return (hit
+        ? { state: "ok", intent: "availability", filters: {}, answer: "有庫存", returnedProducts: 1, totalProducts: 1, sources: [{ sku: "A000740", title: "九章套組" }] }
+        : { state: "no_results", totalProducts: 0 }) as never;
+    },
+  };
+  const ask = (q: string) => answer(db, { question: q }, { now });
+
+  // 1. 商品搜尋：與自己打空格的結果相同。
+  for (const q of ["小丑九章套組還有現貨嗎", "小丑九章套組還有庫存嗎", "小丑九章套組"]) {
+    asked.length = 0;
+    const r = await ask(q);
+    assert.equal(r.search?.state, "ok", q);
+    assert.ok(asked.some((t) => t.startsWith("小丑 九章套組")), `${q} → ${asked.join("｜")}`);
+  }
+  // 2. 誰買的：沒空格、空格位置不同都找得到兩筆。
+  for (const q of ["誰買了小丑九章套組", "小丑九章套組被誰買走了", "小丑 九 章套組有誰買"]) {
+    const r = await ask(q);
+    assert.equal(r.action, "orders.byItem", q);
+    const all = r.answer! + (r.lines ?? []).join("\n");
+    assert.match(all, /HD-AB12CD34EF/, q);
+    assert.match(all, /HD-0011223344/, q);
+  }
+  // 3. 排除句：有逗號、沒逗號、「也有人買」都排除那位客人。
+  for (const q of ["除了賴瑞，還有別人買小丑九章套組嗎", "除了賴瑞還有誰買小丑九章套組", "除了賴瑞也有人買小丑九章套組嗎"]) {
+    const r = await ask(q);
+    assert.equal(r.action, "orders.byItem", q);
+    assert.match(r.answer!, /^（不含賴瑞）/, q);
+    const all = r.answer! + (r.lines ?? []).join("\n");
+    assert.match(all, /HD-AB12CD34EF/, q);
+    assert.doesNotMatch(all, /HD-0011223344/, q);
+  }
+});
+
+test("名稱含「套組」問件數是庫存，問位置、名額仍是認領缺口", () => {
+  const none = c([], "inventory");
+  assert.doesNotMatch(plan("小丑九章套組還剩幾個", none), /^unsupported:套組認領/);
+  for (const q of ["這個套組還剩幾個位置", "冬季套組還剩幾位", "套組還剩哪些", "套組名額還有嗎"])
+    assert.match(plan(q, none), /^unsupported:套組認領/, q);
+  // 「有人」前面要有「有」才算問誰買。
+  assert.notEqual(plan("客人買了什麼", none), "orders.byItem");
 });

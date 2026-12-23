@@ -505,7 +505,9 @@ const whoBuys = (a: Analysis) =>
   lex.BUY_WORD.test(a.n) && new RegExp(lex.WHO_WORD.source).test(a.n) && !a.facets.has("today") && !/(最多|排行|前十|前幾名|大戶)/.test(a.n);
 
 /** 「除了小晴以外還有誰買…」：排除的客人由伺服器處理，不是商品名稱。 */
-export const EXCLUDED = /除了\s*([^，,。\s]{1,20}?)\s*(以外|之外|外|(?=[，,\s]))|除\s*([^，,。\s]{1,20}?)\s*(以外|之外)/;
+// 「除了賴瑞還有誰買」：沒有逗號或「以外」時，名字停在「還／也／有誰／別人」之前。
+export const EXCLUDED =
+  /除了\s*([^，,。\s]{1,20}?)\s*(以外|之外|外|(?=[，,\s]|還|也|有誰|有沒有|有別|有其他|誰|別人|其他))|除\s*([^，,。\s]{1,20}?)\s*(以外|之外)/;
 /** 排除的名字（兩種寫法取有值的那個）。 */
 export const excludedName = (n: string) => {
   const m = n.match(EXCLUDED);
