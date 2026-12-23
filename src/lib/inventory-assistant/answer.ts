@@ -558,18 +558,31 @@ async function report(
     const shipped = orders
       .filter((o) => o.status === "shipped")
       .sort((a, b) => (b.shippedAt ?? "").localeCompare(a.shippedAt ?? ""));
-    const left = (o: Order) => sum(o.items.map((i) => i.quantity - i.packed));
-    // 配單／喊單轉來、沒有逐項明細的訂單，包貨進度記在來源，不能說「未包 0 件」。
+    // 配單／喊單轉來的訂單要入庫核對後才寫入逐項明細；還沒有明細就是一件都還沒包，
+    // 未包件數用來源登記的件數，並逐項列出（不能說「未包 0 件」）。
     const tracked = (o: Order) => o.items.length > 0;
-    const untracked = open.filter((o) => !tracked(o)).length;
+    const left = (o: Order) =>
+      tracked(o)
+        ? sum(o.items.map((i) => i.quantity - i.packed))
+        : sum(linesOf(o).map((i) => i.quantity));
+    const progress = (o: Order) =>
+      tracked(o) || !linesOf(o).length
+        ? `未包 ${left(o)} 件`
+        : `未包 ${left(o)} 件，尚未入庫`;
+    const detail = (o: Order) =>
+      tracked(o)
+        ? contents(o)
+        : linesOf(o)
+            .map((i) => `${productLabel(i)} × ${i.quantity}`)
+            .join(" ") || contents(o);
     return ok(
       open.length
-        ? `${who}有 ${orders.length} 筆訂單：${open.length} 筆尚未出貨（共 ${sum(open.filter(tracked).map(left))} 件未包${untracked ? `，另 ${untracked} 筆的包貨進度記在配單／喊單` : ""}）${shipped.length ? `，${shipped.length} 筆已出貨` : ""}。`
+        ? `${who}有 ${orders.length} 筆訂單：${open.length} 筆尚未出貨（共 ${sum(open.map(left))} 件未包）${shipped.length ? `，${shipped.length} 筆已出貨` : ""}。`
         : `${who}的 ${orders.length} 筆訂單都已出貨。`,
       [
         ...open.map(
           (o) =>
-            `${orderName(o)} · 未出貨（${STATUS[o.status] ?? o.status}，${o.paid ? "已付款" : "待付款"}，${tracked(o) ? `未包 ${left(o)} 件` : "包貨進度記在配單／喊單"}） · ${contents(o)}`,
+            `${orderName(o)} · 未出貨（${STATUS[o.status] ?? o.status}，${o.paid ? "已付款" : "待付款"}，${progress(o)}） · ${detail(o)}`,
         ),
         ...shipped.map(
           (o) =>
