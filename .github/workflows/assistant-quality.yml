@@ -1,0 +1,38 @@
+# 庫藏助理品質門檻：型別、單元測試、Codex 測試與真實情境題庫。
+# 題庫總通過率低於 inventory-assistant/claude/realistic-baseline.json，或真缺口攔截不是 100%，就失敗。
+name: assistant-quality
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # 每週一 09:00（台北）
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: assistant-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.20.0"
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit -p .
+      - name: Unit tests
+        run: npm test
+      - name: Codex assistant tests
+        run: node --test inventory-assistant/codex/*.test.mjs
+      - name: Realistic question bank gate
+        run: node --experimental-strip-types inventory-assistant/claude/realistic-run.mts --gate

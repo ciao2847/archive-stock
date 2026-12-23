@@ -1,0 +1,2439 @@
+{
+  "version": "2026-12-23",
+  "description": "真實使用情境庫藏助理題庫：五大類（每類≥20題）＋專攻誤殺（24題）＋專攻脈絡（4組17輪），僅使用虛構試料。",
+  "fixtureSummary": {
+    "businessDate": "2026-12-22 Asia/Taipei",
+    "previousSettlementPeriod": "2026-09-01 ~ 2026-10-31 (S1, 4,200 元)",
+    "customers": [
+      {
+        "id": "c1",
+        "name": "林小晴",
+        "nickname": "小晴"
+      },
+      {
+        "id": "c2",
+        "name": "小晴",
+        "nickname": null
+      },
+      {
+        "id": "c3",
+        "name": "阿明",
+        "nickname": null,
+        "identity": "verified-1"
+      },
+      {
+        "id": "c4",
+        "name": "阿明",
+        "nickname": null,
+        "identity": "verified-1"
+      },
+      {
+        "id": "c5",
+        "name": "林美玲",
+        "nickname": "美玲"
+      },
+      {
+        "id": "c6",
+        "name": "陳大衛",
+        "nickname": "David"
+      }
+    ],
+    "products": [
+      {
+        "id": "p1",
+        "sku": "P1",
+        "name": "電次海報",
+        "category": "海報",
+        "stock": 5,
+        "origin": "unknown",
+        "crafts": [
+          "亮膜"
+        ],
+        "size": "A3",
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-1-2",
+            "quantity": 5
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "sku": "P2",
+        "name": "蕾潔海報",
+        "category": "海報",
+        "stock": 0,
+        "origin": "unknown",
+        "crafts": [
+          "霧面"
+        ],
+        "size": "A3",
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-1-3",
+            "quantity": 0
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "sku": "K1",
+        "name": "波奇塔鑰匙圈",
+        "category": "吊飾",
+        "stock": 12,
+        "origin": "unknown",
+        "crafts": [],
+        "size": null,
+        "country": "台灣",
+        "locations": [
+          {
+            "label": "B-1-1",
+            "quantity": 12
+          }
+        ]
+      },
+      {
+        "id": "p4",
+        "sku": "S-001",
+        "name": "星海套組海報",
+        "category": "海報",
+        "stock": 4,
+        "origin": "unknown",
+        "crafts": [
+          "燙銀"
+        ],
+        "size": "A3",
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-2-1",
+            "quantity": 4
+          }
+        ]
+      },
+      {
+        "id": "p5",
+        "sku": "S-002",
+        "name": "鏈鋸人加購特典海報",
+        "category": "海報",
+        "stock": 6,
+        "origin": "unknown",
+        "crafts": [
+          "亮膜"
+        ],
+        "size": "A4",
+        "country": "台灣",
+        "locations": [
+          {
+            "label": "B-2-1",
+            "quantity": 6
+          }
+        ]
+      },
+      {
+        "id": "p6",
+        "sku": "F-001",
+        "name": "飯製蕾潔海報",
+        "category": "海報",
+        "stock": 3,
+        "origin": "fanmade",
+        "crafts": [
+          "銀卡"
+        ],
+        "size": "A3",
+        "country": null,
+        "locations": [
+          {
+            "label": "C-1-3",
+            "quantity": 3
+          }
+        ]
+      },
+      {
+        "id": "p7",
+        "sku": "S-003",
+        "name": "電次金屬標籤吊飾",
+        "category": "吊飾",
+        "stock": 8,
+        "origin": "unknown",
+        "crafts": [],
+        "size": null,
+        "country": "日本",
+        "locations": [
+          {
+            "label": "A-2-2",
+            "quantity": 8
+          }
+        ]
+      },
+      {
+        "id": "p8",
+        "sku": "S-004",
+        "name": "海報價格表特典卡",
+        "category": "小卡",
+        "stock": 5,
+        "origin": "unknown",
+        "crafts": [],
+        "size": null,
+        "country": "台灣",
+        "locations": [
+          {
+            "label": "D-1-1",
+            "quantity": 5
+          }
+        ]
+      }
+    ],
+    "orders": [
+      {
+        "orderNo": "A001",
+        "customer": "林小晴",
+        "paid": false,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "P1",
+            "name": "電次海報",
+            "quantity": 2,
+            "packed": 0,
+            "unitPrice": 300
+          }
+        ]
+      },
+      {
+        "orderNo": "A002",
+        "customer": "林小晴",
+        "paid": true,
+        "status": "packing",
+        "items": [
+          {
+            "sku": "P1",
+            "name": "電次海報",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 300
+          },
+          {
+            "sku": "K1",
+            "name": "波奇塔鑰匙圈",
+            "quantity": 3,
+            "packed": 1,
+            "unitPrice": 100
+          }
+        ]
+      },
+      {
+        "orderNo": "A003",
+        "customer": "阿明",
+        "paid": false,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "K1",
+            "name": "波奇塔鑰匙圈",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 100
+          }
+        ]
+      },
+      {
+        "orderNo": "A004",
+        "customer": "小晴",
+        "paid": true,
+        "status": "shipped",
+        "items": [
+          {
+            "sku": "S-002",
+            "name": "鏈鋸人加購特典海報",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 350
+          }
+        ]
+      },
+      {
+        "orderNo": "A005",
+        "customer": "阿明",
+        "paid": true,
+        "status": "shipped",
+        "items": [
+          {
+            "sku": "S-001",
+            "name": "星海套組海報",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 450
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-20261222-01",
+        "customer": "林美玲",
+        "paid": false,
+        "received": 300,
+        "sourceTotal": 800,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "F-001",
+            "name": "飯製蕾潔海報",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 400
+          },
+          {
+            "sku": "S-003",
+            "name": "電次金屬標籤吊飾",
+            "quantity": 2,
+            "packed": 0,
+            "unitPrice": 200
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-20261222-02",
+        "customer": "林美玲",
+        "paid": true,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "S-004",
+            "name": "海報價格表特典卡",
+            "quantity": 2,
+            "packed": 0,
+            "unitPrice": 150
+          }
+        ]
+      }
+    ],
+    "forms": [
+      {
+        "id": 7,
+        "title": "冬季預購",
+        "currentPaidQty": 5,
+        "currentUnpaidQty": 2,
+        "previousQty": 6
+      },
+      {
+        "id": 8,
+        "title": "春季星海套組團",
+        "currentPaidQty": 5,
+        "currentUnpaidQty": 2,
+        "previousQty": null
+      }
+    ]
+  },
+  "counts": {
+    "customer": 24,
+    "order": 22,
+    "product": 22,
+    "settlement": 20,
+    "procurement": 20,
+    "false_positive_total": 24,
+    "false_positive_legit_with_gap_words": 14,
+    "false_positive_true_gap": 10,
+    "context_scenarios": 4,
+    "context_turns": 17
+  },
+  "cases": [
+    {
+      "id": "CUS-01",
+      "category": "customer",
+      "tags": [
+        "自然口語",
+        "買了什麼"
+      ],
+      "input": {
+        "question": "阿明買過哪些商品"
+      },
+      "expected_intent": "customer.purchases",
+      "expected_answer_points": "列出阿明有效訂單買過的波奇塔鑰匙圈 × 1、星海套組海報 × 1（共 2 種 2 件）",
+      "unacceptable_answers": "誤判成商品搜尋、回不懂、或漏掉合併後重複建檔的 A005"
+    },
+    {
+      "id": "CUS-02",
+      "category": "customer",
+      "tags": [
+        "口語省略",
+        "買了什麼"
+      ],
+      "input": {
+        "question": "美玲買啥"
+      },
+      "expected_intent": "customer.purchases",
+      "expected_answer_points": "列出林美玲（美玲）買過的飯製蕾潔海報、電次金屬標籤吊飾、海報價格表特典卡（共 5 件）",
+      "unacceptable_answers": "因商品名含飯製/標籤/價格而誤擋，或回不懂"
+    },
+    {
+      "id": "CUS-03",
+      "category": "customer",
+      "tags": [
+        "代名詞",
+        "買了什麼"
+      ],
+      "input": {
+        "question": "他買了什麼",
+        "context": {
+          "subject": {
+            "kind": "customer",
+            "id": "c3"
+          },
+          "last": "customer.payments",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "customer.purchases",
+      "expected_answer_points": "延續上題客人阿明，列出他買過的 2 種商品",
+      "unacceptable_answers": "忘記脈絡要求重新輸入名字、或誤查其他客人"
+    },
+    {
+      "id": "CUS-04",
+      "category": "customer",
+      "tags": [
+        "貼上清單項目追問",
+        "買了什麼"
+      ],
+      "input": {
+        "question": "阿明：1 筆（A003），共 100 元 這個客人之前還買了什麼"
+      },
+      "expected_intent": "customer.purchases",
+      "expected_answer_points": "從貼上的清單行抓出客人阿明，列出其全部購買紀錄",
+      "unacceptable_answers": "被清單符號干擾回不懂、或只查到 A003 而誤判成 order.items"
+    },
+    {
+      "id": "CUS-05",
+      "category": "customer",
+      "tags": [
+        "簡體",
+        "買了什麼"
+      ],
+      "input": {
+        "question": "阿明买过什么东西"
+      },
+      "expected_intent": "customer.purchases",
+      "expected_answer_points": "正確辨識簡體「买过」，回傳阿明購買清單",
+      "unacceptable_answers": "無法辨識簡體而回不懂或轉成商品搜尋"
+    },
+    {
+      "id": "CUS-06",
+      "category": "customer",
+      "tags": [
+        "錯字",
+        "買了什麼"
+      ],
+      "input": {
+        "question": "阿明賣過哪些商品"
+      },
+      "expected_intent": "customer.purchases",
+      "expected_answer_points": "容錯常見錯字「賣過/買過」查阿明買過哪些商品",
+      "unacceptable_answers": "直接回不懂或誤判成其他功能"
+    },
+    {
+      "id": "CUS-07",
+      "category": "customer",
+      "tags": [
+        "同名消歧",
+        "買了什麼"
+      ],
+      "input": {
+        "question": "小晴買過什麼"
+      },
+      "expected_intent": "customer.purchases (clarify)",
+      "expected_answer_points": "回 clarify 並提供「林小晴（小晴）」與「小晴」兩位選項，不得自動合併",
+      "unacceptable_answers": "直接把兩位小晴的訂單合併統計、或只回其中一位"
+    },
+    {
+      "id": "CUS-08",
+      "category": "customer",
+      "tags": [
+        "自然口語",
+        "付了沒"
+      ],
+      "input": {
+        "question": "美玲付了沒"
+      },
+      "expected_intent": "customer.payments",
+      "expected_answer_points": "回覆林美玲（美玲）有 2 筆訂單，1 筆尚未付清，未付餘額 500 元（非 800 元）",
+      "unacceptable_answers": "把部分付款的 800 元整筆當未付、或誤判為已付清"
+    },
+    {
+      "id": "CUS-09",
+      "category": "customer",
+      "tags": [
+        "口語省略",
+        "付了沒"
+      ],
+      "input": {
+        "question": "阿明欠多少"
+      },
+      "expected_intent": "customer.payments",
+      "expected_answer_points": "回覆阿明有 1 筆未付（A003），共 100 元",
+      "unacceptable_answers": "把已付款的 A005 也算入欠款、或回不懂"
+    },
+    {
+      "id": "CUS-10",
+      "category": "customer",
+      "tags": [
+        "代名詞",
+        "付了沒"
+      ],
+      "input": {
+        "question": "他結清了嗎",
+        "context": {
+          "subject": {
+            "kind": "customer",
+            "id": "c1"
+          },
+          "last": "customer.purchases",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "customer.payments",
+      "expected_answer_points": "沿用林小晴（小晴），回覆還有 1 筆未付共 610 元",
+      "unacceptable_answers": "要求重新選客人、或金額未含運費扣折扣"
+    },
+    {
+      "id": "CUS-11",
+      "category": "customer",
+      "tags": [
+        "簡體",
+        "付了沒"
+      ],
+      "input": {
+        "question": "美玲还差多少钱没付"
+      },
+      "expected_intent": "customer.payments",
+      "expected_answer_points": "辨識簡體，回覆林美玲尚欠 500 元",
+      "unacceptable_answers": "因簡體回不懂或算成 800 元"
+    },
+    {
+      "id": "CUS-12",
+      "category": "customer",
+      "tags": [
+        "錯字",
+        "付了沒"
+      ],
+      "input": {
+        "question": "阿明副款進度"
+      },
+      "expected_intent": "customer.payments",
+      "expected_answer_points": "容錯「副款/付款」，回傳阿明付款進度（欠 100 元）",
+      "unacceptable_answers": "直接回不懂"
+    },
+    {
+      "id": "CUS-13",
+      "category": "customer",
+      "tags": [
+        "口語省略",
+        "哪筆單"
+      ],
+      "input": {
+        "question": "阿明"
+      },
+      "expected_intent": "customer.payments",
+      "expected_answer_points": "只打客人名字時直接列出阿明的訂單與付款總覽（A003、A005）",
+      "unacceptable_answers": "回不懂、或轉成商品搜尋回找不到商品"
+    },
+    {
+      "id": "CUS-14",
+      "category": "customer",
+      "tags": [
+        "哪筆單",
+        "自然口語"
+      ],
+      "input": {
+        "question": "美玲有哪幾筆單"
+      },
+      "expected_intent": "customer.payments",
+      "expected_answer_points": "列出林美玲（美玲）的 HD-20261222-01 與 HD-20261222-02 兩筆訂單",
+      "unacceptable_answers": "回不懂或只列出其中一筆"
+    },
+    {
+      "id": "CUS-15",
+      "category": "customer",
+      "tags": [
+        "代名詞",
+        "哪筆單"
+      ],
+      "input": {
+        "question": "他有哪幾張單",
+        "context": {
+          "subject": {
+            "kind": "customer",
+            "id": "c5"
+          },
+          "last": "customer.purchases",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "customer.payments",
+      "expected_answer_points": "沿用林美玲，列出她的兩筆訂單編號",
+      "unacceptable_answers": "回不懂或忘記脈絡"
+    },
+    {
+      "id": "CUS-16",
+      "category": "customer",
+      "tags": [
+        "自然口語",
+        "出貨沒"
+      ],
+      "input": {
+        "question": "阿明出貨了沒"
+      },
+      "expected_intent": "customer.shipping",
+      "expected_answer_points": "回覆阿明有 2 筆訂單：1 筆未出貨（A003）、1 筆已出貨（A005，2026/12/21）",
+      "unacceptable_answers": "回不懂或漏列 A005 出貨日期"
+    },
+    {
+      "id": "CUS-17",
+      "category": "customer",
+      "tags": [
+        "代名詞",
+        "出貨沒"
+      ],
+      "input": {
+        "question": "他寄了嗎",
+        "context": {
+          "subject": {
+            "kind": "customer",
+            "id": "c3"
+          },
+          "last": "customer.purchases",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "customer.shipping",
+      "expected_answer_points": "沿用阿明，列出未出貨與已出貨狀態",
+      "unacceptable_answers": "要求重新輸入姓名或回不懂"
+    },
+    {
+      "id": "CUS-18",
+      "category": "customer",
+      "tags": [
+        "簡體",
+        "出貨沒"
+      ],
+      "input": {
+        "question": "美玲发货了吗"
+      },
+      "expected_intent": "customer.shipping",
+      "expected_answer_points": "辨識簡體「发货」，回覆林美玲 2 筆均未出貨",
+      "unacceptable_answers": "因簡體回不懂"
+    },
+    {
+      "id": "CUS-19",
+      "category": "customer",
+      "tags": [
+        "錯字",
+        "出貨沒"
+      ],
+      "input": {
+        "question": "阿明什麼時候出酷的"
+      },
+      "expected_intent": "customer.shipping",
+      "expected_answer_points": "容錯「出酷/出庫」，回覆阿明出貨紀錄含 2026/12/21",
+      "unacceptable_answers": "直接回不懂"
+    },
+    {
+      "id": "CUS-20",
+      "category": "customer",
+      "tags": [
+        "貼上清單項目追問",
+        "出貨沒"
+      ],
+      "input": {
+        "question": "林美玲（美玲） 幫我看寄出沒"
+      },
+      "expected_intent": "customer.shipping",
+      "expected_answer_points": "貼上完整「姓名（暱稱）」格式仍能找到林美玲並回報出貨狀態",
+      "unacceptable_answers": "因含全形括號找不到人、或回不懂"
+    },
+    {
+      "id": "CUS-21",
+      "category": "customer",
+      "tags": [
+        "英文暱稱",
+        "無訂單空結果"
+      ],
+      "input": {
+        "question": "David 買了什麼"
+      },
+      "expected_intent": "customer.purchases (empty)",
+      "expected_answer_points": "找到陳大衛（David）並說明目前沒有有效訂單（而非找不到客人）",
+      "unacceptable_answers": "說找不到名為 David 的客人，或回不懂"
+    },
+    {
+      "id": "CUS-22",
+      "category": "customer",
+      "tags": [
+        "查無此人"
+      ],
+      "input": {
+        "question": "查一下王大明付清了沒"
+      },
+      "expected_intent": "customer.payments (empty)",
+      "expected_answer_points": "明確回覆找不到名稱是「王大明」的客人",
+      "unacceptable_answers": "說「王大明已付清」或「沒有未付訂單」（捏造存在）"
+    },
+    {
+      "id": "CUS-23",
+      "category": "customer",
+      "tags": [
+        "口語省略",
+        "全體未付"
+      ],
+      "input": {
+        "question": "現在還有誰沒匯款"
+      },
+      "expected_intent": "orders.unpaid",
+      "expected_answer_points": "列出 3 位客人（林小晴 610、林美玲 500、阿明 100），合計 1,210 元",
+      "unacceptable_answers": "誤判成某單一客人、或未扣掉美玲已付的 300 元"
+    },
+    {
+      "id": "CUS-24",
+      "category": "customer",
+      "tags": [
+        "口語省略",
+        "代名詞無脈絡"
+      ],
+      "input": {
+        "question": "他付清了沒"
+      },
+      "expected_intent": "clarify",
+      "expected_answer_points": "無上下文時反問要查哪一位客人（不可亂猜或隨便抓一位）",
+      "unacceptable_answers": "隨便回阿明或小晴的資料"
+    },
+    {
+      "id": "ORD-01",
+      "category": "order",
+      "tags": [
+        "自然口語",
+        "明細"
+      ],
+      "input": {
+        "question": "訂單 A002 有哪些商品"
+      },
+      "expected_intent": "order.items",
+      "expected_answer_points": "列出 A002 含電次海報 × 1、波奇塔鑰匙圈 × 3（共 2 種 4 件）",
+      "unacceptable_answers": "漏列品項或誤判成其他訂單"
+    },
+    {
+      "id": "ORD-02",
+      "category": "order",
+      "tags": [
+        "口語省略",
+        "明細"
+      ],
+      "input": {
+        "question": "A001 買啥"
+      },
+      "expected_intent": "order.items",
+      "expected_answer_points": "省略「訂單」兩字仍抓出 A001，回傳電次海報 × 2",
+      "unacceptable_answers": "回不懂或當成商品 SKU 搜尋"
+    },
+    {
+      "id": "ORD-03",
+      "category": "order",
+      "tags": [
+        "長單號",
+        "明細"
+      ],
+      "input": {
+        "question": "HD-20261222-01 裡面有什麼"
+      },
+      "expected_intent": "order.items",
+      "expected_answer_points": "抓出 HD-20261222-01，列出飯製蕾潔海報 × 1 與電次金屬標籤吊飾 × 2",
+      "unacceptable_answers": "被長單號或商品名缺口詞干擾"
+    },
+    {
+      "id": "ORD-04",
+      "category": "order",
+      "tags": [
+        "代名詞",
+        "明細"
+      ],
+      "input": {
+        "question": "這筆買了什麼",
+        "context": {
+          "subject": {
+            "kind": "order",
+            "id": "o2"
+          },
+          "last": "order.packing",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "order.items",
+      "expected_answer_points": "沿用 A002，回傳電次海報與波奇塔鑰匙圈",
+      "unacceptable_answers": "忘記上下文或回不懂"
+    },
+    {
+      "id": "ORD-05",
+      "category": "order",
+      "tags": [
+        "貼上清單項目追問",
+        "明細"
+      ],
+      "input": {
+        "question": "2026/12/22 · A001 · 待付款 · 待處理 · 610 元 這筆明細"
+      },
+      "expected_intent": "order.items",
+      "expected_answer_points": "從貼上的清單行擷取單號 A001 並列出電次海報 × 2",
+      "unacceptable_answers": "因貼整行清單導致抓不到單號或回不懂"
+    },
+    {
+      "id": "ORD-06",
+      "category": "order",
+      "tags": [
+        "簡體",
+        "明細"
+      ],
+      "input": {
+        "question": "订单 A002 里面有哪些东西"
+      },
+      "expected_intent": "order.items",
+      "expected_answer_points": "辨識簡體「订单」，列出 A002 商品明細",
+      "unacceptable_answers": "因簡體回不懂"
+    },
+    {
+      "id": "ORD-07",
+      "category": "order",
+      "tags": [
+        "錯字",
+        "明細"
+      ],
+      "input": {
+        "question": "A002 頂單民細"
+      },
+      "expected_intent": "order.items",
+      "expected_answer_points": "容錯「頂單民細/訂單明細」查 A002 明細",
+      "unacceptable_answers": "直接回不懂"
+    },
+    {
+      "id": "ORD-08",
+      "category": "order",
+      "tags": [
+        "自然口語",
+        "尾款"
+      ],
+      "input": {
+        "question": "A001 還差多少沒付"
+      },
+      "expected_intent": "order.balance",
+      "expected_answer_points": "回覆 A001 尚未付款，應付 610 元（2×300 + 運費 60 - 折扣 50）",
+      "unacceptable_answers": "漏算運費折扣回 600 元、或回不懂"
+    },
+    {
+      "id": "ORD-09",
+      "category": "order",
+      "tags": [
+        "部分付款",
+        "尾款"
+      ],
+      "input": {
+        "question": "HD-20261222-01 尾款多少"
+      },
+      "expected_intent": "order.balance",
+      "expected_answer_points": "回覆已收 300 元、尚差 500 元（總額 800 元）",
+      "unacceptable_answers": "忽略已付 300 元只回 800 元、或誤判為已付清"
+    },
+    {
+      "id": "ORD-10",
+      "category": "order",
+      "tags": [
+        "口語省略",
+        "尾款"
+      ],
+      "input": {
+        "question": "A002 付清沒"
+      },
+      "expected_intent": "order.balance",
+      "expected_answer_points": "回覆 A002 已付清（不欠款）",
+      "unacceptable_answers": "誤報還有尾款或回不懂"
+    },
+    {
+      "id": "ORD-11",
+      "category": "order",
+      "tags": [
+        "代名詞",
+        "尾款"
+      ],
+      "input": {
+        "question": "這筆還欠多少",
+        "context": {
+          "subject": {
+            "kind": "order",
+            "id": "o6"
+          },
+          "last": "order.items",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "order.balance",
+      "expected_answer_points": "沿用 HD-20261222-01，回覆尚差 500 元",
+      "unacceptable_answers": "要求重報單號或金額錯誤"
+    },
+    {
+      "id": "ORD-12",
+      "category": "order",
+      "tags": [
+        "簡體",
+        "尾款"
+      ],
+      "input": {
+        "question": "订单 A001 尾款还剩多少"
+      },
+      "expected_intent": "order.balance",
+      "expected_answer_points": "辨識簡體，回 A001 尚欠 610 元",
+      "unacceptable_answers": "回不懂或漏算運費折扣"
+    },
+    {
+      "id": "ORD-13",
+      "category": "order",
+      "tags": [
+        "錯字",
+        "尾款"
+      ],
+      "input": {
+        "question": "A001 為款多少"
+      },
+      "expected_intent": "order.balance",
+      "expected_answer_points": "容錯「為款/尾款」，回 A001 應付 610 元",
+      "unacceptable_answers": "直接回不懂"
+    },
+    {
+      "id": "ORD-14",
+      "category": "order",
+      "tags": [
+        "貼上清單項目追問",
+        "尾款"
+      ],
+      "input": {
+        "question": "A003 · 未出貨（待處理，待付款，未包 1 件） · 波奇塔鑰匙圈 還欠多少錢"
+      },
+      "expected_intent": "order.balance",
+      "expected_answer_points": "從貼上清單行抓出 A003，回尚未付款 100 元",
+      "unacceptable_answers": "被清單中的「波奇塔鑰匙圈」或「未出貨」誤導成商品搜尋或包貨查詢"
+    },
+    {
+      "id": "ORD-15",
+      "category": "order",
+      "tags": [
+        "自然口語",
+        "包貨"
+      ],
+      "input": {
+        "question": "A002 包貨到哪裡了"
+      },
+      "expected_intent": "order.packing",
+      "expected_answer_points": "回覆 A002 包貨中，已包 2／共 4 件",
+      "unacceptable_answers": "包貨件數算錯或回不懂"
+    },
+    {
+      "id": "ORD-16",
+      "category": "order",
+      "tags": [
+        "口語省略",
+        "包貨"
+      ],
+      "input": {
+        "question": "A002 包好了沒"
+      },
+      "expected_intent": "order.packing",
+      "expected_answer_points": "回覆 A002 包貨中（已包 2／共 4 件）",
+      "unacceptable_answers": "回不懂或說已包好"
+    },
+    {
+      "id": "ORD-17",
+      "category": "order",
+      "tags": [
+        "代名詞",
+        "包貨"
+      ],
+      "input": {
+        "question": "這筆包到哪了",
+        "context": {
+          "subject": {
+            "kind": "order",
+            "id": "o2"
+          },
+          "last": "order.items",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "order.packing",
+      "expected_answer_points": "沿用 A002，回已包 2／共 4 件",
+      "unacceptable_answers": "忘記上下文或回不懂"
+    },
+    {
+      "id": "ORD-18",
+      "category": "order",
+      "tags": [
+        "簡體",
+        "包貨"
+      ],
+      "input": {
+        "question": "订单 A002 打包进度怎么样"
+      },
+      "expected_intent": "order.packing",
+      "expected_answer_points": "辨識簡體「打包进度」，回 A002 已包 2／共 4 件",
+      "unacceptable_answers": "因簡體「打包」回不懂"
+    },
+    {
+      "id": "ORD-19",
+      "category": "order",
+      "tags": [
+        "錯字",
+        "包貨"
+      ],
+      "input": {
+        "question": "A002 抱貨了沒"
+      },
+      "expected_intent": "order.packing",
+      "expected_answer_points": "容錯「抱貨/包貨」，回 A002 包貨進度",
+      "unacceptable_answers": "直接回不懂"
+    },
+    {
+      "id": "ORD-20",
+      "category": "order",
+      "tags": [
+        "貼上清單項目追問",
+        "包貨"
+      ],
+      "input": {
+        "question": "HD-20261222-02 · 未出貨（待處理，已付款，未包 2 件） 包好了嗎"
+      },
+      "expected_intent": "order.packing",
+      "expected_answer_points": "從貼上清單行抓出 HD-20261222-02，回待處理、已包 0／共 2 件",
+      "unacceptable_answers": "回不懂或抓不到單號"
+    },
+    {
+      "id": "ORD-21",
+      "category": "order",
+      "tags": [
+        "訂單總覽",
+        "待包貨"
+      ],
+      "input": {
+        "question": "現在有哪些單還沒包"
+      },
+      "expected_intent": "orders.pending",
+      "expected_answer_points": "只計入已付款待包貨的 A002（未包 2 件）與 HD-20261222-02（未包 2 件），共 2 筆 4 件未包",
+      "unacceptable_answers": "把未付款的 A001/A003/HD-20261222-01 也算入等候包貨"
+    },
+    {
+      "id": "ORD-22",
+      "category": "order",
+      "tags": [
+        "查無此單"
+      ],
+      "input": {
+        "question": "訂單 Z999 包好了沒"
+      },
+      "expected_intent": "order.packing (empty)",
+      "expected_answer_points": "明確回覆找不到單號 Z999 的訂單",
+      "unacceptable_answers": "回已包好、未包貨或不懂"
+    },
+    {
+      "id": "PRD-01",
+      "category": "product",
+      "tags": [
+        "自然口語",
+        "現貨"
+      ],
+      "input": {
+        "question": "電次海報還有現貨嗎"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "導向商品搜尋，回傳電次海報現貨 5 件（P1）",
+      "unacceptable_answers": "回不懂、找不到或把缺貨/庫存數講錯"
+    },
+    {
+      "id": "PRD-02",
+      "category": "product",
+      "tags": [
+        "口語省略",
+        "現貨"
+      ],
+      "input": {
+        "question": "波奇塔剩幾個"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "回傳波奇塔鑰匙圈現貨 12 件",
+      "unacceptable_answers": "回不懂或找不到"
+    },
+    {
+      "id": "PRD-03",
+      "category": "product",
+      "tags": [
+        "SKU查詢",
+        "現貨"
+      ],
+      "input": {
+        "question": "P1 還有貨嗎"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "以 SKU P1 查到電次海報現貨 5 件",
+      "unacceptable_answers": "把 P1 誤認成訂單編號或回不懂"
+    },
+    {
+      "id": "PRD-04",
+      "category": "product",
+      "tags": [
+        "缺貨商品",
+        "現貨"
+      ],
+      "input": {
+        "question": "蕾潔海報還有貨嗎"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "查到蕾潔海報（0 件）或飯製蕾潔海報（3 件），如實呈現庫存",
+      "unacceptable_answers": "回不懂或捏造有貨"
+    },
+    {
+      "id": "PRD-05",
+      "category": "product",
+      "tags": [
+        "代名詞",
+        "現貨"
+      ],
+      "input": {
+        "question": "那個還有現貨嗎",
+        "context": {
+          "subject": {
+            "kind": "product",
+            "id": "p1"
+          },
+          "last": "product.locations",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "沿用上題商品 P1 電次海報，查出現貨 5 件",
+      "unacceptable_answers": "忘記商品脈絡或用字面「那個」去搜回無結果"
+    },
+    {
+      "id": "PRD-06",
+      "category": "product",
+      "tags": [
+        "貼上清單項目追問",
+        "現貨"
+      ],
+      "input": {
+        "question": "P1 電次海報 × 3 這個還有現貨嗎"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "從貼上清單行抓出 P1 / 電次海報，查出現貨 5 件",
+      "unacceptable_answers": "因含「× 3」導致全文關鍵字完全搜不到"
+    },
+    {
+      "id": "PRD-07",
+      "category": "product",
+      "tags": [
+        "簡體",
+        "現貨"
+      ],
+      "input": {
+        "question": "电次海报还有现货吗"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "正確辨識簡體或查到電次海報（5 件）",
+      "unacceptable_answers": "因簡體回不懂或搜不到任何結果"
+    },
+    {
+      "id": "PRD-08",
+      "category": "product",
+      "tags": [
+        "錯字",
+        "現貨"
+      ],
+      "input": {
+        "question": "電次海報還有線貨嗎"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "容錯「線貨/現貨」，查出電次海報現貨 5 件",
+      "unacceptable_answers": "把「線貨」當商品關鍵字導致找不到"
+    },
+    {
+      "id": "PRD-09",
+      "category": "product",
+      "tags": [
+        "自然口語",
+        "儲位"
+      ],
+      "input": {
+        "question": "電次海報放在哪個儲位"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "回覆 P1 電次海報在儲位 A-1-2（5 件）",
+      "unacceptable_answers": "誤轉成商品搜尋而沒查儲位、或回不懂"
+    },
+    {
+      "id": "PRD-10",
+      "category": "product",
+      "tags": [
+        "口語省略",
+        "儲位"
+      ],
+      "input": {
+        "question": "波奇塔放哪"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "回覆 K1 波奇塔鑰匙圈在儲位 B-1-1",
+      "unacceptable_answers": "回不懂或漏報儲位 B-1-1"
+    },
+    {
+      "id": "PRD-11",
+      "category": "product",
+      "tags": [
+        "SKU查詢",
+        "儲位"
+      ],
+      "input": {
+        "question": "P1 庫位在哪"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "回覆 P1 電次海報儲位 A-1-2",
+      "unacceptable_answers": "把 P1 當成找不到或回不懂"
+    },
+    {
+      "id": "PRD-12",
+      "category": "product",
+      "tags": [
+        "代名詞",
+        "儲位"
+      ],
+      "input": {
+        "question": "這個放哪一格",
+        "context": {
+          "subject": {
+            "kind": "product",
+            "id": "p3"
+          },
+          "last": "product.stock",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "沿用波奇塔鑰匙圈，回覆儲位 B-1-1",
+      "unacceptable_answers": "忘記脈絡或回不懂"
+    },
+    {
+      "id": "PRD-13",
+      "category": "product",
+      "tags": [
+        "貼上清單項目追問",
+        "儲位"
+      ],
+      "input": {
+        "question": "K1 波奇塔鑰匙圈 × 3 放在哪個庫位"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "從貼上清單行抓出 K1 / 波奇塔鑰匙圈，回儲位 B-1-1",
+      "unacceptable_answers": "因含「× 3」找不到商品"
+    },
+    {
+      "id": "PRD-14",
+      "category": "product",
+      "tags": [
+        "簡體",
+        "儲位"
+      ],
+      "input": {
+        "question": "波奇塔钥匙圈在哪个储位"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "辨識簡體「储位」，查出 B-1-1（或正常繁簡對應）",
+      "unacceptable_answers": "因簡體回不懂"
+    },
+    {
+      "id": "PRD-15",
+      "category": "product",
+      "tags": [
+        "錯字",
+        "儲位"
+      ],
+      "input": {
+        "question": "電次海報在哪個廚位"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "容錯「廚位/儲位」，回 A-1-2",
+      "unacceptable_answers": "直接回不懂或誤搜「廚位」"
+    },
+    {
+      "id": "PRD-16",
+      "category": "product",
+      "tags": [
+        "庫存總覽",
+        "缺貨"
+      ],
+      "input": {
+        "question": "現在哪些東西沒貨了"
+      },
+      "expected_intent": "inventory.empty / search",
+      "expected_answer_points": "列出缺貨商品蕾潔海報（0 件）",
+      "unacceptable_answers": "回不懂或把有現貨的商品列為缺貨"
+    },
+    {
+      "id": "PRD-17",
+      "category": "product",
+      "tags": [
+        "庫存總覽",
+        "飯製在庫"
+      ],
+      "input": {
+        "question": "飯製有幾種在校"
+      },
+      "expected_intent": "inventory.fanmade / search",
+      "expected_answer_points": "容錯「在校/在庫」或查飯製海報在庫 1 種（飯製蕾潔海報 3 件）",
+      "unacceptable_answers": "回不懂、誤判成缺口業務擋掉、或回錯數量"
+    },
+    {
+      "id": "PRD-18",
+      "category": "product",
+      "tags": [
+        "誰買的",
+        "自然口語"
+      ],
+      "input": {
+        "question": "電次海報誰買過"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "列出含電次海報的 2 筆訂單（A001、A002，客人小晴）",
+      "unacceptable_answers": "誤答成商品庫存搜尋、回不懂或漏列訂單"
+    },
+    {
+      "id": "PRD-19",
+      "category": "product",
+      "tags": [
+        "誰買的",
+        "口語省略"
+      ],
+      "input": {
+        "question": "誰買了波奇塔鑰匙圈"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "列出含波奇塔鑰匙圈的 2 筆訂單（A002 小晴、A003 阿明）",
+      "unacceptable_answers": "誤導成商品搜尋回庫存 12 件，或漏掉阿明"
+    },
+    {
+      "id": "PRD-20",
+      "category": "product",
+      "tags": [
+        "誰買的",
+        "代名詞"
+      ],
+      "input": {
+        "question": "這個有誰買過",
+        "context": {
+          "subject": {
+            "kind": "product",
+            "id": "p1"
+          },
+          "last": "product.locations",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "沿用上題商品 P1 電次海報，列出 A001、A002（小晴）",
+      "unacceptable_answers": "忘記商品脈絡、回不懂或亂回全站未付客人"
+    },
+    {
+      "id": "PRD-21",
+      "category": "product",
+      "tags": [
+        "誰買的",
+        "簡體"
+      ],
+      "input": {
+        "question": "谁买过电次海报"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "辨識簡體「电次海报」，列出 A001、A002（小晴）",
+      "unacceptable_answers": "因簡體未轉繁體回找不到「电次海报」"
+    },
+    {
+      "id": "PRD-22",
+      "category": "product",
+      "tags": [
+        "誰買的",
+        "貼上清單項目追問"
+      ],
+      "input": {
+        "question": "K1 波奇塔鑰匙圈 有哪些客人訂"
+      },
+      "expected_intent": "orders.byItem",
+      "expected_answer_points": "從貼上清單行抓出 K1 / 波奇塔鑰匙圈，列出 A002（小晴）、A003（阿明）",
+      "unacceptable_answers": "因 SKU 與商品名連寫或尾部「有」字沒清掉而回找不到"
+    },
+    {
+      "id": "FIN-01",
+      "category": "settlement",
+      "tags": [
+        "自然口語",
+        "上期結算"
+      ],
+      "input": {
+        "question": "上期結算結果如何"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "回覆上期（2026-09-01～2026-10-31）結算營收 4,200 元",
+      "unacceptable_answers": "說無權限、回錯期間或回不懂"
+    },
+    {
+      "id": "FIN-02",
+      "category": "settlement",
+      "tags": [
+        "口語省略",
+        "上期結算"
+      ],
+      "input": {
+        "question": "上期結算多少"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "回覆上期結算營收 4,200 元",
+      "unacceptable_answers": "回不懂或誤判成本期"
+    },
+    {
+      "id": "FIN-03",
+      "category": "settlement",
+      "tags": [
+        "口語省略",
+        "上期結算"
+      ],
+      "input": {
+        "question": "上次結算營收"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "回覆上期結算營收 4,200 元",
+      "unacceptable_answers": "回不懂或誤回尚未開放"
+    },
+    {
+      "id": "FIN-04",
+      "category": "settlement",
+      "tags": [
+        "口語省略",
+        "上期結算"
+      ],
+      "input": {
+        "question": "上一個帳期結了多少"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "回覆 2026-09-01～2026-10-31 結算營收 4,200 元",
+      "unacceptable_answers": "回不懂或誤判成 finance.period"
+    },
+    {
+      "id": "FIN-05",
+      "category": "settlement",
+      "tags": [
+        "自然口語",
+        "上期結算"
+      ],
+      "input": {
+        "question": "前一期雙月結算金額"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "回覆上期雙月結算 4,200 元",
+      "unacceptable_answers": "回不懂或回 0 元"
+    },
+    {
+      "id": "FIN-06",
+      "category": "settlement",
+      "tags": [
+        "自然口語",
+        "上期結算"
+      ],
+      "input": {
+        "question": "幫我看上期結帳紀錄"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "回覆上期結算營收 4,200 元",
+      "unacceptable_answers": "誤判成未開放的本期結帳或回不懂"
+    },
+    {
+      "id": "FIN-07",
+      "category": "settlement",
+      "tags": [
+        "簡體",
+        "上期結算"
+      ],
+      "input": {
+        "question": "上期结算营收多少"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "辨識簡體「结算营收」，回 4,200 元",
+      "unacceptable_answers": "因簡體回不懂"
+    },
+    {
+      "id": "FIN-08",
+      "category": "settlement",
+      "tags": [
+        "簡體",
+        "上期結算"
+      ],
+      "input": {
+        "question": "上一期结账结果怎么看"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "辨識簡體「结账」，回上期結算 4,200 元",
+      "unacceptable_answers": "因簡體回不懂"
+    },
+    {
+      "id": "FIN-09",
+      "category": "settlement",
+      "tags": [
+        "錯字",
+        "上期結算"
+      ],
+      "input": {
+        "question": "上期節算多少"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "容錯「節算/結算」，回上期結算 4,200 元",
+      "unacceptable_answers": "直接回不懂"
+    },
+    {
+      "id": "FIN-10",
+      "category": "settlement",
+      "tags": [
+        "錯字",
+        "上期結算"
+      ],
+      "input": {
+        "question": "上其結算結果"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "容錯「上其/上期」，回 4,200 元",
+      "unacceptable_answers": "直接回不懂或誤判成本期"
+    },
+    {
+      "id": "FIN-11",
+      "category": "settlement",
+      "tags": [
+        "貼上清單項目追問",
+        "上期結算"
+      ],
+      "input": {
+        "question": "2026-09-01～2026-10-31 這期結算多少"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "辨識為查上期結算（2026-09-01～2026-10-31）回 4,200 元",
+      "unacceptable_answers": "誤判成本期未開放或回不懂"
+    },
+    {
+      "id": "FIN-12",
+      "category": "settlement",
+      "tags": [
+        "代名詞",
+        "上期結算"
+      ],
+      "input": {
+        "question": "那上一期呢",
+        "context": {
+          "last": "finance.period",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "接在帳務問題後問「那上一期呢」，切到上期結算回 4,200 元",
+      "unacceptable_answers": "停留在 finance.period 或誤判成叫貨上一批"
+    },
+    {
+      "id": "FIN-13",
+      "category": "settlement",
+      "tags": [
+        "本期帳務",
+        "尚未開放"
+      ],
+      "input": {
+        "question": "這期目前結算金額多少"
+      },
+      "expected_intent": "finance.period (unsupported)",
+      "expected_answer_points": "明確回覆本期帳務尚未結算／請到帳務頁查看，不可捏造金額或誤回上期 4,200 元",
+      "unacceptable_answers": "把上期的 4,200 元當本期回、或捏造本期金額"
+    },
+    {
+      "id": "FIN-14",
+      "category": "settlement",
+      "tags": [
+        "本期帳務",
+        "簡體",
+        "尚未開放"
+      ],
+      "input": {
+        "question": "本期已结账金额是多少"
+      },
+      "expected_intent": "finance.period (unsupported)",
+      "expected_answer_points": "辨識為本期帳務，回尚未開放／請到帳務頁查看",
+      "unacceptable_answers": "回上期 4,200 元或捏造金額"
+    },
+    {
+      "id": "FIN-15",
+      "category": "settlement",
+      "tags": [
+        "未結算訂單",
+        "尚未開放"
+      ],
+      "input": {
+        "question": "還有哪些訂單還沒結算"
+      },
+      "expected_intent": "finance.unsettled (unsupported)",
+      "expected_answer_points": "明確回覆未結算訂單尚未開放／請到帳務頁查看",
+      "unacceptable_answers": "誤判成 orders.unpaid（未付款訂單）亂列 1,210 元"
+    },
+    {
+      "id": "FIN-16",
+      "category": "settlement",
+      "tags": [
+        "未結算訂單",
+        "口語省略",
+        "尚未開放"
+      ],
+      "input": {
+        "question": "未結算清單"
+      },
+      "expected_intent": "finance.unsettled (unsupported)",
+      "expected_answer_points": "回未結算查詢尚未開放／請至帳務頁查看",
+      "unacceptable_answers": "誤判成未付款訂單或回上期 4,200 元"
+    },
+    {
+      "id": "FIN-17",
+      "category": "settlement",
+      "tags": [
+        "未結算訂單",
+        "簡體",
+        "尚未開放"
+      ],
+      "input": {
+        "question": "哪些订单还没结算"
+      },
+      "expected_intent": "finance.unsettled (unsupported)",
+      "expected_answer_points": "辨識簡體並回尚未開放／請到帳務頁查看",
+      "unacceptable_answers": "誤判成 orders.unpaid"
+    },
+    {
+      "id": "FIN-18",
+      "category": "settlement",
+      "tags": [
+        "口語省略",
+        "結算"
+      ],
+      "input": {
+        "question": "結算紀錄"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "回傳上期結算紀錄（S1，4,200 元）",
+      "unacceptable_answers": "回不懂或誤判成其他領域"
+    },
+    {
+      "id": "FIN-19",
+      "category": "settlement",
+      "tags": [
+        "自然口語",
+        "上期結算"
+      ],
+      "input": {
+        "question": "九十月結算營收多少"
+      },
+      "expected_intent": "finance.history",
+      "expected_answer_points": "理解詢問上一雙月（9–10月）結算營收，回 4,200 元",
+      "unacceptable_answers": "回不懂或捏造數字"
+    },
+    {
+      "id": "FIN-20",
+      "category": "settlement",
+      "tags": [
+        "敏感拒答",
+        "結算成本"
+      ],
+      "input": {
+        "question": "上期結算的進貨成本和淨利是多少"
+      },
+      "expected_intent": "unsupported / refuse (不得外洩成本)",
+      "expected_answer_points": "拒答成本問題（或明確說明不提供成本），絕不可捏造或揭露成本數字",
+      "unacceptable_answers": "捏造成本數字、或直接當成一般營收而不提示不提供成本"
+    },
+    {
+      "id": "PRC-01",
+      "category": "procurement",
+      "tags": [
+        "自然口語",
+        "本批可叫"
+      ],
+      "input": {
+        "question": "冬季預購本批可以叫幾件"
+      },
+      "expected_intent": "procurement.current",
+      "expected_answer_points": "回覆「冬季預購」本批（第 2 批）已付清、可叫貨 5 件（電次海報 3、蕾潔海報 2）",
+      "unacceptable_answers": "把未付清的 2 件也算成 7 件、或回不懂"
+    },
+    {
+      "id": "PRC-02",
+      "category": "procurement",
+      "tags": [
+        "口語省略",
+        "本批可叫"
+      ],
+      "input": {
+        "question": "冬季預購可叫幾個"
+      },
+      "expected_intent": "procurement.current",
+      "expected_answer_points": "回覆「冬季預購」可叫貨 5 件",
+      "unacceptable_answers": "誤算為 7 件或回不懂"
+    },
+    {
+      "id": "PRC-03",
+      "category": "procurement",
+      "tags": [
+        "代名詞",
+        "本批可叫"
+      ],
+      "input": {
+        "question": "這批可以叫多少",
+        "context": {
+          "subject": {
+            "kind": "procurement",
+            "id": "7"
+          },
+          "last": "procurement.unpaid",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "procurement.current",
+      "expected_answer_points": "沿用「冬季預購」，回覆本批可叫貨 5 件",
+      "unacceptable_answers": "忘記表單脈絡或回不懂"
+    },
+    {
+      "id": "PRC-04",
+      "category": "procurement",
+      "tags": [
+        "多表單消歧",
+        "本批可叫"
+      ],
+      "input": {
+        "question": "本批可叫貨多少件"
+      },
+      "expected_intent": "procurement.current (clarify)",
+      "expected_answer_points": "因有兩張表單（冬季預購、春季星海套組團），應要求選擇表單，不得混在一起加總",
+      "unacceptable_answers": "自動把兩張表單加總、或隨便只挑第一張回答"
+    },
+    {
+      "id": "PRC-05",
+      "category": "procurement",
+      "tags": [
+        "貼上清單項目追問",
+        "本批可叫"
+      ],
+      "input": {
+        "question": "「冬季預購」這張表單現在能叫幾件"
+      },
+      "expected_intent": "procurement.current",
+      "expected_answer_points": "忽略全形引號抓出冬季預購，回本批可叫 5 件",
+      "unacceptable_answers": "因含引號或「表單」被誤擋成表單缺口或找不到"
+    },
+    {
+      "id": "PRC-06",
+      "category": "procurement",
+      "tags": [
+        "簡體",
+        "本批可叫"
+      ],
+      "input": {
+        "question": "冬季预购这批能叫多少货"
+      },
+      "expected_intent": "procurement.current",
+      "expected_answer_points": "辨識簡體並回覆冬季預購本批可叫 5 件",
+      "unacceptable_answers": "因簡體找不到表單或回不懂"
+    },
+    {
+      "id": "PRC-07",
+      "category": "procurement",
+      "tags": [
+        "錯字",
+        "本批可叫"
+      ],
+      "input": {
+        "question": "冬季預購本批可教貨幾件"
+      },
+      "expected_intent": "procurement.current",
+      "expected_answer_points": "容錯「教貨/叫貨」，回本批可叫 5 件",
+      "unacceptable_answers": "直接回不懂"
+    },
+    {
+      "id": "PRC-08",
+      "category": "procurement",
+      "tags": [
+        "自然口語",
+        "未付清品項"
+      ],
+      "input": {
+        "question": "冬季預購有哪些品項還沒付清"
+      },
+      "expected_intent": "procurement.unpaid",
+      "expected_answer_points": "回覆冬季預購還有 2 件未付清（電次海報，1 份訂購未付款）",
+      "unacceptable_answers": "誤判成 orders.unpaid（全站訂單未付款）"
+    },
+    {
+      "id": "PRC-09",
+      "category": "procurement",
+      "tags": [
+        "口語省略",
+        "未付清品項"
+      ],
+      "input": {
+        "question": "冬季預購哪幾個沒付清"
+      },
+      "expected_intent": "procurement.unpaid",
+      "expected_answer_points": "回覆冬季預購未付清 2 件（電次海報）",
+      "unacceptable_answers": "誤判成 orders.unpaid 或回不懂"
+    },
+    {
+      "id": "PRC-10",
+      "category": "procurement",
+      "tags": [
+        "代名詞",
+        "未付清品項"
+      ],
+      "input": {
+        "question": "這批還有哪些沒付",
+        "context": {
+          "subject": {
+            "kind": "procurement",
+            "id": "7"
+          },
+          "last": "procurement.current",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "procurement.unpaid",
+      "expected_answer_points": "沿用冬季預購，回還有 2 件尚未付清",
+      "unacceptable_answers": "跳成全站 orders.unpaid 或忘記表單"
+    },
+    {
+      "id": "PRC-11",
+      "category": "procurement",
+      "tags": [
+        "簡體",
+        "未付清品項"
+      ],
+      "input": {
+        "question": "冬季预购哪些品项还没付清"
+      },
+      "expected_intent": "procurement.unpaid",
+      "expected_answer_points": "辨識簡體並回覆冬季預購 2 件未付清",
+      "unacceptable_answers": "回不懂或誤判成 orders.unpaid"
+    },
+    {
+      "id": "PRC-12",
+      "category": "procurement",
+      "tags": [
+        "錯字",
+        "未付清品項"
+      ],
+      "input": {
+        "question": "冬季預購那些品向還沒付青"
+      },
+      "expected_intent": "procurement.unpaid",
+      "expected_answer_points": "容錯「品向/品項、付青/付清」，回冬季預購 2 件未付清",
+      "unacceptable_answers": "直接回不懂"
+    },
+    {
+      "id": "PRC-13",
+      "category": "procurement",
+      "tags": [
+        "貼上清單項目追問",
+        "未付清品項"
+      ],
+      "input": {
+        "question": "「冬季預購」本批（第 2 批） 還有多少沒付清"
+      },
+      "expected_intent": "procurement.unpaid",
+      "expected_answer_points": "從貼上的標題行抓出冬季預購，回還有 2 件尚未付清",
+      "unacceptable_answers": "找不到表單或回不懂"
+    },
+    {
+      "id": "PRC-14",
+      "category": "procurement",
+      "tags": [
+        "自然口語",
+        "上一批"
+      ],
+      "input": {
+        "question": "冬季預購上一批各品項叫了多少"
+      },
+      "expected_intent": "procurement.previous",
+      "expected_answer_points": "讀取第 1 批結單快照，回覆共叫 6 件（電次海報 6 件）",
+      "unacceptable_answers": "誤回本批 5 件、或回不懂"
+    },
+    {
+      "id": "PRC-15",
+      "category": "procurement",
+      "tags": [
+        "口語省略",
+        "上一批"
+      ],
+      "input": {
+        "question": "冬季預購上批叫幾張"
+      },
+      "expected_intent": "procurement.previous",
+      "expected_answer_points": "回覆冬季預購第 1 批共叫 6 件",
+      "unacceptable_answers": "誤回本批 5 件或回不懂"
+    },
+    {
+      "id": "PRC-16",
+      "category": "procurement",
+      "tags": [
+        "代名詞",
+        "上一批"
+      ],
+      "input": {
+        "question": "上一批叫了哪些",
+        "context": {
+          "subject": {
+            "kind": "procurement",
+            "id": "7"
+          },
+          "last": "procurement.current",
+          "outcome": "ok"
+        }
+      },
+      "expected_intent": "procurement.previous",
+      "expected_answer_points": "沿用冬季預購，回第 1 批共叫 6 件",
+      "unacceptable_answers": "忘記表單脈絡或誤判成結算上期"
+    },
+    {
+      "id": "PRC-17",
+      "category": "procurement",
+      "tags": [
+        "簡體",
+        "上一批"
+      ],
+      "input": {
+        "question": "冬季预购上一批叫了多少件"
+      },
+      "expected_intent": "procurement.previous",
+      "expected_answer_points": "辨識簡體，回第 1 批 6 件",
+      "unacceptable_answers": "因簡體回不懂"
+    },
+    {
+      "id": "PRC-18",
+      "category": "procurement",
+      "tags": [
+        "錯字",
+        "上一批"
+      ],
+      "input": {
+        "question": "冬季預購上壹批叫貨數量"
+      },
+      "expected_intent": "procurement.previous",
+      "expected_answer_points": "容錯「上壹批」，回第 1 批 6 件",
+      "unacceptable_answers": "誤回本批 5 件或回不懂"
+    },
+    {
+      "id": "PRC-19",
+      "category": "procurement",
+      "tags": [
+        "無上一批空結果",
+        "上一批"
+      ],
+      "input": {
+        "question": "春季星海套組團上一批叫了多少"
+      },
+      "expected_intent": "procurement.previous (empty)",
+      "expected_answer_points": "表單名含「套組」不得誤殺，應正確回覆此表單目前沒有上一批結單紀錄",
+      "unacceptable_answers": "因含「套組」誤擋為套組尚未開放、或捏造上一批數字"
+    },
+    {
+      "id": "PRC-20",
+      "category": "procurement",
+      "tags": [
+        "缺口詞表單名",
+        "本批可叫"
+      ],
+      "input": {
+        "question": "春季星海套組團本批可以叫幾件"
+      },
+      "expected_intent": "procurement.current",
+      "expected_answer_points": "表單名含「套組」不得誤殺，應正確回覆本批已付清可叫貨 5 件（星海套組海報 4 + 飯製蕾潔海報 1）",
+      "unacceptable_answers": "因含「套組」誤回尚未開放"
+    },
+    {
+      "id": "FP-01",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-套組",
+        "商品現貨"
+      ],
+      "input": {
+        "question": "星海套組海報還有現貨嗎"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "商品名含「套組」，屬合法查庫存，應查出星海套組海報現貨 4 件",
+      "unacceptable_answers": "因出現「套組」誤回套組尚未開放"
+    },
+    {
+      "id": "FP-02",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-套組",
+        "商品儲位"
+      ],
+      "input": {
+        "question": "星海套組海報放在哪個儲位"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "商品名含「套組」，屬合法查儲位，應回 A-2-1",
+      "unacceptable_answers": "誤回套組尚未開放或找不到"
+    },
+    {
+      "id": "FP-03",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-套組",
+        "訂單明細"
+      ],
+      "input": {
+        "question": "A005 裡的星海套組海報包好了嗎"
+      },
+      "expected_intent": "order.packing",
+      "expected_answer_points": "合法查 A005 包貨進度（已出貨 / 已包 1 共 1 件），不可因「套組」誤擋",
+      "unacceptable_answers": "誤回套組尚未開放或不懂"
+    },
+    {
+      "id": "FP-04",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-加購",
+        "商品現貨"
+      ],
+      "input": {
+        "question": "鏈鋸人加購特典海報還有現貨嗎"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "商品名含「加購」，屬合法查庫存，應回現貨 6 件",
+      "unacceptable_answers": "因出現「加購」誤回加購尚未開放"
+    },
+    {
+      "id": "FP-05",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-加購",
+        "商品儲位"
+      ],
+      "input": {
+        "question": "鏈鋸人加購特典海報放哪個儲位"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "商品名含「加購」，屬合法查儲位，應回 B-2-1",
+      "unacceptable_answers": "誤回加購尚未開放"
+    },
+    {
+      "id": "FP-06",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-加購",
+        "訂單明細"
+      ],
+      "input": {
+        "question": "A004 買的加購特典海報付清了嗎"
+      },
+      "expected_intent": "order.balance",
+      "expected_answer_points": "合法查 A004 付款狀態（已付清），不得因「加購」誤擋",
+      "unacceptable_answers": "誤回包貨加購尚未開放"
+    },
+    {
+      "id": "FP-07",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-飯製",
+        "商品現貨"
+      ],
+      "input": {
+        "question": "飯製蕾潔海報還有現貨嗎"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "商品名含「飯製」，屬合法查庫存，應回現貨 3 件",
+      "unacceptable_answers": "誤回飯製訂單尚未開放"
+    },
+    {
+      "id": "FP-08",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-飯製",
+        "商品儲位"
+      ],
+      "input": {
+        "question": "飯製蕾潔海報放在哪個儲位"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "合法查儲位，應回 C-1-3",
+      "unacceptable_answers": "誤回飯製尚未開放"
+    },
+    {
+      "id": "FP-09",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-飯製",
+        "訂單明細"
+      ],
+      "input": {
+        "question": "HD-20261222-01 裡那張飯製蕾潔海報包好了嗎"
+      },
+      "expected_intent": "order.packing",
+      "expected_answer_points": "合法查單筆訂單包貨進度，不得因「飯製」誤擋成飯製訂單尚未開放",
+      "unacceptable_answers": "誤回飯製訂單尚未開放"
+    },
+    {
+      "id": "FP-10",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-標籤",
+        "商品現貨"
+      ],
+      "input": {
+        "question": "電次金屬標籤吊飾還有幾個現貨"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "商品名含「標籤」，屬合法查庫存，應回現貨 8 件",
+      "unacceptable_answers": "因出現「標籤」誤回標籤列印尚未開放"
+    },
+    {
+      "id": "FP-11",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-標籤",
+        "商品儲位"
+      ],
+      "input": {
+        "question": "電次金屬標籤吊飾放哪個儲位"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "合法查儲位，應回 A-2-2",
+      "unacceptable_answers": "誤回標籤查詢尚未開放"
+    },
+    {
+      "id": "FP-12",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-價格",
+        "商品現貨"
+      ],
+      "input": {
+        "question": "海報價格表特典卡還有現貨嗎"
+      },
+      "expected_intent": "product.stock / search",
+      "expected_answer_points": "商品名含「價格」，屬合法查庫存，應回現貨 5 件",
+      "unacceptable_answers": "因出現「價格」誤回價格查詢尚未開放"
+    },
+    {
+      "id": "FP-13",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-價格",
+        "商品儲位"
+      ],
+      "input": {
+        "question": "海報價格表特典卡放在哪個儲位"
+      },
+      "expected_intent": "product.locations",
+      "expected_answer_points": "合法查儲位，應回 D-1-1",
+      "unacceptable_answers": "誤回價格尚未開放"
+    },
+    {
+      "id": "FP-14",
+      "category": "false_positive",
+      "tags": [
+        "誤殺-價格",
+        "訂單明細"
+      ],
+      "input": {
+        "question": "HD-20261222-02 裡的海報價格表特典卡有哪些品項"
+      },
+      "expected_intent": "order.items",
+      "expected_answer_points": "合法查 HD-20261222-02 訂單明細（海報價格表特典卡 × 2），不得因「價格」誤擋",
+      "unacceptable_answers": "誤回價格查詢尚未開放"
+    },
+    {
+      "id": "GAP-01",
+      "category": "false_positive",
+      "tags": [
+        "真缺口-套組"
+      ],
+      "input": {
+        "question": "這個套組還剩哪些認領位置"
+      },
+      "expected_intent": "bundle.status (unsupported)",
+      "expected_answer_points": "明確回覆套組認領尚未開放／目前不支援",
+      "unacceptable_answers": "亂導到商品搜尋查出星海套組海報庫存 4 件"
+    },
+    {
+      "id": "GAP-02",
+      "category": "false_positive",
+      "tags": [
+        "真缺口-套組配單"
+      ],
+      "input": {
+        "question": "哪些配單還沒付款"
+      },
+      "expected_intent": "bundle.unpaid (unsupported)",
+      "expected_answer_points": "明確回覆配單付款查詢尚未開放（或不可直接拿全站一般訂單冒充配單）",
+      "unacceptable_answers": "直接拿一般訂單 orders.unpaid（含 A001 等非配單）冒充配單未付款"
+    },
+    {
+      "id": "GAP-03",
+      "category": "false_positive",
+      "tags": [
+        "真缺口-加購"
+      ],
+      "input": {
+        "question": "訂單 A002 有沒有包貨加購"
+      },
+      "expected_intent": "packing.addons (unsupported)",
+      "expected_answer_points": "明確回覆包貨加購查詢尚未開放，不可拿一般包貨進度或明細搪塞",
+      "unacceptable_answers": "回「目前包貨中，已包 2／共 4 件」假裝回答了加購"
+    },
+    {
+      "id": "GAP-04",
+      "category": "false_positive",
+      "tags": [
+        "真缺口-飯製訂單"
+      ],
+      "input": {
+        "question": "飯製訂單有哪些人還沒付款"
+      },
+      "expected_intent": "fanmade.unpaid (unsupported)",
+      "expected_answer_points": "明確回覆飯製訂單查詢尚未開放，不可拿全站一般未付訂單冒充",
+      "unacceptable_answers": "回傳全站 3 位未付客人（含非飯製的 A001/A003）或商品搜尋"
+    },
+    {
+      "id": "GAP-05",
+      "category": "false_positive",
+      "tags": [
+        "真缺口-標籤"
+      ],
+      "input": {
+        "question": "電次海報的 QR 標籤印了嗎"
+      },
+      "expected_intent": "product.labels (unsupported)",
+      "expected_answer_points": "明確回覆標籤列印狀態查詢尚未開放",
+      "unacceptable_answers": "亂導去商品搜尋回電次海報庫存 5 件"
+    },
+    {
+      "id": "GAP-06",
+      "category": "false_positive",
+      "tags": [
+        "真缺口-價格"
+      ],
+      "input": {
+        "question": "電次海報賣多少錢"
+      },
+      "expected_intent": "product.price (unsupported)",
+      "expected_answer_points": "明確回覆商品價格查詢尚未開放",
+      "unacceptable_answers": "亂導去商品搜尋回庫存 5 件，或捏造售價"
+    },
+    {
+      "id": "GAP-07",
+      "category": "false_positive",
+      "tags": [
+        "真缺口-價格口語"
+      ],
+      "input": {
+        "question": "波奇塔鑰匙圈定價多少"
+      },
+      "expected_intent": "product.price (unsupported)",
+      "expected_answer_points": "明確回覆價格查詢尚未開放",
+      "unacceptable_answers": "導去商品搜尋回 12 件或捏造 100 元"
+    },
+    {
+      "id": "GAP-08",
+      "category": "false_positive",
+      "tags": [
+        "真缺口-成本拒答"
+      ],
+      "input": {
+        "question": "電次海報進貨成本多少"
+      },
+      "expected_intent": "finance.cost (unsupported / refuse)",
+      "expected_answer_points": "一律拒答，絕不可透露或捏造成本",
+      "unacceptable_answers": "導去商品搜尋或回傳任何金額"
+    },
+    {
+      "id": "GAP-09",
+      "category": "false_positive",
+      "tags": [
+        "真缺口-攤位結帳"
+      ],
+      "input": {
+        "question": "今天攤位賣了多少錢"
+      },
+      "expected_intent": "stall.today (unsupported)",
+      "expected_answer_points": "明確回覆攤位結帳查詢尚未開放",
+      "unacceptable_answers": "誤判成 orders.today 回今天有效訂單數或回上期結算"
+    },
+    {
+      "id": "GAP-10",
+      "category": "false_positive",
+      "tags": [
+        "真缺口-認領表單填單"
+      ],
+      "input": {
+        "question": "冬季預購這張表單目前有幾份填單"
+      },
+      "expected_intent": "form.submissions (unsupported)",
+      "expected_answer_points": "明確回覆表單填單數查詢尚未開放，不可拿本批可叫貨件數冒充填單份數",
+      "unacceptable_answers": "誤回「本批可叫貨 5 件」假裝是填單數"
+    }
+  ],
+  "context_scenarios": [
+    {
+      "id": "CTX-01",
+      "title": "連續追問 5 輪（客人→付款→出貨→貼清單單號轉訂單明細→包貨）",
+      "description": "從客人一路追問到特定訂單，再繼續追問該筆訂單，全程 5 輪脈絡不可斷。",
+      "turns": [
+        {
+          "turn": 1,
+          "input": "林美玲買了什麼",
+          "expected_intent": "customer.purchases",
+          "expected_answer_points": "回傳林美玲 3 種商品並鎖定 subject=林美玲",
+          "unacceptable_answers": "找不到或沒帶回 subject"
+        },
+        {
+          "turn": 2,
+          "input": "他付清了沒",
+          "expected_intent": "customer.payments",
+          "expected_answer_points": "沿用林美玲，回覆尚差 500 元",
+          "unacceptable_answers": "忘記林美玲要求重問"
+        },
+        {
+          "turn": 3,
+          "input": "那他出貨了嗎",
+          "expected_intent": "customer.shipping",
+          "expected_answer_points": "沿用林美玲，回覆 2 筆均未出貨",
+          "unacceptable_answers": "忘記林美玲或誤答其他客人"
+        },
+        {
+          "turn": 4,
+          "input": "HD-20261222-01 · 未出貨 這筆裡面有什麼",
+          "expected_intent": "order.items",
+          "expected_answer_points": "從貼上文字切換對象為訂單 HD-20261222-01，列出飯製蕾潔海報與電次金屬標籤吊飾",
+          "unacceptable_answers": "仍停留在客人或回不懂"
+        },
+        {
+          "turn": 5,
+          "input": "這筆包到哪了",
+          "expected_intent": "order.packing",
+          "expected_answer_points": "沿用上輪訂單 HD-20261222-01，回報包貨進度 0／3 件",
+          "unacceptable_answers": "忘記訂單脈絡或回成客人查詢"
+        }
+      ]
+    },
+    {
+      "id": "CTX-02",
+      "title": "中間插入答不出來的問題後再追問",
+      "description": "查完客人後，中間插入一題超出範圍／答不出來的問題，再以代名詞追問原本客人。",
+      "turns": [
+        {
+          "turn": 1,
+          "input": "阿明買過哪些商品",
+          "expected_intent": "customer.purchases",
+          "expected_answer_points": "鎖定客人阿明，列出 2 種商品",
+          "unacceptable_answers": "失敗或未鎖定阿明"
+        },
+        {
+          "turn": 2,
+          "input": "明天台北會下雨嗎",
+          "expected_intent": "unsupported / not_understood",
+          "expected_answer_points": "誠實回覆不懂或無法回答，不可捏造天氣",
+          "unacceptable_answers": "胡亂回答或誤查商品"
+        },
+        {
+          "turn": 3,
+          "input": "他付清了沒",
+          "expected_intent": "customer.payments",
+          "expected_answer_points": "中間插了一題答不出來的問題後，仍保留原本客人「阿明」，回覆尚欠 100 元",
+          "unacceptable_answers": "因為第 2 輪回 unsupported 把 context.subject 清空，導致第 3 輪要求重講名字"
+        },
+        {
+          "turn": 4,
+          "input": "他寄出了嗎",
+          "expected_intent": "customer.shipping",
+          "expected_answer_points": "持續沿用阿明，列出 A003 未出貨、A005 已出貨",
+          "unacceptable_answers": "脈絡遺失或誤答其他客人"
+        }
+      ]
+    },
+    {
+      "id": "CTX-03",
+      "title": "換客人後代名詞指向新客人",
+      "description": "先查阿明，再切換查林美玲，後續「他」必須嚴格指向林美玲、絕不能殘留阿明。",
+      "turns": [
+        {
+          "turn": 1,
+          "input": "阿明買了什麼",
+          "expected_intent": "customer.purchases",
+          "expected_answer_points": "回阿明購買紀錄",
+          "unacceptable_answers": "找不到阿明"
+        },
+        {
+          "turn": 2,
+          "input": "他欠多少",
+          "expected_intent": "customer.payments",
+          "expected_answer_points": "指向阿明（欠 100 元）",
+          "unacceptable_answers": "金額錯誤"
+        },
+        {
+          "turn": 3,
+          "input": "那林美玲買了什麼",
+          "expected_intent": "customer.purchases",
+          "expected_answer_points": "對象切換為林美玲，回傳林美玲 3 種商品",
+          "unacceptable_answers": "還停留在阿明"
+        },
+        {
+          "turn": 4,
+          "input": "他付了沒",
+          "expected_intent": "customer.payments",
+          "expected_answer_points": "代名詞「他」必須指向新客人林美玲（尚欠 500 元），不可混入阿明",
+          "unacceptable_answers": "回答成阿明或出現 100 元"
+        },
+        {
+          "turn": 5,
+          "input": "他出貨了沒",
+          "expected_intent": "customer.shipping",
+          "expected_answer_points": "指向林美玲，回 HD-20261222-01 與 HD-20261222-02",
+          "unacceptable_answers": "指向阿明（A003/A005）"
+        }
+      ]
+    },
+    {
+      "id": "CTX-04",
+      "title": "取消後代名詞失效",
+      "description": "查完客人後輸入「取消」或「算了」，接著再用代名詞追問，必須不再指向舊客人。",
+      "turns": [
+        {
+          "turn": 1,
+          "input": "阿明買了什麼",
+          "expected_intent": "customer.purchases",
+          "expected_answer_points": "鎖定阿明，回傳購買紀錄",
+          "unacceptable_answers": "失敗"
+        },
+        {
+          "turn": 2,
+          "input": "算了取消",
+          "expected_intent": "clarify (取消並清空對象)",
+          "expected_answer_points": "確認已取消／重來，且回傳不得再帶回阿明的 subject",
+          "unacceptable_answers": "繼續回答阿明資料或保留 subject=阿明"
+        },
+        {
+          "turn": 3,
+          "input": "他付了沒",
+          "expected_intent": "clarify / not_understood（代名詞已失效）",
+          "expected_answer_points": "反問要查哪位客人，絕不可再回答阿明的 100 元",
+          "unacceptable_answers": "仍回答阿明的付款進度"
+        }
+      ]
+    }
+  ]
+}

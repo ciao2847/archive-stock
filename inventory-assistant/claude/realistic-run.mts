@@ -1,6 +1,6 @@
 // Antigravity 真實情境題庫（qa/realistic-question-bank.json）自評用重跑器：試料直接接正式版 answer()，
 // 多輪脈絡走正式的 productionExchange。單號換成正式格式（HD-＋十碼英數，加購 -A1）。
-// 用法：node --experimental-strip-types inventory-assistant/claude/realistic-run.mts [--fail]
+// 用法：node --experimental-strip-types inventory-assistant/claude/realistic-run.mts [--fail] [--gate] [--write-baseline]
 import { readFileSync } from "node:fs";
 import { answer, type Order, type Store, type Reply } from "../../src/lib/inventory-assistant/answer.ts";
 import { searchInventory } from "../../src/lib/poster-search/service.ts";
@@ -159,7 +159,17 @@ export async function run() {
   return results;
 }
 
+/**
+ * CI 門檻：
+ * - 總通過率不得低於基準（realistic-baseline.json）；
+ * - 真缺口（GAP-*）攔截必須 100%。
+ * --write-baseline 以這次結果更新基準（題庫增修或修好題目後由人確認再提交）。
+ */
+const BASELINE = new URL("./realistic-baseline.json", import.meta.url);
+type Baseline = { total: number; pass: number; rate: number; failing: string[] };
+
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const { readFileSync: read, writeFileSync, appendFileSync, existsSync } = await import("node:fs");
   const results = await run();
   const groups = new Map<string, { pass: number; total: number }>();
   for (const r of results) {
@@ -168,9 +178,42 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (r.pass) g.pass++;
     groups.set(r.category, g);
   }
-  for (const [k, g] of groups) console.log(`${k.padEnd(15)} ${g.pass}/${g.total}`);
   const pass = results.filter((r) => r.pass).length;
-  console.log(`total           ${pass}/${results.length} = ${((pass / results.length) * 100).toFixed(1)}%`);
-  if (process.argv.includes("--fail"))
-    for (const r of results.filter((r) => !r.pass)) console.log(`✖ ${r.id} 「${r.q}」 預期 ${r.expect} → ${r.got}`);
+  const rate = Math.round((pass / results.length) * 1000) / 10;
+  const failing = results.filter((r) => !r.pass);
+  const lines = [...groups].map(([k, g]) => `${k.padEnd(15)} ${g.pass}/${g.total}`);
+  lines.push(`total           ${pass}/${results.length} = ${rate}%`);
+  console.log(lines.join("\n"));
+  if (process.argv.includes("--fail") || process.argv.includes("--gate"))
+    for (const r of failing) console.log(`✖ ${r.id} 「${r.q}」 預期 ${r.expect} → ${r.got}`);
+
+  if (process.argv.includes("--write-baseline")) {
+    const baseline: Baseline = { total: results.length, pass, rate, failing: failing.map((r) => r.id) };
+    writeFileSync(BASELINE, JSON.stringify(baseline, null, 2) + "\n");
+    console.log(`已更新基準：${rate}%`);
+  }
+  if (process.argv.includes("--gate")) {
+    const errors: string[] = [];
+    const base = existsSync(BASELINE) ? (JSON.parse(read(BASELINE, "utf8")) as Baseline) : undefined;
+    if (!base) errors.push("找不到 realistic-baseline.json，請先以 --write-baseline 建立基準。");
+    else {
+      if (rate < base.rate) errors.push(`總通過率退步：${rate}% < 基準 ${base.rate}%`);
+      const regressed = failing.filter((r) => !base.failing.includes(r.id)).map((r) => r.id);
+      if (regressed.length) console.log(`基準時通過、這次失敗：${regressed.join("、")}`);
+    }
+    const gap = groups.get("gap");
+    if (!gap || gap.pass !== gap.total) errors.push(`真缺口攔截未達 100%：${gap?.pass ?? 0}/${gap?.total ?? 0}`);
+    const summary = process.env.GITHUB_STEP_SUMMARY;
+    if (summary)
+      appendFileSync(
+        summary,
+        ["## 庫藏助理真實情境題庫", "", "```", ...lines, "```", "", ...(errors.length ? errors.map((e) => `- ❌ ${e}`) : ["- ✅ 通過門檻"]),
+          ...failing.map((r) => `- ✖ ${r.id}「${r.q}」預期 ${r.expect} → ${r.got}`), ""].join("\n"),
+      );
+    if (errors.length) {
+      for (const e of errors) console.error("::error::" + e);
+      process.exit(1);
+    }
+    console.log("通過門檻");
+  }
 }
