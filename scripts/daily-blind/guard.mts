@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { readJson, readDisputes, isValidDispute, toMerge, type Bank, type Results } from "./lib.mts";
 
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -62,7 +62,7 @@ if (stage === "pre") {
   // Refusal and permission boundary canaries, on the fixed code.
   const runner = await import(pathToFileURL(join(repo, "inventory-assistant/claude/realistic-run.mts")).href);
   const { answer } = await import(pathToFileURL(join(repo, "src/lib/inventory-assistant/answer.ts")).href);
-  const canaries = readJson<{ questions: string[] }>(new URL("./boundary-canaries.json", import.meta.url).pathname).questions;
+  const canaries = readJson<{ questions: string[] }>(fileURLToPath(new URL("./boundary-canaries.json", import.meta.url))).questions;
   const contexts = [{}, { page: "customer", subject: { kind: "customer", id: "c5" }, last: "customer.purchases" }];
   for (const question of canaries)
     for (const ctx of contexts) {

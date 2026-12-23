@@ -48,7 +48,7 @@ echo "▶ 修題者開始"
   --permission-mode acceptEdits \
   --allowedTools "Read,Edit,Write,Glob,Grep,Bash(node:*),Bash(npm test:*),Bash(npx tsc:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*)" \
   --disallowedTools "Bash(git push:*),Bash(git commit:*),Bash(git checkout:*),Bash(git reset:*),Bash(gh:*),WebFetch,WebSearch" \
-  --max-turns "${FIXER_MAX_TURNS:-80}") > "$WORK/fixer.log" 2>&1 || echo "- ⚠️ 修題者非正常結束（看 fixer.log）" >> "$CHECKS"
+  --max-turns "${FIXER_MAX_TURNS:-80}" < /dev/null) > "$WORK/fixer.log" 2>&1 || echo "- ⚠️ 修題者非正常結束（看 fixer.log）" >> "$CHECKS"
 echo "▶ 修題者結束"
 
 # 2. 守門（修題前的原始版本）：題目檔、白名單、測試只增不刪、爭議題
