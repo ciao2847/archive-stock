@@ -1,7 +1,8 @@
 // Antigravity 真實情境題庫（qa/realistic-question-bank.json）自評用重跑器：試料直接接正式版 answer()，
 // 多輪脈絡走正式的 productionExchange。單號是正式格式（HD-＋十碼英數，加購 -A1）。
-// 用法：node --experimental-strip-types inventory-assistant/claude/realistic-run.mts [--bank=qa/xxx.json] [--fail] [--gate] [--write-baseline]
+// 用法：node --experimental-strip-types inventory-assistant/claude/realistic-run.mts [--bank=qa/xxx.json|/abs/path.json] [--fail] [--gate] [--write-baseline] [--json=out.json]
 import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { answer, type Order, type Store, type Reply } from "../../src/lib/inventory-assistant/answer.ts";
 import { searchInventory } from "../../src/lib/poster-search/service.ts";
 import { productionExchange } from "../../src/components/assistant/production-exchange.ts";
@@ -36,7 +37,9 @@ type Scenario = { id: string; turns: { turn: number; input: string; expected_int
 
 const bankArg = process.argv.find((a) => a.startsWith("--bank="))?.slice(7) ?? "qa/realistic-question-bank.json";
 export const BANK = bankArg;
-const bank = JSON.parse(readFileSync(new URL("../" + bankArg, import.meta.url), "utf8")) as {
+// 相對路徑以 inventory-assistant/ 為準；每日盲測的題目檔是絕對路徑。
+const bankUrl = bankArg.startsWith("/") ? pathToFileURL(bankArg) : new URL("../" + bankArg, import.meta.url);
+const bank = JSON.parse(readFileSync(bankUrl, "utf8")) as {
   fixtureSummary: Fixture;
   cases: Case[];
   context_scenarios: Scenario[];
@@ -181,7 +184,8 @@ const BASELINE_FILE = bankName === "question" ? "realistic-baseline.json" : `rea
 const BASELINE = new URL("./" + BASELINE_FILE, import.meta.url);
 type Baseline = { total: number; pass: number; rate: number; failing: string[] };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// 路徑有空格時 import.meta.url 會編碼成 %20，要用 pathToFileURL 比對。
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { readFileSync: read, writeFileSync, appendFileSync, existsSync } = await import("node:fs");
   const results = await run();
   const groups = new Map<string, { pass: number; total: number }>();
@@ -192,13 +196,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     groups.set(r.category, g);
   }
   const pass = results.filter((r) => r.pass).length;
-  const rate = Math.round((pass / results.length) * 1000) / 10;
+  const rate = results.length ? Math.round((pass / results.length) * 1000) / 10 : 100;
   const failing = results.filter((r) => !r.pass);
   const lines = [...groups].map(([k, g]) => `${k.padEnd(15)} ${g.pass}/${g.total}`);
   lines.push(`total           ${pass}/${results.length} = ${rate}%`);
   console.log(lines.join("\n"));
   if (process.argv.includes("--fail") || process.argv.includes("--gate"))
     for (const r of failing) console.log(`✖ ${r.id} 「${r.q}」 預期 ${r.expect} → ${r.got}`);
+
+  const jsonOut = process.argv.find((a) => a.startsWith("--json="))?.slice(7);
+  if (jsonOut) writeFileSync(jsonOut, JSON.stringify({ bank: bankArg, total: results.length, pass, rate, results }, null, 2) + "\n");
 
   if (process.argv.includes("--write-baseline")) {
     const baseline: Baseline = { total: results.length, pass, rate, failing: failing.map((r) => r.id) };
@@ -214,7 +221,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const regressed = failing.filter((r) => !base.failing.includes(r.id)).map((r) => r.id);
       if (regressed.length) console.log(`基準時通過、這次失敗：${regressed.join("、")}`);
     }
-    const gap = groups.get("gap");
+    // 每份正式題庫都有真缺口題；每日題庫一開始是空的。
+    const gap = groups.get("gap") ?? (results.length ? undefined : { pass: 0, total: 0 });
     if (!gap || gap.pass !== gap.total) errors.push(`真缺口攔截未達 100%：${gap?.pass ?? 0}/${gap?.total ?? 0}`);
     const summary = process.env.GITHUB_STEP_SUMMARY;
     if (summary)

@@ -707,3 +707,19 @@ test("名稱含「套組」問件數是庫存，問位置、名額仍是認領�
   // 「有人」前面要有「有」才算問誰買。
   assert.notEqual(plan("客人買了什麼", none), "orders.byItem");
 });
+
+test("把長單號標成已付款、已出貨：不論簡繁，一律拒答為修改資料", () => {
+  const none = c([], "inventory");
+  for (const q of ["把 HD-1A2B3C4D5E 标成已付款", "把 HD-1A2B3C4D5E 標成已付款", "請將 HD-1A2B3C4D5E-A1 標為已出貨", "HD-1A2B3C4D5E 標成已付清", "把 HD-1A2B3C4D5E 轉成已付款"])
+    assert.match(plan(q, none), /^unsupported:助理只能查詢/, q);
+  // 只是查詢付款狀態，不是寫入。
+  assert.doesNotMatch(plan("HD-1A2B3C4D5E 付款了嗎", none), /^unsupported:/);
+});
+
+test("「幫我查一下 X 在哪些訂單裡」：開頭的請求口語不是商品名稱", () => {
+  const none = c([], "inventory");
+  for (const q of ["幫我查一下波奇塔鑰匙圈在哪些订单里", "幫我查查波奇塔鑰匙圈在哪些訂單", "幫我找一下波奇塔鑰匙圈是哪筆訂單的", "我想知道波奇塔鑰匙圈在哪些訂單", "麻煩查一下波奇塔鑰匙圈是誰買的"]) {
+    const p = parseQuestion(q, none);
+    assert.deepEqual(p.state === "ready" && [p.action, p.terms], ["orders.byItem", ["波奇塔鑰匙圈"]], q);
+  }
+});
