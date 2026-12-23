@@ -361,3 +361,42 @@ test("結算的日期區間或雙月：只有真的是上期才回答", async ()
   assert.equal(other.state, "unsupported");
   assert.match(other.answer!, /目前只能查上期（2026-09-01～2026-10-31）/);
 });
+
+test("倒裝的「誰買」：買字、誰字在名稱前後都認得，名稱裡的空格不拆成兩個對象", async () => {
+  for (const sel of [[], ["customer"]] as Context["selected"][])
+    for (const q of [
+      "有買奇異博士 反轉還有誰",
+      "買奇異博士 反轉的還有誰",
+      "奇異博士 反轉還有誰買",
+      "還有誰買了奇異博士 反轉",
+      "奇異博士 反轉有誰訂",
+      "買過奇異博士 反轉的有哪些人",
+      "有誰也買了奇異博士 反轉",
+      "奇異博士 反轉賣給了誰",
+    ]) {
+      const p = parseQuestion(q, c(sel, "inventory"));
+      assert.deepEqual(p.state === "ready" && [p.action, p.terms], ["orders.byItem", ["奇異博士 反轉"]], q);
+    }
+  // 不是在問買家的句子不受影響。
+  assert.match(plan("飯製訂單有哪些人還沒付款", c([], "inventory")), /^unsupported:/);
+  assert.match(plan("誰買最多", c([], "inventory")), /^unsupported:客人消費排行/);
+  assert.equal(plan("誰還沒付款", c([], "inventory")), "orders.unpaid");
+  assert.notEqual(plan("今天有誰下單", c([], "inventory")), "orders.byItem");
+
+  // 回答：整個名稱當一項比對，買過的人全部列出。
+  const 博士: Store = {
+    ...store,
+    orders: async () => [
+      order({ id: "d1", orderNo: "A005", customer: 賴瑞, paid: true, status: "shipped", shippedAt: "2026-12-21T03:00:00Z", items: [{ sku: "A000699", name: "奇異博士 反轉", quantity: 1, packed: 1, unitPrice: 300 }] }),
+      order({ id: "d2", orderNo: "A006", customer: 小晴, items: [{ sku: "A000699", name: "奇異博士 反轉", quantity: 2, packed: 0, unitPrice: 300 }] }),
+      order({ id: "d3", orderNo: "A007", customer: 小晴, items: [{ sku: "A000700", name: "奇異博士 正轉", quantity: 1, packed: 0, unitPrice: 300 }] }),
+    ],
+  };
+  const r = await answer(博士, { question: "有買奇異博士 反轉還有誰", subject: { kind: "customer", id: "c1" } }, { now });
+  assert.equal(r.action, "orders.byItem");
+  assert.match(r.answer!, /有 2 筆訂單含「奇異博士 反轉」/);
+  const lines = r.lines!.join("\n");
+  assert.match(lines, /A005 · 賴瑞/);
+  assert.match(lines, /A006 · 小晴/);
+  assert.doesNotMatch(lines, /A007/);
+});

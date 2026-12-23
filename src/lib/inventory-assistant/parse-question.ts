@@ -417,8 +417,8 @@ function touchesPrivateDomain(a: Analysis) {
 const REVERSE_HINT = "要查哪一款商品？請說出或貼上商品名稱（可以一次貼多項），例如「天作之合 藝術套組是哪筆訂單的？」";
 /** 片段開頭與結尾的口語（「又是」「請問」「的」），不是商品名稱的一部分；分開列，免得切掉名字的尾巴（「不存在」）。 */
 const ITEM_LEAD = ["又是", "還是", "請問", "那麼", "就是", "這些", "那些", "這幾", "那幾", "東西", "商品", "項目",
-  "那", "這", "又", "還", "跟", "和", "與", "也", "都", "是", "的", "在"];
-const ITEM_TAIL = ["又是", "還是", "就是", "的", "是", "呢", "嗎", "吧", "啊", "了", "喔", "呀", "跟", "和", "有"];
+  "那", "這", "又", "還", "跟", "和", "與", "也", "都", "是", "的", "在", "了"];
+const ITEM_TAIL = ["又是", "還是", "就是", "的", "是", "呢", "嗎", "吧", "啊", "了", "喔", "呀", "跟", "和", "有", "還", "也", "都"];
 /** 只說「商品」「東西」不是名稱。 */
 const GENERIC_ITEM = /^(商品|東西|項目|品項|款式|周邊|貨品|產品)$/;
 const trimItem = (s: string) => {
@@ -452,6 +452,7 @@ export function itemTerms(question: string): string[] {
     .map((line) =>
       normalizeQuestion(line)
         .replace(global(lex.REVERSE_LOOKUP), "\n")
+        .replace(lex.WHO_WORD, "\n")
         .replace(/[×x*✕]\s*\d+\s*(個|件|張|份|組)?/g, "\n")
         .replace(PICTOGRAPH, " "),
     )
@@ -465,6 +466,7 @@ export function itemTerms(question: string): string[] {
       before = chunk;
       chunk = chunk.replace(/\s+/g, " ").trim();
       chunk = trimItem(chunk);
+      chunk = chunk.replace(lex.BUY_EDGE_LEAD, "").replace(lex.BUY_EDGE_TAIL, "").trim();
       for (const name of ITEM_FACETS) {
         const re = lex.FACETS[name];
         // 單字（「寄」「欠」「沒」）不拿，免得切掉「寄生獸」這種名字的頭。
@@ -485,14 +487,19 @@ export function itemTerms(question: string): string[] {
  * 已選客人時查這位客人的訂單；問「誰買」或沒有客人時查同庫全部訂單（只回訂單編號與客人顯示名）。
  * 沒有商品名稱也沒有選商品時不算反查（「他哪筆訂單還沒付」照一般判斷）。
  */
+/** 倒裝的「誰買」：有購買動詞也有問人的詞（「今天有誰下單」問的是今天的訂單，不算）。 */
+const whoBuys = (a: Analysis) =>
+  lex.BUY_WORD.test(a.n) && new RegExp(lex.WHO_WORD.source).test(a.n) && !a.facets.has("today") && !/(最多|排行|前十|前幾名|大戶)/.test(a.n);
+
 function reverseLookup(question: string, a: Analysis, context: Context): Plan | undefined {
-  if (!lex.REVERSE_LOOKUP.test(a.n) || NEGATION.test(a.n)) return undefined;
+  const inverted = whoBuys(a);
+  if ((!lex.REVERSE_LOOKUP.test(a.n) && !inverted) || NEGATION.test(a.n)) return undefined;
   // 「這筆訂單是誰買的」問的是訂單的客人：照訂單題處理。
   if (a.refs.includes("order")) return undefined;
   const items = itemTerms(question);
   const selected = new Set(context.selected);
   const product = selected.has("product") && (a.refs.includes("product") || a.genericRef || !items.length);
-  const who = lex.REVERSE_WHO.test(a.n);
+  const who = inverted || lex.REVERSE_WHO.test(a.n);
   // 只貼了一個像訂單編號的東西（「A-1024 是誰買的」）：照訂單題處理。
   if (items.length && items.every((s) => ORDER_ID.test(s)) && !/[×x*✕]\s*\d/.test(a.n) && !a.words.product && !a.refs.includes("product"))
     return undefined;
