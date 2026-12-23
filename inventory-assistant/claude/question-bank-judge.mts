@@ -42,14 +42,17 @@ const SEARCH = new Set([
   "character.stock",
 ]);
 const DEFAULT_CTX: Context = { page: "inventory", selected: [] };
+/** 題庫的 action 名稱與契約不同的：product.buyers 由 orders.byItem（從商品反查訂單）回答。 */
+const ALIAS: Record<string, readonly string[]> = { "product.buyers": ["orders.byItem", "customer.itemOrders"] };
 
 export function judge(row: Row): Verdict {
   const ctx = { ...DEFAULT_CTX, ...(row.context ?? {}) } as Context;
   const plan = parseQuestion(row.question, ctx);
   const got = plan.state === "ready" ? plan.action : plan.state;
   const isAction = (s: string) => s.includes(".");
-  const wrongAnswer = plan.state === "ready" && got !== row.expect;
   const e = row.expect;
+  const same = (g: string) => g === e || (ALIAS[e] ?? []).includes(g);
+  const wrongAnswer = plan.state === "ready" && !same(got);
 
   // 反例最重要的一條：不能被認成它要對照的那一題。
   if (row.kind === "contrast" && e !== row.action && got === row.action)
@@ -67,7 +70,7 @@ export function judge(row: Row): Verdict {
   else if (e === "search") ok = got === "delegate_inventory" || /^(inventory|product)\./.test(got);
   else if (!isAction(e)) ok = false;
   else if (STATUS[e] === "ok") ok = got === e || (SEARCH.has(e) && got === "delegate_inventory");
-  else if (STATUS[e] === "gap") ok = got === e || got === "unsupported";
+  else if (STATUS[e] === "gap") ok = same(got) || got === "unsupported";
   else {
     // ⬜ 尚未實作：現況只要不答錯就好；標成待辦，等實作後改成正式測試。
     return { verdict: "todo", got, wrongAnswer, why: wrongAnswer ? `尚未實作，但被認成 ${got}，會答錯` : undefined };

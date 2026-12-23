@@ -75,6 +75,7 @@ export function productionExchange(
       };
     }
     body.page = page;
+    const previous = context;
     context = {};
     const response = await fetch("/api/assistant", {
       method: "POST",
@@ -104,6 +105,15 @@ export function productionExchange(
     if (reply.subject)
       context.subject = { kind: reply.subject.kind, id: reply.subject.id };
     if (reply.action) context.last = reply.action;
+    // 尚未開放、需要釐清的回答沒有 action：伺服器保留了同一個對象時，上一題也一起保留。
+    else if (
+      reply.subject &&
+      previous.subject?.kind === reply.subject.kind &&
+      previous.subject.id === reply.subject.id
+    ) {
+      context.last = previous.last;
+      context.outcome = previous.outcome;
+    }
     if (["ok", "empty", "clarify"].includes(reply.state))
       context.outcome = reply.state;
     context.pending = reply.choices?.length ? reply.action : undefined;

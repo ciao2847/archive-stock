@@ -1,0 +1,252 @@
+// 東東「AI 助理詞彙與對話脈絡擴充」迴歸測試：四輪原文、保留對象、反查訂單、缺口誤殺與口語詞彙。
+import test from "node:test";
+import assert from "node:assert/strict";
+import { answer, type Order, type Store } from "../src/lib/inventory-assistant/answer.ts";
+import { parseQuestion } from "../src/lib/inventory-assistant/parse-question.ts";
+import type { Context } from "../src/lib/inventory-assistant/contract.ts";
+import { productionExchange } from "../src/components/assistant/production-exchange.ts";
+
+const 賴瑞 = { id: "c1", name: "賴瑞", nickname: null };
+const 小晴 = { id: "c2", name: "林小晴", nickname: "小晴" };
+const order = (o: Partial<Order> & Pick<Order, "id" | "orderNo">): Order => ({
+  status: "pending",
+  paid: false,
+  createdAt: "2026-12-03T02:00:00Z",
+  shippedAt: null,
+  discount: 0,
+  shippingIncome: 0,
+  customer: null,
+  items: [],
+  ...o,
+});
+const orders: Order[] = [
+  order({
+    id: "o1",
+    orderNo: "HD-73617B3358",
+    customer: 賴瑞,
+    paid: true,
+    status: "packing",
+    createdAt: "2026-11-20T02:00:00Z",
+    items: [{ sku: "A000700", name: "電次海報", quantity: 1, packed: 0, unitPrice: 300 }],
+  }),
+  // 配單還沒入庫：沒有逐項明細，只有配單登記的品項（名稱帶國旗）。
+  order({
+    id: "o2",
+    orderNo: "HD-DB1075EE74",
+    customer: 賴瑞,
+    sourceTotal: 1200,
+    sourceItems: [
+      { sku: "", name: "🇰🇷 天作之合 藝術套組", quantity: 1, source: "配單" },
+      { sku: "", name: "🇰🇷 異星特攻隊 浣熊款", quantity: 1, source: "配單" },
+      { sku: "", name: "🇰🇷 異星特攻隊 狐狸款", quantity: 1, source: "配單" },
+    ],
+  }),
+  order({
+    id: "o3",
+    orderNo: "HD-00000003",
+    customer: 小晴,
+    paid: true,
+    status: "shipped",
+    shippedAt: "2026-12-10T02:00:00Z",
+    items: [{ sku: "K9", name: "天作之合 藝術套組", quantity: 2, packed: 2, unitPrice: 500 }],
+  }),
+];
+const store: Store = {
+  customers: async () => [賴瑞, 小晴],
+  orders: async (f = {}) =>
+    orders.filter(
+      (o) => (!f.customerId || o.customer?.id === f.customerId) && (!f.orderId || o.id === f.orderId),
+    ),
+  forms: async () => [],
+  procurement: async () => {
+    throw new Error("not used");
+  },
+  products: async () => [{ id: "p9", sku: "K9", name: "天作之合 藝術套組" }],
+  locations: async () => [],
+  settlements: async () => [],
+  search: async () => ({ state: "no_results" }) as never,
+};
+const now = new Date("2026-12-23T04:00:00Z");
+
+/** 用正式站的瀏覽器端對話物件串真的 answer()，與網站一樣只靠瀏覽器帶回上一題的對象。 */
+function chat(t: test.TestContext) {
+  t.mock.method(globalThis, "fetch", async (_: string, init: { body: string }) => {
+    const body = JSON.parse(init.body);
+    delete body.inventory;
+    delete body.page;
+    const data = await answer(store, body, { now });
+    return new Response(JSON.stringify({ success: true, data }), { status: 200 });
+  });
+  const send = productionExchange("00000000-0000-4000-8000-000000000001");
+  return async (question: string) => (await send({ question })) as Awaited<ReturnType<typeof answer>>;
+}
+
+const 第三輪 = "🇰🇷 天作之合 藝術套組 × 1\n🇰🇷 異星特攻隊 浣熊款 × 1 又是哪筆訂單的";
+
+test("四輪原文：買了什麼 → 他的訂單 → 貼商品問哪筆 → 他還有哪些沒出貨", async (t) => {
+  const ask = chat(t);
+  const r1 = await ask("賴瑞買了什麼東西");
+  assert.equal(r1.state, "ok");
+  assert.equal(r1.action, "customer.purchases");
+  assert.match(r1.answer!, /賴瑞/);
+
+  const r2 = await ask("他的訂單呢");
+  assert.equal(r2.state, "ok");
+  assert.equal(r2.action, "customer.payments");
+  assert.match(r2.lines!.join("\n"), /HD-DB1075EE74/);
+
+  const r3 = await ask(第三輪);
+  assert.equal(r3.state, "ok", r3.answer);
+  assert.equal(r3.action, "customer.itemOrders");
+  assert.doesNotMatch(r3.answer!, /尚未開放/);
+  assert.match(r3.answer!, /這 2 項商品都在訂單 HD-DB1075EE74/);
+  assert.match(r3.answer!, /2026\/12\/3 下單 · 待付款 · 訂單待處理、未出貨/);
+  const lines = r3.lines!.join("\n");
+  assert.match(lines, /天作之合 藝術套組 → HD-DB1075EE74/);
+  assert.match(lines, /異星特攻隊 浣熊款 → HD-DB1075EE74 .*這項尚未入庫、還沒包/);
+  // 同一筆還買了什麼（「跟哪個一起買的」）。
+  assert.match(lines, /HD-DB1075EE74 同一筆還有：🇰🇷 異星特攻隊 狐狸款 × 1/);
+  // 只查這位客人：別人的同名商品訂單不出現。
+  assert.doesNotMatch(lines, /HD-00000003|小晴/);
+
+  const r4 = await ask("他還有哪些沒有出貨");
+  assert.equal(r4.state, "ok", r4.answer);
+  assert.equal(r4.action, "customer.shipping");
+  assert.match(r4.answer!, /賴瑞有 2 筆訂單：2 筆尚未出貨/);
+});
+
+test("尚未開放、需要釐清、找不到都保留已選客人；取消或說出新名字才換", async (t) => {
+  const ask = chat(t);
+  await ask("賴瑞買了什麼東西");
+  const gap = await ask("套組還剩幾個位置");
+  assert.equal(gap.state, "unsupported");
+  assert.equal(gap.subject?.id, "c1");
+  assert.equal((await ask("他還有哪些沒有出貨")).state, "ok");
+
+  const contact = await ask("他的電話是多少");
+  assert.equal(contact.state, "unsupported");
+  assert.equal(contact.subject?.id, "c1");
+  assert.equal((await ask("他還有哪些沒有出貨")).state, "ok");
+
+  // 貼了找不到的商品：回找不到，客人照樣保留。
+  const none = await ask("不存在的東西 × 1 是哪筆訂單的");
+  assert.equal(none.state, "empty");
+  assert.match(none.answer!, /賴瑞的有效訂單裡找不到「不存在的東西」/);
+  assert.equal((await ask("他還有哪些沒有出貨")).state, "ok");
+
+  // 取消：不再沿用。
+  const cancel = await ask("算了");
+  assert.equal(cancel.subject, undefined);
+  assert.notEqual((await ask("他還有哪些沒有出貨")).state, "ok");
+
+  // 說出新名字：換成新的客人。
+  await ask("賴瑞買了什麼東西");
+  const other = await ask("小晴買了什麼");
+  assert.equal(other.subject?.id, "c2");
+  assert.match((await ask("他還有哪些沒有出貨")).answer!, /小晴/);
+});
+
+test("沒有客人時反查：同庫全部訂單，只帶訂單編號與客人顯示名稱", async () => {
+  const r = await answer(store, { question: "天作之合 藝術套組是誰買的" }, { now });
+  assert.equal(r.state, "ok", r.answer);
+  assert.equal(r.action, "orders.byItem");
+  assert.match(r.answer!, /有 2 筆訂單含「天作之合 藝術套組」/);
+  const lines = r.lines!.join("\n");
+  assert.match(lines, /HD-00000003 · 小晴 · 2026\/12\/3 下單 · 已付款 · 已出貨（2026\/12\/10）/);
+  assert.match(lines, /HD-DB1075EE74 · 賴瑞 · 2026\/12\/3 下單 · 待付款/);
+  // 反查不是下一題建議。
+  assert.ok(r.suggestions.every((s) => s.action !== "orders.byItem" && s.action !== "customer.itemOrders"));
+
+  // 「賴瑞的天作之合」：前半是同庫客人名稱時只查那位客人。
+  const own = await answer(store, { question: "賴瑞的天作之合是哪筆訂單" }, { now });
+  assert.equal(own.action, "orders.byItem");
+  assert.match(own.answer!, /HD-DB1075EE74/);
+  assert.doesNotMatch(own.lines!.join("\n"), /HD-00000003/);
+
+  // 已選商品：「這款誰買的」用選取的商品。
+  const picked = await answer(store, { question: "這款誰買的", subject: { kind: "product", id: "p9" } }, { now });
+  assert.equal(picked.action, "orders.byItem");
+  assert.match(picked.lines!.join("\n"), /HD-00000003/);
+
+  // 沒說商品：請使用者說出或貼上商品名稱。
+  const ask = await answer(store, { question: "這款商品在哪些訂單裡" }, { now });
+  assert.equal(ask.state, "clarify");
+  assert.match(ask.answer!, /請說出或貼上商品名稱/);
+});
+
+const c = (selected: Context["selected"] = [], page: Context["page"] = "customer"): Context => ({ page, selected });
+const plan = (q: string, ctx: Context) => {
+  const p = parseQuestion(q, ctx);
+  return p.state === "ready" ? p.action : `${p.state}:${"message" in p ? p.message : ""}`;
+};
+
+test("缺口詞出現在商品名稱：問訂單、付款、出貨、庫存或反查時照常查詢", () => {
+  const customer = c(["customer"]);
+  for (const [q, ctx, want] of [
+    [第三輪, customer, "customer.itemOrders"],
+    ["他的藝術套組付款了嗎", customer, "customer.payments"],
+    ["他的加購特典出貨了嗎", customer, "customer.shipping"],
+    ["他買的飯製商品付了嗎", customer, "customer.payments"],
+    ["他的配單出貨了沒", customer, "customer.shipping"],
+    ["他的市集限定款寄了嗎", customer, "customer.shipping"],
+    ["ps-a12 格紋吊飾 × 1 是哪筆訂單", customer, "customer.itemOrders"],
+    ["加購特典 × 1 是哪筆訂單", customer, "customer.itemOrders"],
+    ["飯製海報誰買的", c([], "inventory"), "orders.byItem"],
+  ] as const)
+    assert.equal(plan(q, ctx), want, q);
+});
+
+test("真的在問缺口業務時仍回尚未開放", () => {
+  const all = c(["customer", "order", "product"]);
+  for (const q of [
+    "套組還剩幾個位置",
+    "套組認領到哪了",
+    "哪些位置被認走了",
+    "哪些預購還沒付清？",
+    "飯製訂單有幾筆沒付",
+    "加購的有哪些",
+    "標籤列印狀態",
+    "攤位今天賣了多少",
+    "a3 櫃放了什麼",
+    "誰買最多",
+    "這款售價多少",
+  ])
+    assert.match(plan(q, all), /^unsupported:/, q);
+});
+
+test("口語、簡體與常見錯字", () => {
+  const customer = c(["customer"]);
+  for (const [q, want] of [
+    ["他還有哪些沒有出貨", "customer.shipping"],
+    ["他還沒寄的有哪些", "customer.shipping"],
+    ["他未寄出的", "customer.shipping"],
+    ["他還沒包好的有哪些", "customer.shipping"],
+    ["他尚未出貨的", "customer.shipping"],
+    ["他没有出货的有哪些", "customer.shipping"],
+    ["他还没寄的", "customer.shipping"],
+    ["他什麼時候買的", "customer.payments"],
+    ["天作之合是哪筆單的", "customer.itemOrders"],
+    ["天作之合是哪張單", "customer.itemOrders"],
+    ["天作之合是那張單的", "customer.itemOrders"],
+    ["天作之合是那筆訂單的", "customer.itemOrders"],
+    ["天作之合在哪比訂單", "customer.itemOrders"],
+    ["天作之合什麼時候買的", "customer.itemOrders"],
+    ["天作之合什麽时候买的", "customer.itemOrders"],
+    ["天作之合跟哪個一起買的", "customer.itemOrders"],
+    ["天作之合哪笔订单", "customer.itemOrders"],
+    ["天作之合谁买的", "orders.byItem"],
+    ["天作之合都誰買了", "orders.byItem"],
+  ] as const)
+    assert.equal(plan(q, customer), want, q);
+});
+
+test("反查只在有商品時成立；問訂單本身照一般判斷", () => {
+  const customer = c(["customer"]);
+  assert.equal(plan("他哪筆訂單還沒付", customer), "customer.payments");
+  assert.equal(plan("他哪筆還沒出貨", customer), "customer.shipping");
+  assert.equal(plan("這筆訂單是誰買的", c(["order"], "order")), "order.items");
+  assert.match(plan("誰買的", c([], "inventory")), /^clarify:.*商品名稱/);
+  // 商品名稱原樣交給伺服器，國旗、數量、口語都拿掉；「寄生獸」不被當成「寄」。
+  const p = parseQuestion("寄生獸海報 × 2、天作之合 藝術套組 是哪筆訂單的", customer);
+  assert.deepEqual(p.state === "ready" && p.terms, ["寄生獸海報", "天作之合 藝術套組"]);
+});

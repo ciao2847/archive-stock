@@ -259,7 +259,8 @@ test("取消、空白、未知與離題", () => {
   expectState(at("今天天氣如何", ctx("inventory")), "unsupported");
   expectState(at("怎麼建立叫貨表單", ctx("procurement", ["procurement"])), "unsupported");
   expectState(at("x".repeat(501), ctx("inventory")), "unsupported");
-  expectState(at("誰買過小藍的吊飾", ctx("inventory")), "unsupported");
+  // 從商品反查訂單已開放：商品名稱原樣交給伺服器。
+  expectReady(at("誰買過小藍的吊飾", ctx("inventory")), "orders.byItem", "none");
   // 有客人、訂單或付款字眼但說不出對象：請使用者選，不交給商品搜尋。
   expectState(at("付清了嗎", ctx("inventory")), "clarify");
 });

@@ -69,6 +69,9 @@ const unsupported = (message: string): Plan => ({ state: "unsupported", message 
 
 /* ------------------------------------------------------------- 標準化 */
 
+/** 只是取消或放棄（「算了」「取消」）：回答不再沿用已選的對象。 */
+export const isCancel = (question: string) => lex.CANCEL_PATTERN.test(normalizeQuestion(question));
+
 /** NFKC、小寫、移除不可見字元、簡體單字轉正體，再做完整詞替換（異體字、錯字）。 */
 export function normalizeQuestion(question: string): string {
   const simplified = [...text.basicNormalize(question)].map((c) => lex.SIMPLIFIED_CHARS[c] ?? c).join("");
@@ -210,6 +213,8 @@ function pickAction(domain: Domain, a: Analysis, last?: Action): Pick | undefine
   const pending = /(等候|等待|待|還沒|沒|未)/.test(a.n);
   switch (domain) {
     case "customer":
+      // 「他什麼時候買的」：列出每筆訂單的下單日期與付款狀態（不是出貨日期）。
+      if (/(什麼時候|何時|哪天|哪一天|幾時|幾號)(買|訂|下單)/.test(a.n)) return "customer.payments";
       // 「什麼時候出庫的」「已經寄了哪些」：列出每筆訂單的出貨狀態與日期。
       if (f("shippedDone")) return "customer.shipping";
       if (/(現貨|有貨|在庫|庫存|存貨)/.test(a.n) || f("locations"))
@@ -317,8 +322,8 @@ function explicitDomain(a: Analysis, page?: Domain, selected = 0): Domain | Plan
   if (orderAsk && lex.ORDER_PAYMENT_LOG.test(a.n)) return unsupported("訂單的逐筆付款紀錄尚未開放；可以問「這筆訂單還差多少付款？」。");
   if (orderAsk && lex.ORDER_SOURCE.test(a.n)) return unsupported("訂單來源查詢尚未開放；可以問「這筆訂單有哪些商品？」。");
 
-  if (f("whoBought"))
-    return unsupported("目前不支援從商品反查是哪些客人買的。可以先選一位客人，再問「他買過哪些商品？」");
+  // 「這筆訂單是誰買的」問的是訂單的客人，不是反查。
+  if (f("whoBought") && !a.refs.includes("order")) return clarify(REVERSE_HINT);
 
   // 結算、帳務（「訂單尚未結算」也算帳務，不算一般訂單）。
   if (a.words.finance || f("unsettled") || f("previousPeriod") || f("settled") || (f("thisPeriod") && !a.refs.includes("procurement")))
@@ -399,6 +404,117 @@ function touchesPrivateDomain(a: Analysis) {
   );
 }
 
+/* -------------------------------------------------------------- 反查訂單 */
+
+const REVERSE_HINT = "要查哪一款商品？請說出或貼上商品名稱（可以一次貼多項），例如「天作之合 藝術套組是哪筆訂單的？」";
+/** 片段開頭與結尾的口語（「又是」「請問」「的」），不是商品名稱的一部分；分開列，免得切掉名字的尾巴（「不存在」）。 */
+const ITEM_LEAD = ["又是", "還是", "請問", "那麼", "就是", "這些", "那些", "這幾", "那幾", "東西", "商品", "項目",
+  "那", "這", "又", "還", "跟", "和", "與", "也", "都", "是", "的", "在"];
+const ITEM_TAIL = ["又是", "還是", "就是", "的", "是", "呢", "嗎", "吧", "啊", "了", "喔", "呀", "跟", "和"];
+/** 只說「商品」「東西」不是名稱。 */
+const GENERIC_ITEM = /^(商品|東西|項目|品項|款式|周邊|貨品|產品)$/;
+const trimItem = (s: string) => {
+  let out = s;
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const p of ITEM_LEAD)
+      if (out.startsWith(p) && out.length > p.length) {
+        out = out.slice(p.length).trimStart();
+        changed = true;
+      }
+    for (const p of ITEM_TAIL)
+      if (out.endsWith(p) && out.length > p.length) {
+        out = out.slice(0, -p.length).trimEnd();
+        changed = true;
+      }
+  }
+  return out;
+};
+/** 片段頭尾的面向詞（「還沒付」「已出貨」）：只拿掉頭尾，名字中間的字不動（「未來日記」）。 */
+const ITEM_FACETS = ["payment", "paidDone", "shipping", "shippedDone", "packing", "purchases", "pendingWord"] as const;
+const PICTOGRAPH = /[\p{Regional_Indicator}\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/gu;
+
+/**
+ * 反查用的商品片段。從原句切（保留換行，貼上的清單一行一項），
+ * 「× 1」、頓號、逗號都是分隔；國旗與表情符號不算名稱。
+ */
+export function itemTerms(question: string): string[] {
+  const chunks = question
+    .split(/\r?\n+/)
+    .map((line) =>
+      normalizeQuestion(line)
+        .replace(global(lex.REVERSE_LOOKUP), "\n")
+        .replace(/[×x*✕]\s*\d+\s*(個|件|張|份|組)?/g, "\n")
+        .replace(PICTOGRAPH, " "),
+    )
+    .flatMap((line) => line.split(/[\n、，,；;／]+/));
+  const terms: string[] = [];
+  for (let chunk of chunks) {
+    for (const re of [lex.GENERIC_REF, ...lex.SELECTED_REFS.map(([r]) => r), lex.ORDER_WORDS, lex.CUSTOMER_WORDS])
+      chunk = chunk.replace(global(re), " ");
+    let before = "";
+    while (before !== chunk) {
+      before = chunk;
+      chunk = chunk.replace(/\s+/g, " ").trim();
+      chunk = trimItem(chunk);
+      for (const name of ITEM_FACETS) {
+        const re = lex.FACETS[name];
+        // 單字（「寄」「欠」「沒」）不拿，免得切掉「寄生獸」這種名字的頭。
+        const drop = (m: string) => (m.length >= 2 ? "" : m);
+        chunk = chunk.replace(new RegExp(`^(${re.source})`), drop).replace(new RegExp(`(${re.source})$`), drop);
+      }
+    }
+    const bare = chunk.replace(/\s/g, "");
+    if (text.charLength(bare) < 2 || FILLER.test(bare) || /^\d+$/.test(bare) || GENERIC_ITEM.test(bare)) continue;
+    const term = [...chunk].slice(0, MAX_TERM_CHARS).join("");
+    if (!terms.includes(term)) terms.push(term);
+  }
+  return terms.slice(0, MAX_TERMS);
+}
+
+/**
+ * 「…是哪筆訂單的」「這款誰買的」「什麼時候買的」「跟哪個一起買的」：
+ * 已選客人時查這位客人的訂單；問「誰買」或沒有客人時查同庫全部訂單（只回訂單編號與客人顯示名）。
+ * 沒有商品名稱也沒有選商品時不算反查（「他哪筆訂單還沒付」照一般判斷）。
+ */
+function reverseLookup(question: string, a: Analysis, context: Context): Plan | undefined {
+  if (!lex.REVERSE_LOOKUP.test(a.n) || NEGATION.test(a.n)) return undefined;
+  // 「這筆訂單是誰買的」問的是訂單的客人：照訂單題處理。
+  if (a.refs.includes("order")) return undefined;
+  const items = itemTerms(question);
+  const selected = new Set(context.selected);
+  const product = selected.has("product") && (a.refs.includes("product") || a.genericRef || !items.length);
+  const who = lex.REVERSE_WHO.test(a.n);
+  // 只貼了一個像訂單編號的東西（「A-1024 是誰買的」）：照訂單題處理。
+  if (items.length && items.every((s) => ORDER_ID.test(s)) && !/[×x*✕]\s*\d/.test(a.n) && !a.words.product && !a.refs.includes("product"))
+    return undefined;
+  // 推薦題「這些商品是他哪筆訂單買的？」「這款商品在哪些訂單裡？」：還沒說商品，交給伺服器反問。
+  const pointed = /(這些|這幾|這項|這件)(商品|東西)|這款/.test(a.n);
+  if (!items.length && !product && !pointed) return who || /一起(買|訂)/.test(a.n) ? clarify(REVERSE_HINT) : undefined;
+  // 「這款商品在哪些訂單裡」指著商品、沒指著客人：查全部訂單。
+  const customer = a.refs.includes("customer") || (selected.has("customer") && !a.refs.includes("product"));
+  if (!who && customer) {
+    if (!selected.has("customer")) return clarify("請先在頁面選擇一位客人，或在問題裡直接說出客人名稱。");
+    return { state: "ready", action: "customer.itemOrders", subject: "selected", terms: items };
+  }
+  // 一般題：沒有商品名稱時，伺服器用頁面選取的商品。
+  return { state: "ready", action: "orders.byItem", subject: "none", terms: items };
+}
+
+/**
+ * 缺口詞也是商品名稱的一部分時（「藝術套組」「加購特典」「A12 格紋」），問的是不是查得到的事：
+ * 已選或指名客人／訂單再問付款、出貨、包貨、買了什麼；或只問現貨、庫存。
+ */
+function answerable(a: Analysis, context: Context) {
+  const f = (name: Facet) => a.facets.has(name);
+  const privateAsk = f("payment") || f("shipping") || f("shippedDone") || f("packing") || f("purchases") || f("items");
+  // 要明確指著客人或訂單（「他的…」「這筆…」）；「哪些預購還沒付清」問的是預購本身。
+  const subject = a.refs.some((r) => r === "customer" || r === "order") && context.selected.some((s) => s === "customer" || s === "order");
+  if (privateAsk && subject) return true;
+  // 「套組還剩幾個位置」「誰認走了」仍是認領缺口。
+  return !privateAsk && (f("stock") || f("empty")) && !/(空位|空著|位置|名額|認)/.test(a.n);
+}
+
 /* ------------------------------------------------------------------ 主體 */
 
 export const parseQuestion: ParseQuestion = (question, context) => {
@@ -454,10 +570,14 @@ function parseOne(question: string, context: Context): Plan {
     /(叫貨|採購|本批|這批|結單|訂貨)/.test(n) ||
     (context.page === "procurement" && context.selected.includes("procurement")) ||
     preorderForm(n);
-  for (const [re, message] of lex.GAP_PATTERNS)
-    if (re.test(n) && !(procurementAsk && re === lex.GAP_PATTERNS[0][0])) return unsupported(message);
-
   const a = analyse(n);
+  // 反查訂單（「…又是哪筆訂單的」「這款誰買的」）：商品名稱常含套組、加購等缺口詞，先認出來。
+  const reverse = reverseLookup(question, a, context);
+  const nameOk = reverse?.state === "ready" || answerable(a, context);
+  for (const [re, message, name] of lex.GAP_PATTERNS)
+    if (re.test(n) && !(procurementAsk && re === lex.GAP_PATTERNS[0][0]) && !(name && nameOk)) return unsupported(message);
+  if (reverse) return reverse;
+
   const selected = new Set<Subject>(context.selected);
   const last = context.outcome === "clarify" ? undefined : context.last;
   if (a.genericRef && !a.refs.length) {
