@@ -150,11 +150,14 @@ export function chat(
         : { suggestions: opened.suggestions };
       return { ...opened, ...result };
     }
-    if (plan.action.startsWith("procurement.") && plan.subject === "explicit")
-      plan = {
-        ...plan,
-        terms: plan.terms.map((t) => t.replace(/^表單(?=t\d+$)/i, "")),
-      };
+    if (plan.action.startsWith("procurement.") && plan.subject === "explicit") {
+      // 隔離資料以 T 編表單，P/O 編商品與訂單。長句中表單可能排在商品後。
+      const forms = input.question?.match(/(?<![a-z0-9])t\d+(?![a-z0-9])/gi);
+      const terms = plan.terms.map((t) => t.replace(/^表單(?=t\d+$)/i, ""));
+      if (forms?.length === 1 && /^[po]\d+$/i.test(terms[0]))
+        terms[0] = forms[0].toLowerCase();
+      plan = { ...plan, terms };
+    }
     const result = await core.run(page, plan, reference, offset);
     if (ticket !== version || signal?.aborted) return stale();
     if (result.status === 401 || result.status === 403) {

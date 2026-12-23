@@ -66,19 +66,20 @@ function setup() {
       },
     ],
   }));
-  const state = { customers, orders, checks: 0, revoked: false };
+  const state = { customers, orders, checks: 0, revokeOnRead: false, revoked: false };
   globalThis.m6Auth = {
     ok: true,
     role: "staff",
     inventoryOwnerId: owner,
     supabase: {
-      rpc(name) {
+      rpc(name, args) {
         return {
           abortSignal: async () => {
             if (name === "my_role") return { data: "staff" };
             assert.equal(name, "poster_search_allowed");
+            assert.deepEqual(args, { target: owner, expected_role: "staff" });
             state.checks++;
-            return state.revoked && state.checks > 1
+            return state.revoked
               ? { error: { code: "42501" } }
               : {};
           },
@@ -107,19 +108,22 @@ function setup() {
             rows = rows.slice(from, to + 1);
             return this;
           },
-          abortSignal: async () => ({ data: rows }),
+          abortSignal: async () => {
+            if (state.revokeOnRead) state.revoked = true;
+            return { data: rows };
+          },
         };
       },
     },
   };
   return state;
 }
-test("網站路由在讀取前後重驗會員，拒絕撤權與跨庫", async () => {
+test("網站路由在讀取完成後重驗會員與角色，拒絕撤權與跨庫", async () => {
   const db = setup();
-  db.revoked = true;
+  db.revokeOnRead = true;
   const res = await request({ question: "誰還沒付款" });
   assert.equal(res.status, 403);
-  assert.equal(db.checks, 2);
+  assert.equal(db.checks, 1);
   assert.ok(!(await res.json()).data);
   assert.equal((await request({ inventory: crypto.randomUUID() })).status, 403);
   assert.equal((await request({ allowed: true })).status, 400);
