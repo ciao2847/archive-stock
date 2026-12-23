@@ -1,6 +1,6 @@
 // Antigravity 真實情境題庫（qa/realistic-question-bank.json）自評用重跑器：試料直接接正式版 answer()，
-// 多輪脈絡走正式的 productionExchange。單號換成正式格式（HD-＋十碼英數，加購 -A1）。
-// 用法：node --experimental-strip-types inventory-assistant/claude/realistic-run.mts [--fail] [--gate] [--write-baseline]
+// 多輪脈絡走正式的 productionExchange。單號是正式格式（HD-＋十碼英數，加購 -A1）。
+// 用法：node --experimental-strip-types inventory-assistant/claude/realistic-run.mts [--bank=qa/xxx.json] [--fail] [--gate] [--write-baseline]
 import { readFileSync } from "node:fs";
 import { answer, type Order, type Store, type Reply } from "../../src/lib/inventory-assistant/answer.ts";
 import { searchInventory } from "../../src/lib/poster-search/service.ts";
@@ -25,6 +25,7 @@ type Fixture = {
     received?: number;
     sourceTotal?: number;
     status: string;
+    addonOf?: { orderNo: string; packageNo: string };
     items: { sku: string; name: string; quantity: number; packed: number; unitPrice: number }[];
   }[];
   forms: { id: number; title: string; currentPaidQty: number; currentUnpaidQty: number; previousQty: number | null }[];
@@ -32,34 +33,39 @@ type Fixture = {
 type Case = { id: string; category: string; input: { question: string; context?: Record<string, unknown> }; expected_intent: string };
 type Scenario = { id: string; turns: { turn: number; input: string; expected_intent: string }[] };
 
-/** 題庫用的舊式單號 → 正式格式。 */
-export const ORDER_NO: Record<string, string> = {
-  "HD-20261222-01": "HD-7A3F9C2B10",
-  "HD-20261222-02": "HD-7A3F9C2B10-A1",
+const bankArg = process.argv.find((a) => a.startsWith("--bank="))?.slice(7) ?? "qa/realistic-question-bank.json";
+export const BANK = bankArg;
+const bank = JSON.parse(readFileSync(new URL("../" + bankArg, import.meta.url), "utf8")) as {
+  fixtureSummary: Fixture;
+  cases: Case[];
+  context_scenarios: Scenario[];
 };
-const fix = (s: string) => Object.entries(ORDER_NO).reduce((t, [a, b]) => t.split(a).join(b), s);
-
-const bank = JSON.parse(
-  fix(readFileSync(new URL("../qa/realistic-question-bank.json", import.meta.url), "utf8")),
-) as { fixtureSummary: Fixture; cases: Case[]; context_scenarios: Scenario[] };
 const fx = bank.fixtureSummary;
 const now = new Date("2026-12-22T06:00:00Z");
 
-// 試料沒寫的欄位照題庫的說明補上：林小晴 c1、小晴 c2、阿明 c3/c4（A005 是 c4 的重複建檔）。
-const customerOf: Record<string, string> = { A001: "c1", A002: "c1", A003: "c3", A004: "c2", A005: "c4" };
+// 試料沒寫的欄位照題庫的說明補上：林小晴 c1、小晴 c2、阿明 c3/c4（HD-5E6F7A8B9C 是 c4 的重複建檔）。
+const FIRST = "HD-1A2B3C4D5E";
+const DUPLICATE = "HD-5E6F7A8B9C";
+const customerOf: Record<string, string> = {
+  [FIRST]: "c1",
+  "HD-2B3C4D5E6F": "c1",
+  "HD-3C4D5E6F7A": "c3",
+  "HD-4D5E6F7A8B": "c2",
+  [DUPLICATE]: "c4",
+};
 const byName = (name: string) => fx.customers.find((c) => c.name === name)!;
 const orders: Order[] = fx.orders.map((o, i) => ({
   id: "o" + (i + 1),
   orderNo: o.orderNo,
-  ...(o.orderNo.endsWith("-A1") ? { addonOf: { orderNo: o.orderNo.slice(0, -3), packageNo: "PACK-000052" } } : {}),
+  ...(o.addonOf ? { addonOf: o.addonOf } : {}),
   status: o.status,
   paid: o.paid,
   received: o.received,
   sourceTotal: o.sourceTotal,
-  createdAt: o.orderNo === "A005" ? "2026-12-20T02:00:00Z" : "2026-12-22T02:00:00Z",
+  createdAt: o.orderNo === DUPLICATE ? "2026-12-20T02:00:00Z" : "2026-12-22T02:00:00Z",
   shippedAt: o.status === "shipped" ? "2026-12-21T03:00:00Z" : null,
-  discount: o.orderNo === "A001" ? 50 : 0,
-  shippingIncome: o.orderNo === "A001" ? 60 : 0,
+  discount: o.orderNo === FIRST ? 50 : 0,
+  shippingIncome: o.orderNo === FIRST ? 60 : 0,
   customer: fx.customers.find((c) => c.id === customerOf[o.orderNo]) ?? byName(o.customer),
   items: o.items,
 }));
