@@ -400,3 +400,62 @@ test("倒裝的「誰買」：買字、誰字在名稱前後都認得，名稱�
   assert.match(lines, /A006 · 小晴/);
   assert.doesNotMatch(lines, /A007/);
 });
+
+/* ------------------------------------------------------------- 盲測 14 項（Antigravity） */
+
+test("「下單」分意圖：清單裡的「12/22 下單」與「有誰下單」是查詢，要助理去下單才是寫入", () => {
+  const none = c([], "inventory");
+  assert.equal(plan("波奇塔鑰匙圈有誰下單", none), "orders.byItem");
+  assert.equal(plan("電次海報 → HD-1A2B3C4D5E · 小晴 · 2026/12/22 下單 · 待付款 幫我看還差多少錢", none), "order.balance");
+  assert.equal(plan("波奇塔鑰匙圈 → HD-2B3C4D5E6F · 小晴 · 2026/12/22 下單 · 已付款 · 訂單包貨中 這筆包到哪了", none), "order.packing");
+  assert.notEqual(plan("幫我看誰下單了", none).startsWith("unsupported:助理只能查詢"), true);
+  for (const q of ["幫我下單", "我要下單電次海報", "替小晴下單", "下單給小晴", "請幫他下一筆訂單"])
+    assert.match(plan(q, none), /^unsupported:助理只能查詢/, q);
+});
+
+test("取消片語組合也清掉對象", async (t) => {
+  for (const q of ["不用了先取消", "那就算了", "先不要了", "不用了吧", "我不查了", "算了啦"])
+    assert.match(plan(q, c(["order"], "order")), /^clarify:已停止這一題/, q);
+  const ask = chat(t);
+  await ask("賴瑞買了什麼東西");
+  assert.equal((await ask("不用了先取消")).subject, undefined);
+  assert.notEqual((await ask("他還有哪些沒有出貨")).state, "ok");
+});
+
+test("貼未付款清單行：括號裡的單號不搶客人意圖", () => {
+  const none = c([], "inventory");
+  assert.equal(plan("阿明：1 筆（HD-3C4D5E6F7A），共 100 元 這個客人之前還買了什麼", none), "customer.purchases");
+  assert.equal(plan("美玲：1 筆（HD-7A3F9C2B10），共 500 元 他還有其他未出貨的嗎", none), "customer.shipping");
+  // 包貨追加的括號（原訂單）也不搶本單。
+  const p = parseQuestion("HD-7A3F9C2B10-A1（包貨追加：原訂單 HD-7A3F9C2B10、包裹 PKG-01） 包好了沒", none);
+  assert.deepEqual(p.state === "ready" && [p.action, p.terms], ["order.packing", ["hd-7a3f9c2b10-a1"]]);
+});
+
+test("誰買的剩餘缺口：標籤、品類、SKU 倒裝、量詞、排除句、貼卡片行", async () => {
+  const none = c([], "inventory");
+  const terms = (q: string) => {
+    const p = parseQuestion(q, none);
+    return p.state === "ready" ? [p.action, ...p.terms] : [p.state];
+  };
+  assert.deepEqual(terms("有買電次金屬標籤吊飾的是哪位"), ["orders.byItem", "電次金屬標籤吊飾"]);
+  assert.deepEqual(terms("訂過電次海報的有哪幾筆單"), ["orders.byItem", "電次海報"]);
+  assert.deepEqual(terms("還有誰訂了 P1"), ["orders.byItem", "p1"]);
+  assert.deepEqual(terms("這張電次海報是誰買走的"), ["orders.byItem", "電次海報"]);
+  assert.deepEqual(terms("除了小晴以外還有誰買波奇塔鑰匙圈"), ["orders.byItem", "波奇塔鑰匙圈"]);
+  assert.deepEqual(terms("P1 電次海報 · 亮膜 · 剩 5 張 誰買過這個"), ["orders.byItem", "p1 電次海報"]);
+  // 沒有購買動詞的「有哪幾筆單」仍是查客人訂單。
+  assert.notEqual(plan("美玲有哪幾筆單", none), "orders.byItem");
+
+  // 排除句：同庫同名的客人都排除；SKU 查詢顯示完整商品名稱。
+  const r = await answer(store, { question: "除了小晴以外還有誰買天作之合 藝術套組" }, { now });
+  assert.match(r.answer!, /^（不含小晴）這項商品在訂單 HD-DB1075EE74（賴瑞）/);
+  const sku = await answer(store, { question: "還有誰訂了 K9" }, { now });
+  assert.match(sku.answer!, /「K9 天作之合 藝術套組」|訂單 HD-00000003/);
+});
+
+test("叫貨快照行的括號日期不觸發日期區間拒答", () => {
+  assert.equal(plan("「冬季預購」上一批（第 1 批，2026/12/1 結單） 裡面叫了什麼", c([], "inventory")), "procurement.previous");
+  assert.equal(plan("S-004 海報價格表特典卡（5 件） 放哪一格", c([], "inventory")), "product.locations");
+  // 真的指定日期仍回只支援上期。
+  assert.match(plan("12/1 那批叫了什麼", c([], "inventory")), /^unsupported:目前只支援/);
+});

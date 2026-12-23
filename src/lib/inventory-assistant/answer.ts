@@ -14,6 +14,7 @@ import {
   type Domain,
 } from "./contract.ts";
 import {
+  EXCLUDED,
   isCancel,
   normalizeQuestion,
   parseQuestion,
@@ -504,7 +505,15 @@ async function report(
       store.orders(),
       store.customers(),
     ]);
-    return { ...base, ...byItem(orders, terms, everyone, undefined), source: "有效訂單明細" };
+    // 「除了小晴以外還有誰買」：同名的客人都排除（只比對同庫的名稱與暱稱）。
+    const skip = normalizeQuestion(question).match(EXCLUDED)?.[1];
+    const excluded = skip
+      ? new Set(everyone.filter((c) => [c.name, c.nickname ?? ""].some((k) => k && norm(k) === norm(skip))).map((c) => c.id))
+      : new Set<string>();
+    const rows = orders.filter((o) => !o.customer || !excluded.has(o.customer.id));
+    const result = byItem(rows, terms, everyone, undefined);
+    if (excluded.size && result.answer) result.answer = `（不含${skip}）` + result.answer;
+    return { ...base, ...result, source: "有效訂單明細" };
   }
   if (action === "finance.history") {
     const { start, end } = previousPeriod(now);
@@ -789,16 +798,21 @@ function byItem(
         item = term.slice(cut + 1).trim() || term;
       }
     }
-    return {
-      term,
-      hits: rows.filter((o) => linesOf(o).some((l) => lineMatches(l, item))),
-      item,
-    };
+    const hits = rows.filter((o) => linesOf(o).some((l) => lineMatches(l, item)));
+    // 用 SKU 或簡稱查（「p1」「K1」）：顯示對到的完整商品（「P1 電次海報」）。
+    const shown = hits.flatMap(linesOf).filter((l) => lineMatches(l, item)).map(productLabel);
+    const same = shown.length > 0 && shown.every((x) => x === shown[0]);
+    const skuOnly = !/\p{Script=Han}/u.test(item);
+    const label =
+      same && (skuOnly || itemKey(shown[0]) === itemKey(term))
+        ? shown[0].replace(PICTOGRAPH, "").trim()
+        : term;
+    return { term: label, hits, item };
   });
   const matched = [...new Set(found.flatMap((f) => f.hits))].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt),
   );
-  const quoted = terms.map((t) => `「${t}」`).join("、");
+  const quoted = found.map((f) => `「${f.term}」`).join("、");
   const prefix = who ? `${who}的` : "";
   if (!matched.length)
     return {

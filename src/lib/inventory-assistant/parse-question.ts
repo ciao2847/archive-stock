@@ -416,7 +416,7 @@ function touchesPrivateDomain(a: Analysis) {
 
 const REVERSE_HINT = "要查哪一款商品？請說出或貼上商品名稱（可以一次貼多項），例如「天作之合 藝術套組是哪筆訂單的？」";
 /** 片段開頭與結尾的口語（「又是」「請問」「的」），不是商品名稱的一部分；分開列，免得切掉名字的尾巴（「不存在」）。 */
-const ITEM_LEAD = ["又是", "還是", "請問", "那麼", "就是", "這些", "那些", "這幾", "那幾", "東西", "商品", "項目",
+const ITEM_LEAD = ["這張", "那張", "這件", "那件", "這份", "那份", "這組", "那組", "這隻", "那隻", "又是", "還是", "請問", "那麼", "就是", "這些", "那些", "這幾", "那幾", "東西", "商品", "項目",
   "那", "這", "又", "還", "跟", "和", "與", "也", "都", "是", "的", "在", "了"];
 const ITEM_TAIL = ["又是", "還是", "就是", "的", "是", "呢", "嗎", "吧", "啊", "了", "喔", "呀", "跟", "和", "有", "還", "也", "都"];
 /** 只說「商品」「東西」不是名稱。 */
@@ -449,10 +449,18 @@ const PICTOGRAPH = /[\p{Regional_Indicator}\p{Extended_Pictographic}\u{FE0F}\u{2
 export function itemTerms(question: string): string[] {
   const chunks = question
     .split(/\r?\n+/)
+    .map((line) => {
+      const n = normalizeQuestion(line).replace(lex.ANSWER_NOTES, " ").replace(EXCLUDED, " ");
+      // 貼回的商品卡片或清單行（「P1 電次海報 · 亮膜 · 剩 5 張 誰買過這個」）：名稱是第一段，問法在最後一段。
+      if (!n.includes("·")) return n;
+      const parts = n.split("·");
+      return parts[0] + "\n" + lex.PASTED_STATUS.reduce((t, re) => t.replace(re, " "), parts[parts.length - 1]);
+    })
     .map((line) =>
-      normalizeQuestion(line)
+      line
         .replace(global(lex.REVERSE_LOOKUP), "\n")
         .replace(lex.WHO_WORD, "\n")
+        .replace(/(的)?(有)?(哪幾|哪些)(筆|張)(訂)?單/g, "\n")
         .replace(/[×x*✕]\s*\d+\s*(個|件|張|份|組)?/g, "\n")
         .replace(PICTOGRAPH, " "),
     )
@@ -491,9 +499,15 @@ export function itemTerms(question: string): string[] {
 const whoBuys = (a: Analysis) =>
   lex.BUY_WORD.test(a.n) && new RegExp(lex.WHO_WORD.source).test(a.n) && !a.facets.has("today") && !/(最多|排行|前十|前幾名|大戶)/.test(a.n);
 
+/** 「除了小晴以外還有誰買…」：排除的客人由伺服器處理，不是商品名稱。 */
+export const EXCLUDED = /除了?\s*([^，,。]{1,20}?)\s*(以外|之外|外)/;
+
 function reverseLookup(question: string, a: Analysis, context: Context): Plan | undefined {
   const inverted = whoBuys(a);
-  if ((!lex.REVERSE_LOOKUP.test(a.n) && !inverted) || NEGATION.test(a.n)) return undefined;
+  // 「訂過電次海報的有哪幾筆單」：有購買動詞又問哪幾筆單，也是反查（「美玲有哪幾筆單」沒有購買動詞，不算）。
+  const orderList = /(哪幾|哪些)(筆|張)(訂)?單/.test(a.n) && lex.BUY_WORD.test(a.n);
+  if (!lex.REVERSE_LOOKUP.test(a.n) && !inverted && !orderList) return undefined;
+  if (NEGATION.test(a.n.replace(EXCLUDED, " ")) || (EXCLUDED.test(a.n) && !inverted && !lex.REVERSE_WHO.test(a.n))) return undefined;
   // 「這筆訂單是誰買的」問的是訂單的客人：照訂單題處理。
   if (a.refs.includes("order")) return undefined;
   const items = itemTerms(question);
@@ -501,7 +515,14 @@ function reverseLookup(question: string, a: Analysis, context: Context): Plan | 
   const product = selected.has("product") && (a.refs.includes("product") || a.genericRef || !items.length);
   const who = inverted || lex.REVERSE_WHO.test(a.n);
   // 只貼了一個像訂單編號的東西（「A-1024 是誰買的」）：照訂單題處理。
-  if (items.length && items.every((s) => ORDER_ID.test(s)) && !/[×x*✕]\s*\d/.test(a.n) && !a.words.product && !a.refs.includes("product"))
+  // 問「誰買／誰訂」時短編號是商品 SKU（「還有誰訂了 P1」）；正式 HD 單號一定是訂單。
+  if (
+    items.length &&
+    items.every((s) => isHdOrder(s) || (ORDER_ID.test(s) && !inverted)) &&
+    !/[×x*✕]\s*\d/.test(a.n) &&
+    !a.words.product &&
+    !a.refs.includes("product")
+  )
     return undefined;
   // 推薦題「這些商品是他哪筆訂單買的？」「這款商品在哪些訂單裡？」：還沒說商品，交給伺服器反問。
   const pointed = /(這些|這幾|這項|這件)(商品|東西)|這款/.test(a.n);
@@ -546,8 +567,17 @@ function previousPeriodRange(n: string) {
  * 只在有「·」（回答清單的分隔）時處理，一般問句不動。
  */
 function cleanPasted(n: string) {
-  if (!n.includes("·")) return n;
-  let out = n;
+  const noted = n.replace(lex.ANSWER_NOTES, " ");
+  // 「阿明：1 筆（HD-…），共 100 元」是未付款清單的一行：括號裡的單號只是說明，問的是這位客人。
+  if (!noted.includes("·")) {
+    if (!/[:：]\s*\d+\s*筆/.test(noted)) return noted;
+    // 只拿掉這一行的說明（括號、筆數、金額），後面的問法（「他還有其他未出貨的嗎」）不動。
+    return noted
+      .replace(/[（(][^）)]*[）)]/g, " ")
+      .replace(/[:：]\s*\d+\s*筆/, " ")
+      .replace(/[，,]?\s*共\s*\d[\d,]*(\.\d+)?\s*元/, " ");
+  }
+  let out = noted;
   for (const re of lex.PASTED_STATUS) out = out.replace(re, " ");
   return out.replace(/·/g, " ");
 }
