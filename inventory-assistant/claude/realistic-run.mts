@@ -167,11 +167,14 @@ export async function run() {
 
 /**
  * CI 門檻：
- * - 總通過率不得低於基準（realistic-baseline.json）；
+ * - 總通過率不得低於該題庫的基準（正式題庫 realistic-baseline.json，其他題庫 realistic-baseline.<名稱>.json，
+ *   例如 qa/realistic-round2-bank.json → realistic-baseline.round2.json）；
  * - 真缺口（GAP-*）攔截必須 100%。
  * --write-baseline 以這次結果更新基準（題庫增修或修好題目後由人確認再提交）。
  */
-const BASELINE = new URL("./realistic-baseline.json", import.meta.url);
+const bankName = bankArg.replace(/^.*\//, "").replace(/^realistic-/, "").replace(/-?bank\.json$|\.json$/, "");
+const BASELINE_FILE = bankName === "question" ? "realistic-baseline.json" : `realistic-baseline.${bankName}.json`;
+const BASELINE = new URL("./" + BASELINE_FILE, import.meta.url);
 type Baseline = { total: number; pass: number; rate: number; failing: string[] };
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -201,7 +204,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (process.argv.includes("--gate")) {
     const errors: string[] = [];
     const base = existsSync(BASELINE) ? (JSON.parse(read(BASELINE, "utf8")) as Baseline) : undefined;
-    if (!base) errors.push("找不到 realistic-baseline.json，請先以 --write-baseline 建立基準。");
+    if (!base) errors.push(`找不到 ${BASELINE_FILE}，請先以 --write-baseline 建立基準。`);
     else {
       if (rate < base.rate) errors.push(`總通過率退步：${rate}% < 基準 ${base.rate}%`);
       const regressed = failing.filter((r) => !base.failing.includes(r.id)).map((r) => r.id);
@@ -213,7 +216,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (summary)
       appendFileSync(
         summary,
-        ["## 庫藏助理真實情境題庫", "", "```", ...lines, "```", "", ...(errors.length ? errors.map((e) => `- ❌ ${e}`) : ["- ✅ 通過門檻"]),
+        [`## 庫藏助理真實情境題庫（${bankArg}）`, "", "```", ...lines, "```", "", ...(errors.length ? errors.map((e) => `- ❌ ${e}`) : ["- ✅ 通過門檻"]),
           ...failing.map((r) => `- ✖ ${r.id}「${r.q}」預期 ${r.expect} → ${r.got}`), ""].join("\n"),
       );
     if (errors.length) {

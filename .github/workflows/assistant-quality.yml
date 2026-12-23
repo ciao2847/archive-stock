@@ -36,3 +36,5 @@ jobs:
         run: node --test inventory-assistant/codex/*.test.mjs
       - name: Realistic question bank gate
         run: node --experimental-strip-types inventory-assistant/claude/realistic-run.mts --gate
+      - name: Realistic question bank gate (round 2 blind test)
+        run: node --experimental-strip-types inventory-assistant/claude/realistic-run.mts --bank=qa/realistic-round2-bank.json --gate

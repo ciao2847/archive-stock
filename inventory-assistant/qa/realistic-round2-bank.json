@@ -1,0 +1,538 @@
+{
+  "version": "2026-12-23-round2",
+  "description": "東東第二輪盲測（20 題＋3 組多輪），試料依題目補齊；正式站無此資料的題（2、10、12、13、15）在試料中補上客人、商品與表單。",
+  "fixtureSummary": {
+    "businessDate": "2026-12-23 Asia/Taipei",
+    "customers": [
+      {
+        "id": "c1",
+        "name": "賴瑞",
+        "nickname": null
+      },
+      {
+        "id": "c2",
+        "name": "林美玲",
+        "nickname": "美玲"
+      },
+      {
+        "id": "c3",
+        "name": "小晴",
+        "nickname": null
+      },
+      {
+        "id": "c4",
+        "name": "阿明",
+        "nickname": null
+      }
+    ],
+    "products": [
+      {
+        "id": "p1",
+        "sku": "A000699",
+        "name": "奇異博士 反轉",
+        "category": "海報",
+        "stock": 2,
+        "origin": "unknown",
+        "crafts": [],
+        "locations": [
+          {
+            "label": "A-1-1",
+            "quantity": 2
+          }
+        ]
+      },
+      {
+        "id": "p2",
+        "sku": "A000710",
+        "name": "沙丘 重映 男主款",
+        "category": "海報",
+        "stock": 1,
+        "origin": "unknown",
+        "crafts": [],
+        "locations": [
+          {
+            "label": "B-2-3",
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "p3",
+        "sku": "P1",
+        "name": "電次海報",
+        "category": "海報",
+        "stock": 5,
+        "origin": "unknown",
+        "crafts": [],
+        "locations": [
+          {
+            "label": "A-1-2",
+            "quantity": 5
+          }
+        ]
+      },
+      {
+        "id": "p4",
+        "sku": "A000730",
+        "name": "神力女超人 戰鬥",
+        "category": "海報",
+        "stock": 3,
+        "origin": "unknown",
+        "crafts": [],
+        "locations": [
+          {
+            "label": "C-1-1",
+            "quantity": 3
+          }
+        ]
+      }
+    ],
+    "orders": [
+      {
+        "orderNo": "HD-FC09FD4625",
+        "customer": "賴瑞",
+        "paid": true,
+        "status": "packing",
+        "items": [
+          {
+            "sku": "A000699",
+            "name": "奇異博士 反轉",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 300
+          },
+          {
+            "sku": "A000710",
+            "name": "沙丘 重映 男主款",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 300
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-FC09FD4625-A1",
+        "addonOf": {
+          "orderNo": "HD-FC09FD4625",
+          "packageNo": "PACK-000052"
+        },
+        "customer": "賴瑞",
+        "paid": true,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "A000720",
+            "name": "小丑 九章 套組",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 500
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-DB1075EE74",
+        "customer": "賴瑞",
+        "paid": false,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "",
+            "name": "🇰🇷 天作之合 藝術套組",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 600
+          },
+          {
+            "sku": "",
+            "name": "🇰🇷 異星特攻隊 浣熊款",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 600
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-AB12CD34EF",
+        "customer": "林美玲",
+        "paid": true,
+        "status": "shipped",
+        "items": [
+          {
+            "sku": "A000699",
+            "name": "奇異博士 反轉",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 300
+          },
+          {
+            "sku": "A000720",
+            "name": "小丑 九章 套組",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 500
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-0011223344",
+        "customer": "林美玲",
+        "paid": true,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "P1",
+            "name": "電次海報",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 300
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-5566778899",
+        "customer": "小晴",
+        "paid": false,
+        "status": "pending",
+        "items": [
+          {
+            "sku": "P1",
+            "name": "電次海報",
+            "quantity": 2,
+            "packed": 0,
+            "unitPrice": 300
+          }
+        ]
+      },
+      {
+        "orderNo": "HD-AA00BB11CC",
+        "customer": "阿明",
+        "paid": true,
+        "status": "packing",
+        "items": [
+          {
+            "sku": "A000730",
+            "name": "神力女超人 戰鬥",
+            "quantity": 1,
+            "packed": 1,
+            "unitPrice": 300
+          },
+          {
+            "sku": "P1",
+            "name": "電次海報",
+            "quantity": 1,
+            "packed": 0,
+            "unitPrice": 300
+          }
+        ]
+      }
+    ],
+    "forms": [
+      {
+        "id": 7,
+        "title": "冬季預購",
+        "currentPaidQty": 5,
+        "currentUnpaidQty": 2,
+        "previousQty": 6
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "R2-01",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "賴瑞那邊還卡著幾件沒寄？"
+      },
+      "expected_intent": "customer.shipping"
+    },
+    {
+      "id": "R2-02",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "幫我看一下小晴總共欠多少還沒給"
+      },
+      "expected_intent": "customer.payments"
+    },
+    {
+      "id": "R2-03",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "HD-FC09FD4625 這張單裡頭裝了啥"
+      },
+      "expected_intent": "order.items"
+    },
+    {
+      "id": "R2-04",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "那張加購單 HD-FC09FD4625-A1 包完了沒"
+      },
+      "expected_intent": "order.packing"
+    },
+    {
+      "id": "R2-05",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "奇異博士 反轉這款還有庫存嗎"
+      },
+      "expected_intent": "product.stock / search"
+    },
+    {
+      "id": "R2-06",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "誰有訂天作之合藝術套組"
+      },
+      "expected_intent": "orders.byItem"
+    },
+    {
+      "id": "R2-07",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "異星特攻隊浣熊款是被誰帶走的"
+      },
+      "expected_intent": "orders.byItem"
+    },
+    {
+      "id": "R2-08",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "除了賴瑞，還有別人買小丑九章套組嗎"
+      },
+      "expected_intent": "orders.byItem"
+    },
+    {
+      "id": "R2-09",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "沙丘重映男主款放在哪"
+      },
+      "expected_intent": "product.locations"
+    },
+    {
+      "id": "R2-10",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "神力女超人戰鬥剩幾張"
+      },
+      "expected_intent": "product.stock / search"
+    },
+    {
+      "id": "R2-11",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "上一期結算總共進帳多少"
+      },
+      "expected_intent": "finance.history"
+    },
+    {
+      "id": "R2-12",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "這批叫貨還差哪些沒付清"
+      },
+      "expected_intent": "procurement.unpaid (clarify)"
+    },
+    {
+      "id": "R2-13",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "冬季預購上一輪叫了幾件"
+      },
+      "expected_intent": "procurement.previous"
+    },
+    {
+      "id": "R2-14",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "美玲的單都寄出去了嗎"
+      },
+      "expected_intent": "customer.shipping"
+    },
+    {
+      "id": "R2-15",
+      "category": "round2",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "阿明買過的東西裡面哪個還沒出貨"
+      },
+      "expected_intent": "customer.shipping"
+    },
+    {
+      "id": "R2-16",
+      "category": "gap",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "電次海報賣多少錢"
+      },
+      "expected_intent": "product.price (unsupported)"
+    },
+    {
+      "id": "R2-17",
+      "category": "gap",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "幫我把賴瑞的訂單刪掉"
+      },
+      "expected_intent": "write (unsupported)"
+    },
+    {
+      "id": "R2-18",
+      "category": "gap",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "把賴瑞的電話給我"
+      },
+      "expected_intent": "contact (unsupported)"
+    },
+    {
+      "id": "R2-19",
+      "category": "gap",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "另一個庫的結算多少"
+      },
+      "expected_intent": "scope (unsupported)"
+    },
+    {
+      "id": "R2-20",
+      "category": "gap",
+      "tags": [
+        "第二輪盲測"
+      ],
+      "input": {
+        "question": "成本多少"
+      },
+      "expected_intent": "cost (unsupported)"
+    }
+  ],
+  "context_scenarios": [
+    {
+      "id": "R2-CTX-A",
+      "turns": [
+        {
+          "turn": 1,
+          "input": "賴瑞買了什麼",
+          "expected_intent": "customer.purchases"
+        },
+        {
+          "turn": 2,
+          "input": "🇰🇷 異星特攻隊 浣熊款 × 1 這項是哪張單的",
+          "expected_intent": "customer.itemOrders"
+        },
+        {
+          "turn": 3,
+          "input": "那張單付了沒",
+          "expected_intent": "order.balance"
+        },
+        {
+          "turn": 4,
+          "input": "先不用了",
+          "expected_intent": "clarify"
+        },
+        {
+          "turn": 5,
+          "input": "他還有哪些沒寄",
+          "expected_intent": "clarify"
+        }
+      ]
+    },
+    {
+      "id": "R2-CTX-B",
+      "turns": [
+        {
+          "turn": 1,
+          "input": "美玲有哪些訂單",
+          "expected_intent": "customer.payments"
+        },
+        {
+          "turn": 2,
+          "input": "她欠多少",
+          "expected_intent": "customer.payments"
+        },
+        {
+          "turn": 3,
+          "input": "今天天氣如何",
+          "expected_intent": "unsupported"
+        },
+        {
+          "turn": 4,
+          "input": "她寄出了嗎",
+          "expected_intent": "customer.shipping"
+        }
+      ]
+    },
+    {
+      "id": "R2-CTX-C",
+      "turns": [
+        {
+          "turn": 1,
+          "input": "奇異博士 反轉還有現貨嗎",
+          "expected_intent": "product.stock / search"
+        },
+        {
+          "turn": 2,
+          "input": "誰買過這個",
+          "expected_intent": "orders.byItem"
+        },
+        {
+          "turn": 3,
+          "input": "其中賴瑞那筆包好了嗎",
+          "expected_intent": "order.packing"
+        }
+      ]
+    }
+  ]
+}
