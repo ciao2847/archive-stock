@@ -55,8 +55,10 @@ chmod a-w "$Q"
 # 3. 跑題
 R="$REPORT/results.json"
 (cd "$WT" && $NODE inventory-assistant/claude/realistic-run.mts --bank="$Q" --fail --json="$R" > "$REPORT/evaluate.log") || die "跑題失敗"
+[ -s "$R" ] || die "跑題沒有產生結果檔（看 evaluate.log）"
 total=$(node -e 'console.log(require(process.argv[1]).total)' "$R")
 pass=$(node -e 'console.log(require(process.argv[1]).pass)' "$R")
+[[ "$total" =~ ^[0-9]+$ && "$pass" =~ ^[0-9]+$ && "$total" -ge 20 ]] || die "跑題結果不完整（total=$total pass=$pass）"
 failed=$((total - pass))
 if [ "$failed" -eq 0 ]; then
   (cd "$WT" && $NODE scripts/daily-blind/summary.mts --questions="$Q" --initial="$R") > "$REPORT/summary.md"

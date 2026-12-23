@@ -184,7 +184,8 @@ const BASELINE_FILE = bankName === "question" ? "realistic-baseline.json" : `rea
 const BASELINE = new URL("./" + BASELINE_FILE, import.meta.url);
 type Baseline = { total: number; pass: number; rate: number; failing: string[] };
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// 路徑有空格時 import.meta.url 會編碼成 %20，要用 pathToFileURL 比對。
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { readFileSync: read, writeFileSync, appendFileSync, existsSync } = await import("node:fs");
   const results = await run();
   const groups = new Map<string, { pass: number; total: number }>();
