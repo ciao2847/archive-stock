@@ -51,7 +51,11 @@ export function StallOrderEditor({
     element?.showModal();
     return () => element?.close();
   }, []);
-  function update(productId: string, changes: Partial<StallOrderItem>) {
+  function update(
+    productId: StallOrderItem["productId"],
+    changes: Partial<StallOrderItem>,
+  ) {
+    if (!productId) return;
     setItems((current) =>
       current.map((item) =>
         item.productId === productId ? { ...item, ...changes } : item,

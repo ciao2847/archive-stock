@@ -195,7 +195,7 @@ export function StallOrderHistory({
             name: item.name,
             quantity: item.quantity,
             amount: money(item.unitPrice * item.quantity),
-            description: item.sku,
+            description: item.productId ? item.sku : "手動輸入",
           }))}
           total={money(selected.total)}
         />
@@ -212,32 +212,36 @@ export function StallOrderHistory({
         </strong>
         <div className={styles.actions}>
           {selected.settled && <span className="pill">已納入結算</span>}
-          {selected.status === "packed" && !selected.settled && (
-            <>
-              <button
-                type="button"
-                className="outline"
-                disabled={loading || Boolean(busyId)}
-                onClick={() => {
-                  setEditing(selected);
-                  setNotice("");
-                  setActionError("");
-                }}
-              >
-                <Pencil size={15} />
-                編輯訂單
-              </button>
-              <button
-                type="button"
-                className="outline"
-                disabled={loading || Boolean(busyId)}
-                onClick={() => void cancel(selected)}
-              >
-                <RotateCcw size={15} />
-                {busyId === selected.id ? "復原中…" : "撤銷並復原"}
-              </button>
-            </>
-          )}
+          {selected.status === "packed" &&
+            !selected.settled &&
+            (selected.items.some((item) => !item.productId) ? (
+              <span>含手動品項，無法透過掃碼功能編輯或撤銷</span>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="outline"
+                  disabled={loading || Boolean(busyId)}
+                  onClick={() => {
+                    setEditing(selected);
+                    setNotice("");
+                    setActionError("");
+                  }}
+                >
+                  <Pencil size={15} />
+                  編輯訂單
+                </button>
+                <button
+                  type="button"
+                  className="outline"
+                  disabled={loading || Boolean(busyId)}
+                  onClick={() => void cancel(selected)}
+                >
+                  <RotateCcw size={15} />
+                  {busyId === selected.id ? "復原中…" : "撤銷並復原"}
+                </button>
+              </>
+            ))}
         </div>
       </div>
     </article>

@@ -237,3 +237,77 @@ test("stall edit validation rejects duplicate products, fractional units and mor
     false,
   );
 });
+
+test("ORDER-000064 includes manual lines without counting them twice", async () => {
+  const ownerId = "96732d7f-27ba-480a-9f41-c3ea131d0c06";
+  const line = {
+    id: "manual",
+    order_id: id,
+    product_id: null,
+    manual_name: "臨時海報",
+    quantity: 1,
+    unit_price: "12506.00",
+  };
+  globals.stallAuth = {
+    ok: true,
+    role: "staff",
+    inventoryOwnerId: ownerId,
+    supabase: {
+      async rpc(name: string, args: unknown) {
+        assert.equal(name, "find_stall_orders");
+        assert.deepEqual(args, {
+          p_owner_id: ownerId,
+          p_query: "ORDER-000064",
+          p_status: "all",
+          p_page: 1,
+        });
+        return {
+          data: {
+            orders: [{ id, orderNo: "ORDER-000064", total: 12506, items: [] }],
+            total: 1,
+          },
+        };
+      },
+      from(table: string) {
+        assert.equal(table, "order_items");
+        return {
+          select() {
+            return this;
+          },
+          in(column: string, ids: string[]) {
+            assert.equal(column, "order_id");
+            assert.deepEqual(ids, [id]);
+            return this;
+          },
+          is(column: string, value: unknown) {
+            assert.equal(column, "product_id");
+            assert.equal(value, null);
+            return this;
+          },
+          async order() {
+            return { data: [line, line] };
+          },
+        };
+      },
+    },
+  };
+  const response = await list.GET(
+    new Request(
+      `http://localhost:3000/api/checkout/orders?ownerId=${ownerId}&query=ORDER-000064&start=&end=&status=all&page=1`,
+    ),
+  );
+  assert.equal(response.status, 200);
+  const { data } = await response.json();
+  assert.equal(data.orders[0].total, 12506);
+  assert.deepEqual(data.orders[0].items, [
+    {
+      id: "manual",
+      productId: null,
+      name: "臨時海報",
+      sku: "",
+      quantity: 1,
+      unitPrice: 12506,
+      stock: null,
+    },
+  ]);
+});

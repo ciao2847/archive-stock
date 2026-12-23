@@ -60,12 +60,12 @@ export const stallOrderEditSchema = stallOrderActionSchema
 
 export type StallOrderItem = {
   id: string;
-  productId: string;
+  productId: string | null;
   sku: string;
   name: string;
   quantity: number;
   unitPrice: number;
-  stock: number;
+  stock: number | null;
 };
 export type StallOrder = {
   id: string;
