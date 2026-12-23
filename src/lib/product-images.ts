@@ -5,6 +5,7 @@ const BUCKET = "product-images";
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
 const CACHE_TTL_MS = 55 * 60 * 1000;
 const CACHE_PREFIX = "archive-stock:signed-image:";
+export const SIGN_BATCH_SIZE = 500;
 
 type CachedUrl = { url: string; expiresAt: number };
 
@@ -62,18 +63,27 @@ export async function getSignedImageUrls(
     else missing.push(path);
   }
 
-  if (missing.length) {
-    const { data, error } = await supabase.storage
-      .from(BUCKET)
-      .createSignedUrls(missing, SIGNED_URL_TTL_SECONDS);
-    if (error) throw error;
+  // Storage signs at most 1000 paths per request and rejects the whole batch
+  // above that, so sign in chunks.
+  const chunks: string[][] = [];
+  for (let start = 0; start < missing.length; start += SIGN_BATCH_SIZE)
+    chunks.push(missing.slice(start, start + SIGN_BATCH_SIZE));
+  const results = await Promise.all(
+    chunks.map(async (chunk) => {
+      const { data, error } = await supabase.storage
+        .from(BUCKET)
+        .createSignedUrls(chunk, SIGNED_URL_TTL_SECONDS);
+      if (error) throw error;
+      return { chunk, data };
+    }),
+  );
+  for (const { chunk, data } of results)
     data.forEach((result, index) => {
       if (!result.signedUrl) return;
-      const path = missing[index];
+      const path = chunk[index];
       urls.set(path, result.signedUrl);
       cacheUrl(path, result.signedUrl);
     });
-  }
 
   return urls;
 }

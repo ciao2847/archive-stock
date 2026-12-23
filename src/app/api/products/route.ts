@@ -93,9 +93,11 @@ export async function GET() {
     await Promise.all([
       timing.measure(
         "images",
-        getSignedImageUrls(auth.supabase, imagePaths).catch(
-          () => new Map<string, string>(),
-        ),
+        getSignedImageUrls(auth.supabase, imagePaths).catch((error) => {
+          // Products still load without images; keep the cause visible.
+          console.error("GET /api/products: signing images failed", error);
+          return new Map<string, string>();
+        }),
       ),
       others,
     ]);
