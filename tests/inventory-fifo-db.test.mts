@@ -624,6 +624,11 @@ async function setupBatchTotals() {
       "supabase/migrations/20261112065254_skip_fifo_for_unfulfilled_public_orders.sql",
     ),
   );
+  await db.exec(
+    await read(
+      "supabase/migrations/20261224090000_editable_batch_quantity.sql",
+    ),
+  );
   await db.exec("set role authenticated");
   return db;
 }
@@ -720,6 +725,83 @@ test("batch totals create multiple receipts once and split opening stock without
       saveRows(db, [...snapshots, batchRow(1, 100)], 9, uid(10)),
       /cost batch list changed|inventory changed/,
     );
+  } finally {
+    await db.close();
+  }
+});
+test("inventory members correct an existing batch quantity, never below sold units", async () => {
+  const db = await setupBatchTotals();
+  try {
+    const id = await saveRows(
+      db,
+      [batchRow(10, 1000), batchRow(17, 7233.5)],
+      27,
+    );
+    await db.exec(
+      `begin;insert into public.orders(id,owner_id,order_no,status,packed_at) values('${uid(46)}','${uid(1)}','QTY-FIX','packed','2026-11-12');insert into public.order_items values('${uid(146)}','${uid(46)}','${id}',4,4,100);update public.products set stock=23 where id='${id}';commit;`,
+    );
+    let receipts = await productBatches(db, id);
+    const saved = (
+      b: (typeof receipts)[number],
+      patch: Record<string, unknown> = {},
+    ) =>
+      batchRow(b.quantity, b.total_cost, {
+        id: b.id,
+        expectedRevision: b.revision,
+        ...patch,
+      });
+    await saveRows(
+      db,
+      [saved(receipts[0]), saved(receipts[1], { quantity: 14 })],
+      20,
+      id,
+    );
+    receipts = await productBatches(db, id);
+    assert.deepEqual(
+      receipts.map((b) => [b.quantity, b.remaining]),
+      [
+        [10, 6],
+        [14, 14],
+      ],
+    );
+    assert.equal(
+      (
+        await db.query<{ stock: number }>(
+          "select stock from public.products where id=$1",
+          [id],
+        )
+      ).rows[0].stock,
+      20,
+    );
+    await assert.rejects(
+      saveRows(
+        db,
+        [saved(receipts[0], { quantity: 3 }), saved(receipts[1])],
+        13,
+        id,
+      ),
+      /batch quantity below used/,
+    );
+    await assert.rejects(
+      saveRows(
+        db,
+        [saved(receipts[0], { date: "2026-10-01" }), saved(receipts[1])],
+        20,
+        id,
+      ),
+      /existing batch identity cannot change/,
+    );
+    await saveRows(
+      db,
+      [saved(receipts[0], { quantity: 4 }), saved(receipts[1])],
+      14,
+      id,
+    );
+    assert.deepEqual(
+      (await productBatches(db, id)).map((b) => b.remaining),
+      [0, 14],
+    );
+    assert.equal((await preview(db)).product_cost, 1000);
   } finally {
     await db.close();
   }

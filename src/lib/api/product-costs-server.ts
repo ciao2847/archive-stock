@@ -7,7 +7,8 @@ export function productCostFailure(error: { message: string; code?: string }) {
     "inventory changed; reload": "庫存已變更，請重新載入後再儲存",
     "split quantity mismatch": "拆分後的張數合計必須等於原批次張數",
     "existing batch identity cannot change":
-      "既有批次的張數與日期不可直接修改，請使用拆分批次或新增進貨",
+      "既有批次的進貨日期不可直接修改，請使用拆分批次或新增進貨",
+    "batch quantity below used": "批次張數不可少於已售出或已調整的張數",
     "invalid product unit cost": "請輸入有效的每張成本，最多兩位小數",
     "inventory uses period costs": "此庫藏採用帳期成本，無需填寫商品成本",
     "cost batch not found": "找不到這張海報的進貨批次，請重新載入",
