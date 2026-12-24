@@ -20,6 +20,8 @@ export type BatchDraft = {
   date: string;
   notes: string;
   remaining?: number;
+  /** Units already sold or written off; an existing batch cannot drop below it. */
+  used?: number;
   locked: boolean;
 };
 const dateOf = (value = new Date()) =>
@@ -48,6 +50,7 @@ function fromBatch(batch: CostBatch): BatchDraft {
     date: dateOf(new Date(batch.received_at)),
     notes: batch.notes,
     remaining: batch.remaining,
+    used: batch.quantity - batch.remaining,
     locked: batch.locked,
   };
 }
@@ -106,11 +109,17 @@ export function useProductCostDraft(
       });
     return () => controller.abort();
   }, [ownerId, productId, retry, contextKey, initialStock]);
+  const originalQuantity = (id: string) =>
+    Number(state.originals.find((r) => r.id === id)?.quantity) || 0;
   const stock =
     state.initialStock +
     state.rows
-      .filter((r) => !r.id && !r.sourceBatchId)
-      .reduce((sum, r) => sum + (Number(r.quantity) || 0), 0);
+      .filter((r) => !r.sourceBatchId)
+      .reduce(
+        (sum, r) =>
+          sum + (Number(r.quantity) || 0) - (r.id ? originalQuantity(r.id) : 0),
+        0,
+      );
   function update(key: string, patch: Partial<BatchDraft>) {
     setState((current) => ({
       ...current,
@@ -119,7 +128,13 @@ export function useProductCostDraft(
   }
   function split(key: string) {
     const row = state.rows.find((r) => r.key === key);
-    if (!row?.id || row.locked || Number(row.quantity) < 2) return;
+    if (
+      !row?.id ||
+      row.locked ||
+      Number(row.quantity) < 2 ||
+      Number(row.quantity) !== originalQuantity(row.id)
+    )
+      return;
     const n = Math.floor(Number(row.quantity) / 2),
       total = row.totalCost.trim() ? Number(row.totalCost) : null;
     const first =
@@ -171,6 +186,10 @@ export function useProductCostDraft(
       });
       if (!parsed.success)
         throw new Error(`第 ${index + 1} 批：請確認張數、總成本及日期`);
+      if (row.id && parsed.data.quantity < (row.used ?? 0))
+        throw new Error(
+          `第 ${index + 1} 批：已售出或調整 ${row.used} 張，張數不可少於此數`,
+        );
       return parsed.data;
     });
     for (const source of state.originals) {

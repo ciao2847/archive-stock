@@ -82,7 +82,11 @@ export function ProductCostFields({
                     ? " · 既有庫存"
                     : " · 新進貨"}
               </strong>
-              {row.id && !row.locked && quantity >= 2 ? (
+              {row.id &&
+              !row.locked &&
+              quantity >= 2 &&
+              row.quantity ===
+                draft.originals.find((o) => o.id === row.id)?.quantity ? (
                 <button
                   type="button"
                   className="outline"
@@ -127,10 +131,10 @@ export function ProductCostFields({
                 <span>第 {index + 1} 批張數</span>
                 <input
                   type="number"
-                  min="1"
+                  min={Math.max(1, row.used ?? 0)}
                   step="1"
                   value={row.quantity}
-                  disabled={Boolean(row.id) || row.locked}
+                  disabled={row.locked}
                   onChange={(e) =>
                     draft.update(row.key, { quantity: e.target.value })
                   }
