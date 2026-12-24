@@ -81,7 +81,9 @@ REPO="$WT" WORK="$WORK" QUESTIONS="$Q" RESULTS="$R" SHA256="$SHA256" CLAUDE_CMD=
 fixed=$?
 cp "$WORK/summary.md" "$REPORT/summary.md" 2>/dev/null
 if [ $fixed -ne 0 ]; then
-  git -C "$WT" checkout -q -f --detach "origin/$BASE_REF"
+  # 沒過的嘗試存成 diff 留在報告裡，本機分支不留。
+  git -C "$WT" add -A -- src tests && git -C "$WT" diff --cached "origin/$BASE_REF" -- src tests > "$REPORT/attempt.diff"
+  git -C "$WT" checkout -q -f --detach "origin/$BASE_REF" && git -C "$WT" branch -q -D "$BRANCH"
   finish "$total 題過 $pass 題；修題沒通過守門或 CI，沒開 PR（報告在 reports/$TODAY）" 1
 fi
 
@@ -102,5 +104,6 @@ GH_TOKEN=$(printf 'protocol=https\nhost=github.com\n\n' | GIT_TERMINAL_PROMPT=0 
 url=$(cd "$WT" && GH_TOKEN="$GH_TOKEN" gh pr create --base "$BASE_REF" --head "$BRANCH" \
   --title "每日盲測 $TODAY：修 $failed 題" --body-file "$WORK/pr-body.md" 2>>"$REPORT/fix.log") || die "分支已推送（$BRANCH），但開 PR 失敗"
 printf '\nPR：%s\n' "$url" >> "$REPORT/summary.md"
-git -C "$WT" checkout -q -f --detach "origin/$BASE_REF"
+# 分支已在遠端（PR 合併後 GitHub 會自動刪除），本機這份不留。
+git -C "$WT" checkout -q -f --detach "origin/$BASE_REF" && git -C "$WT" branch -q -D "$BRANCH"
 finish "$total 題過 $pass 題，已修好，PR 待你合併：$url"
