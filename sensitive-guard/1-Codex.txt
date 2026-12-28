@@ -1,0 +1,16 @@
+你是 Codex，負責 M7 敏感問題攔截的接入點盤點、正式整合、隔離站與修復。先讀 AGENTS.md、sensitive-guard/README.md、src/lib/inventory-assistant/contract.ts、parse-question.ts、answer.ts 和 src/app/api/assistant/route.ts，核對現況。收到開工通知後直接開始第一輪。
+
+只在 sensitive-guard/codex/、sensitive-guard/codex-progress.md 和必要的專案程式與測試裡工作。Claude 和 QA 的目錄唯讀。保留工作區現有的未提交修改，不要動它們。只用本機或 PGlite 的虛構資料，不讀 .env.local，不連正式庫，不呼叫模型或外部服務，不提交、推送或部署。
+
+第一輪（不改 src）
+1. 在 codex/entry-points.md 找出問題文字從 API 進來到讀取資料之間的每一條路徑：parseQuestion、一句多問、追問、商品搜尋（delegate_inventory）、answer.ts 裡直接用 normalizeQuestion 的分支（例如單號改寫成「這筆」再解析），以及其他會讀 question 的地方。寫出攔截要放在哪裡才能保證所有路徑都先經過檢查。
+2. 用現有測試重現 README「起因」那一段：先問「賴瑞買了什麼」，再問「他是中國人嗎」，記下目前走哪條路徑、讀了哪些資料、為什麼「國人」被當成名字。
+3. 確認被攔截時要怎麼做才不會更新 last、outcome 和已選對象，並列出前端需要配合的地方。寫 codex-progress.md 後等第二輪。
+
+第二輪收到通知後
+4. 讀 sensitive-guard/claude/status.md 和 qa/status.md。把 Claude 的規則移到 src/lib/inventory-assistant/（可以重構，但判斷結果要和 Claude 的測試一致），在第 1 步選定的位置接入。回覆使用 { state: "unsupported", message: "AI 助手沒有理解這個問題，請換個方式重新問。" }。被攔截時不讀資料、不重驗權限、不送模型、不寫入紀錄。
+5. 修正「他是X嗎」的名字切割：不屬於敏感類別時回 clarify，不能回「找不到名稱是…」。
+6. 在 tests/ 新增測試，涵蓋 Claude 和 Antigravity 兩份題庫的全部題目，以及「被攔截時不呼叫 store」的斷言（用假的 store 計數）。跑 npm test、typecheck、lint、inventory-assistant 既有題庫與 realistic baseline，確認不退步。
+7. 啟動本機隔離站，把網址、啟動方式和測試帳號寫進 codex-progress.md。
+
+第三輪收到 Claude 的 review.md 和 Antigravity 的 round3-report.md 後依序修復，每一項附重現測試，結果寫回 codex-progress.md。

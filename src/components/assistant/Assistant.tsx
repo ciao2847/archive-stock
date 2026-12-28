@@ -19,6 +19,7 @@ import {
   type Reply,
   type RequestInput,
 } from "./AssistantReport";
+import { blockedReply, isSensitiveQuestion, SENSITIVE_MESSAGE } from "@/lib/inventory-assistant/sensitive";
 import { productionExchange } from "./production-exchange";
 import styles from "../../../styles/components/assistant/Assistant.module.scss";
 
@@ -252,6 +253,11 @@ export function Assistant({
     const text = label ?? question.trim();
     if (!text || busy || notice) return;
     const id = nextId.current++;
+    if (!input && text.length <= 500 && isSensitiveQuestion(text)) {
+      setQuestion("");
+      setTurns((all) => [...all, { id, question: text, reply: blockedReply() }]);
+      return;
+    }
     const controller = new AbortController();
     pending.current = controller;
     setTurns((all) => [...all, { id, question: text }]);
@@ -269,6 +275,11 @@ export function Assistant({
           setTurns([]);
           setQuestion("");
           setNotice(reply.message ?? "請重新開啟。");
+          return;
+        }
+        if (reply.state === "unsupported" && reply.message === SENSITIVE_MESSAGE) {
+          setSuggestions(suggestions);
+          update(id, { reply: blockedReply() });
           return;
         }
         setSuggestions(reply.suggestions);
@@ -291,6 +302,8 @@ export function Assistant({
       }
       if (!response.ok || !payload.success)
         update(id, { error: payload.error || "無法查詢，請稍後再試" });
+      else if (payload.data?.state === "unsupported" && payload.data.message === SENSITIVE_MESSAGE)
+        update(id, { reply: blockedReply() });
       else update(id, { result: payload.data });
     } catch {
       if (!controller.signal.aborted)
@@ -349,7 +362,7 @@ export function Assistant({
         )}
         {turns.map((turn) => (
           <div key={turn.id} className={styles.turn}>
-            <p className={styles.user}>{turn.question}</p>
+            {turn.question && <p className={styles.user}>{turn.question}</p>}
             <div className={styles.bot}>
               {!turn.result && !turn.error && !turn.reply && (
                 <p className={styles.thinking}>查詢中…</p>

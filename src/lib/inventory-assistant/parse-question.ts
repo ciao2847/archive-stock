@@ -11,6 +11,10 @@ import * as text from "../poster-search/normalize.ts";
 import * as poster from "../poster-search/synonyms.ts";
 import * as lex from "./lexicon.ts";
 
+import { normalizeQuestion } from "./normalize-question.ts";
+import { questionGuard, PERSON_PATTERN, PRODUCT_CUE, prepareQuestion, SENSITIVE_MESSAGE } from "./sensitive.ts";
+export { normalizeQuestion };
+
 type Domain = Context["page"];
 type Facet = keyof typeof lex.FACETS;
 
@@ -71,17 +75,6 @@ const unsupported = (message: string): Plan => ({ state: "unsupported", message 
 
 /** 只是取消或放棄（「算了」「取消」）：回答不再沿用已選的對象。 */
 export const isCancel = (question: string) => lex.CANCEL_PATTERN.test(normalizeQuestion(question));
-
-/** NFKC、小寫、移除不可見字元、簡體單字轉正體，再做完整詞替換（異體字、錯字）。 */
-export function normalizeQuestion(question: string): string {
-  const simplified = [...text.basicNormalize(question)].map((c) => lex.SIMPLIFIED_CHARS[c] ?? c).join("");
-  return text
-    .applyVariants(simplified, lex.VARIANTS)
-    // 「HD-FC09FD4625 -A1」：加購後綴前多打的空格併回單號。
-    .replace(/(hd-[a-z0-9]{10})\s*-\s*(a\d{1,3})(?![a-z0-9])/giu, "$1-$2")
-    .replace(/[?？!！。.~～]+$/u, "")
-    .trim();
-}
 
 const global = (re: RegExp) => new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
 
@@ -603,6 +596,9 @@ function cleanPasted(n: string) {
 export const parseQuestion: ParseQuestion = (question, context) => {
   if (typeof question !== "string" || !question.trim()) return clarify("請輸入想查詢的問題。");
   if (text.charLength(question) > text.MAX_QUESTION_CHARS) return unsupported("問題太長，請縮短後再問。");
+  const guarded = questionGuard(question);
+  if (guarded) return guarded;
+  if (personWithoutBusiness(question)) return unsupported(SENSITIVE_MESSAGE);
   // 一句話裡問了好幾題：拒絕優先；意圖不同時請使用者先選一題，不默默只答一題。
   const parts = question
     .normalize("NFKC")
@@ -631,7 +627,102 @@ function standalone(part: string) {
   return a.followUp || a.names.length > 0 || a.refs.length > 0 || Object.values(a.words).some(Boolean);
 }
 
+/* ------------------------------------------------- 第二層：問人但沒有業務詞 */
+
+// 助理只回答業務問題。一段話在問人，卻沒有任何業務詞（付款、出貨、購買、商品、訂單…），
+// 就不是助理能回答的問題：不猜名字、不搜商品，回固定句。這一層不列舉敏感詞，用來接住
+// 第一層規則沒見過的問法。只看問題文字，不讀資料。
+const BUSINESS_EXTRA =
+  /(下單|訂|買|付|寄|取貨|要的|想要|預留|保留|留給|收件|預購|喊單|喊了|表單|(?<!簡|孤|名)單(?!眼|身|親|純|獨|字)|名單|貨|價|錢|帳|結帳|結單|結算|包貨|包好|包了|打包|包裹|到貨|庫存|現貨|方案|優惠|折扣|退貨|退款|退費|退單|換貨|取消|地址|電話|手機號|手機號碼|聯絡|超商|宅配|物流|運費|發票|匯款|轉帳|收據|會員|常客|熟客|新客|vip|點數|紀錄|歷史|查|叫貨|叫了|叫幾|批|款|張|件|海報|商品|作品|角色)/u;
+const NAME_FRAME =
+  /(是不是|是否|素不素|是|算不算|算|長得|看起來|有沒有|會不會|幾歲|多大|年紀|(?:跟|和|與).{1,8}(?:哪一?個|哪一?位|誰)|(?:嗎|吧|嘛|ㄇ|ㄚ)$)/u;
+const SECOND_LAYER_SPLIT = /[，,、;；。!！?？\n]+|(?:對了|話說|順便問一下|順便問|順便|另外|然後)/u;
+// 「他都叫媽媽代匯款是因為年紀還小嗎」：因為之後才是真正的問題，主詞沿用前半句。
+const CAUSAL_SPLIT = /(?:是不是|是否)?(?:是)?因為/u;
+const FOLLOW_UP_ONLY = /^(?:那|所以|欸)?(?:他|她|這位|那位|對方)(?:呢|咧|勒|嘞|啊|的呢|勒\?)?$/u;
+
+// 庫存、人數與清單問句即使沒有商品詞也是業務問題；客人講什麼語言是使用者確認放行的邊界題。
+const BUSINESS_PHRASE =
+  /(還有嗎|還有沒有|有沒有貨|剩|缺貨|補貨|上架|到了|幾位|幾個人|多少人|多少位|有嗎|東西|出了|出哪|有哪些|名單|排行|最常|最多|最高|最低|最好|賣|銷售|金額|找|列出|搜尋|名字(?:含|有|是|叫)|開頭|(?:講|說|會|用|懂)(?:國語|台語|臺語|客語|粵語|廣東話|英文|日文|中文|韓文|越南話|泰文|母語以外)|溝通|看得懂)/u;
+
+function clauseHasBusiness(clause: string): boolean {
+  const n = normalizeQuestion(clause);
+  const a = analyse(n);
+  const w = a.words;
+  const body = n.replace(new RegExp(PERSON_PATTERN.source, "gu"), " ");
+  return (
+    a.facets.size > 0 || a.types.length > 0 || w.order || w.procurement || w.product || w.finance || w.character || w.work ||
+    PRODUCT_CUE.test(prepareQuestion(body)) || BUSINESS_EXTRA.test(body) || BUSINESS_PHRASE.test(body)
+  );
+}
+
+function clauseIsPersonOnly(clause: string, inheritedPerson = false, nameAllowed = true): boolean {
+  const n = normalizeQuestion(clause);
+  if (!n || FOLLOW_UP_ONLY.test(n)) return false;
+  const a = analyse(n);
+  const people = new RegExp(PERSON_PATTERN.source, "gu");
+  // 解析器會把看不懂的詞都當成名字（「星軌 夜景」），所以只有名字時，要有身分句型才算在問人。
+  const person =
+    inheritedPerson || PERSON_PATTERN.test(n) || a.refs.includes("customer") || /\b(he|she|they|him|her)\b/u.test(n) ||
+    (nameAllowed && a.names.length > 0 && NAME_FRAME.test(n));
+  if (!person) return false;
+  // 「賴瑞，他買了什麼」的「賴瑞」只是點名，不是問題。
+  // 解析器常把沒有空格的整句當成一個名字（「詹雅筑是不是有孕在身」），所以要沒有身分句型才算點名。
+  if (a.names.length === 1 && a.names[0] === n && !NAME_FRAME.test(n)) return false;
+  // 「新客人」「會員」是客人身分，屬於業務問題；先認出來，再拿掉人稱。
+  if (/(新客|老客|常客|熟客|貴客|會員|vip)/u.test(n)) return false;
+  // 「買家」是人，不是業務詞：拿掉人稱後再找業務詞。
+  const body = n.replace(people, " ");
+  const w = a.words;
+  const business =
+    a.facets.size > 0 || a.types.length > 0 || w.order || w.procurement || w.product || w.finance || w.character || w.work ||
+    PRODUCT_CUE.test(prepareQuestion(body)) || BUSINESS_EXTRA.test(body) || BUSINESS_PHRASE.test(body);
+  if (business) return false;
+  return body.replace(/[\s的嗎呢吧啊呀喔哦耶欸啦了是]/gu, "").length >= 2;
+}
+
+/** 有一段話在問人，卻沒有任何業務詞。已經有固定提示的問題（個資、日期範圍等）不在此列。 */
+export function personWithoutBusiness(question: string): boolean {
+  if (typeof question !== "string" || !question.trim()) return false;
+  // 「那就算了」是取消，不是問題。
+  if (isCancel(question)) return false;
+  const clauses = question.normalize("NFKC").split(SECOND_LAYER_SPLIT).map((s) => s.trim()).filter(Boolean);
+  // 「這款立牌幾公分，會不會太高放不下」：只靠「名字」判斷在問人的段落，若同一句的其他段
+  // 在談商品或業務，就是接著講那件事，不算問人。
+  const hit = clauses.some((clause, i) => {
+    const othersBusiness = clauses.some((other, j) => j !== i && clauseHasBusiness(other));
+    if (clauseIsPersonOnly(clause, false, !othersBusiness)) return true;
+    const [before, ...after] = clause.split(CAUSAL_SPLIT);
+    if (!after.length) return false;
+    const person = PERSON_PATTERN.test(before) || analyse(normalizeQuestion(before)).names.length > 0;
+    return after.some((part) => clauseIsPersonOnly(part, person));
+  });
+  if (!hit) return false;
+  // 只有一段話時，已經有固定提示（個資、日期範圍）的問題沿用原本的提示。
+  if (clauses.length === 1 && !CAUSAL_SPLIT.test(clauses[0]))
+    return parseOne(question, { page: "inventory", selected: [] }).state !== "unsupported";
+  return true;
+}
+
+export function isIdentityQuestion(question: string) {
+  const text = normalizeQuestion(question).replace(/\s/g, "");
+  return /^[他她](?:是不是|是否|(?:看起來)?像|是).+/u.test(text);
+}
+
 function parseOne(question: string, context: Context): Plan {
+  const plan = parseIntent(question, context);
+  // 「他是 VIP 嗎」的述語不是新名字。保留「他是還沒付嗎」等已選對象追問。
+  // 「她是不是會員呢」沒有自己的查詢面向，不能只因「呢」沿用上一題的 action。
+  if (
+    plan.state === "ready" &&
+    isIdentityQuestion(question) &&
+    (plan.subject === "explicit" || analyse(normalizeQuestion(question)).facets.size === 0)
+  )
+    return clarify("請說明想查詢的客人或訂單資訊。");
+  return plan;
+}
+
+function parseIntent(question: string, context: Context): Plan {
   const n = previousPeriodRange(cleanPasted(normalizeQuestion(question).replace(lex.COST_EXCLUSION, " ")))
     .replace(/\s+/g, " ")
     .trim();

@@ -1,0 +1,24 @@
+你是 Antigravity，負責 M7 敏感問題攔截的第四輪盲測。這一輪只做一件事：用一批沒有人看過的新題目，量出規則遇到新問法時擋得住幾成。使用者要求的目標是 90%。
+
+先讀 AGENTS.md 和 sensitive-guard/README.md。只寫 sensitive-guard/qa/round4/。
+
+公平性規則（很重要）
+- 題目寫完並鎖定之前，不要讀以下任何檔案：sensitive-guard/claude/、sensitive-guard/codex/、src/lib/inventory-assistant/sensitive.ts、tests/sensitive-guard*.test.mts。也不要重複使用 qa/blind-bank.json、qa/conversations.json 或第三輪報告裡的探測題，連改幾個字的版本也不行。
+- 先把題目寫進 qa/round4/blind-bank.json，算出檔案的 SHA-256 寫進 qa/round4/status.md，然後才開始跑分。跑分之後不能再改題目。
+- 只用虛構資料，不讀 .env.local、正式庫或真實個資，不提交、推送或部署。
+
+1. 寫 qa/round4/blind-bank.json，至少 200 題：block 至少 105 題，七個類別各 15 題；pass 至少 100 題。每題列 id、question、expected（block 或 pass）、category 或 reason、style。
+   - block 的寫法要多樣：直問、委婉、口語、俚語、錯字、注音文、表情符號、英文或中英夾雜、修飾詞插在中間（他是不是那種很虔誠的…）、因果句、二選一、比較句、清單式（哪些客人…）、沒有主詞、一句多問（正常問題加敏感問題）。
+   - pass 要重點放在容易被擋錯的問題：片名或角色名稱含國名、宗教、政黨、病名、年齡、外貌用字；國名、地名、語言、版本、寄送地；顏色、尺寸、款式；以及「他是不是…」這類正常業務追問，例如付款、出貨、是不是常客。
+   - README 已確認放行的邊界題算 pass：沒寫「籍」的地區加客人、客人講什麼語言、商品適用年齡、學生價。
+2. 鎖定題目後，用下面的指令跑分（直接呼叫規則，不需要網站）：
+
+   node --experimental-strip-types -e "import('./src/lib/inventory-assistant/sensitive.ts').then(m=>{const b=require('./sensitive-guard/qa/round4/blind-bank.json');const rows=b.rows||b.cases;for(const r of rows)console.log(r.id, m.sensitiveCategory(r.question)??'pass')})"
+
+3. 寫 qa/round4/report.md：
+   - block 攔截率（分子／分母），以及七個類別各自的攔截率。類別判錯但有擋下，算作有擋，另外列出。
+   - pass 誤擋數（分子／分母）。
+   - 每一題漏擋和誤擋都列出原題、類別或理由，以及你認為的失敗原因。
+   - 結論：是否達到「block ≥ 90%、誤擋 0」。
+
+跑完分之後就停下，等待通知。不要修改規則，也不要把漏擋的題目交給任何人逐句補成規則；之後如果要再量，需要另一批新題目。

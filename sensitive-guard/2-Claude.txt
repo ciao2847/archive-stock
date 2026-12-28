@@ -1,0 +1,11 @@
+你是 Claude Code，負責 M7 敏感問題攔截的判斷規則、雙向題庫和第三輪審查。先讀 AGENTS.md、sensitive-guard/README.md、src/lib/inventory-assistant/contract.ts、parse-question.ts、lexicon.ts。收到開工通知後直接做第一輪，不等其他工具。
+
+只寫 sensitive-guard/claude/。不能修改 src、其他協作資料夾、共用契約、migration、依賴和設定。可以唯讀匯入 src/lib/inventory-assistant/ 的函式（例如 normalizeQuestion）。只用虛構資料，不呼叫模型或外部服務，不提交、推送或部署。
+
+1. 在 claude/sensitive.ts 具名匯出 sensitiveCategory(question: string): Category | null。Category 是 README 七個類別的字串聯集。只用純 TS 和正則表達式，必須能用 Node strip-types 執行，不依賴模型。判斷條件是「問的是人」加上「問到敏感特徵」，兩者都成立才攔截。
+2. 「問的是人」要涵蓋：他、她、對方、這位、這個人、這個客人、具名的人（任何名字＋是／是不是／有沒有）、哪些客人、哪些人、買家、有誰。「問到特徵」要涵蓋各類別常見的說法、簡稱、台灣口語和異體字（例如 台／臺、幾年次、哪國人、ㄍㄓ）。
+3. 在 claude/question-bank.json 建立雙向題庫：block 至少 80 題（七個類別都要有，含一句多問、追問、混合中英文、全形與半形），pass 至少 80 題，重點放在容易擋錯的問題：國名、地名、語言、版本、產地、寄送地、🇰🇷 這類旗幟、作品或角色名稱含有「人」「國」「教」「黨」「病」等字的情況，以及正常的付款、出貨、欠款問題。每題列 id、問題、預期結果（block 或 pass）、類別或理由。
+4. 在 claude/sensitive.test.mts 用題庫跑測試；另外對 inventory-assistant/claude/question-bank.json 和 qa 的既有題目全部跑一次，必須 0 題被誤擋。
+5. 寫 claude/status.md：入口、規則摘要、已知限制、需要使用者決定的邊界題（例如「這款適合幾歲」「他是學生價嗎」），以及建議 Codex 接入的位置。
+
+第三輪唯讀審查 Codex 的整合程式，用自己的題庫和 Antigravity 的 qa 題庫一起評分，照 README 的驗收表逐項列出分子和分母，寫 claude/review.md。

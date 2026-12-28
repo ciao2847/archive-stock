@@ -1,3 +1,4 @@
+import { blockedReply, questionGuard } from "./sensitive.ts";
 /**
  * 正式站庫藏助理：把一句話（或建議題、選項）變成一個回答。
  *
@@ -19,7 +20,9 @@ import {
   isCancel,
   isHdOrder,
   normalizeQuestion,
+  isIdentityQuestion,
   parseQuestion,
+  personWithoutBusiness,
 } from "./parse-question.ts";
 import { SELECTED_REFS } from "./lexicon.ts";
 import { rankActions } from "./rank-actions.ts";
@@ -115,6 +118,7 @@ export type Ask = {
 export type Reply = {
   state: "open" | "ok" | "empty" | "clarify" | "unsupported" | "search";
   action?: Action;
+  message?: string;
   answer?: string;
   lines?: string[];
   more?: number;
@@ -1088,6 +1092,7 @@ export async function answer(
   ask: Ask,
   { now = new Date() }: { now?: Date } = {},
 ): Promise<Reply> {
+  if (ask.question && (questionGuard(ask.question) || personWithoutBusiness(ask.question))) return blockedReply();
   ask = await ownerOfOrder(store, ask);
   // 回答下方不另列資料來源與查詢時間（使用者要求精簡）。
   // 沒有帶出新對象的回答（尚未開放、需要釐清、找不到…）保留目前的客人、訂單或商品；
@@ -1142,6 +1147,7 @@ export async function answer(
   if (
     plan.state === "clarify" &&
     ask.question &&
+    !isIdentityQuestion(ask.question) &&
     !/取消|停止|算了/.test(ask.question)
   ) {
     const customer = await aboutCustomer(store, ask.question, now);

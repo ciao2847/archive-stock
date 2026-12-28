@@ -1,3 +1,4 @@
+import { SENSITIVE_MESSAGE } from "../../lib/inventory-assistant/sensitive.ts";
 import type { Exchange, Reply, RequestInput } from "./AssistantReport";
 
 type Subject = { kind: string; id: string };
@@ -99,6 +100,10 @@ export function productionExchange(
       action?: string;
       unshipped?: boolean;
     };
+    if (reply.state === "unsupported" && reply.message === SENSITIVE_MESSAGE) {
+      context = previous;
+      return reply;
+    }
     context.expires = Date.now() + 300000;
     context.next = reply.next ?? undefined;
     context.unshipped = reply.unshipped;

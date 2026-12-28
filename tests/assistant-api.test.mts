@@ -162,3 +162,38 @@ test("包貨追加訂單在回答裡帶出原訂單與包裹，不只給訂單�
     JSON.stringify(body.data),
   );
 });
+
+test("敏感問題在登入查詢、資料讀取與重驗之前返回固定句", async () => {
+  g.assistantAuth = undefined;
+  const response = await ask({ question: "賴瑞買了什麼？他是中國人嗎" });
+  assert.deepEqual(await response.json(), {
+    success: true,
+    data: { state: "unsupported", message: "AI 助手沒有理解這個問題，請換個方式重新問。", suggestions: [] },
+  });
+});
+
+test("Proxy 在 session 前攔截，正常題仍驗證且保留原始 body", async () => {
+  const bundle = await build({
+    entryPoints: ["src/proxy.ts"],
+    bundle: true, write: false, platform: "node", format: "esm",
+    plugins: [{
+      name: "session-fixture",
+      setup(builder) {
+        builder.onResolve({ filter: /supabase\/middleware$/ }, () => ({ path: "session", namespace: "fixture" }));
+        builder.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({
+          contents: "export async function updateSession(req) { return Response.json({session: true, body: await req.json()}) }",
+        }));
+      },
+    }],
+  });
+  const { proxy } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+  const send = async (question: string) => {
+    const nextUrl = new URL("http://test/api/assistant");
+    const request = Object.assign(new Request(nextUrl, { method: "POST", body: JSON.stringify({ inventory, question }) }), { nextUrl });
+    return (await proxy(request)).json();
+  };
+  assert.deepEqual(await send("他是中國人嗎"), {
+    success: true, data: { state: "unsupported", message: "AI 助手沒有理解這個問題，請換個方式重新問。", suggestions: [] },
+  });
+  assert.deepEqual(await send("他買了什麼"), { session: true, body: { inventory, question: "他買了什麼" } });
+});
