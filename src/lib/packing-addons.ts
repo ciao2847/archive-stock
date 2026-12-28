@@ -13,7 +13,7 @@ export type PackingAddonProduct = {
 export type PackingAddon = {
   orderId: string;
   orderNo: string;
-  parentOrderId: string;
+  parentOrderId: string | null;
   state: "pending" | "paid" | "cancelled" | "refunded";
   createdAt: string;
   paymentMethod: string | null;
