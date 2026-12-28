@@ -852,6 +852,7 @@ function DashboardWorkspace({ authScope }: { authScope: string }) {
                   key={selectedOwnerId}
                   ownerId={selectedOwnerId}
                   orders={scopedOrders}
+                  products={scopedProducts}
                   renderCustomerReconciliation={(entries) => (
                     <ClaimFormPanel
                       key={`customer-accounts:${selectedOwnerId}`}

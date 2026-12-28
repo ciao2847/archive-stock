@@ -24,10 +24,11 @@ import {
   getOrderSourceFilter,
   type OrderSourceFilter,
 } from "@/lib/order-source";
-import type { Order } from "@/lib/types";
+import type { Order, Product } from "@/lib/types";
 import { generalOrderEntry } from "@/lib/general-order-entry";
 import type { CustomerListEntry } from "@/components/order-management/CustomerList";
 import { OrderTable } from "./OrderTable";
+import { GeneralOrderDetail } from "./GeneralOrderDetail";
 
 const sources: Array<{ value: OrderSourceFilter; label: string }> = [
   { value: "all", label: "全部訂單" },
@@ -39,6 +40,7 @@ const sources: Array<{ value: OrderSourceFilter; label: string }> = [
 export function OrdersWorkspace({
   ownerId,
   orders,
+  products,
   loading,
   query,
   onQueryChange,
@@ -59,6 +61,7 @@ export function OrdersWorkspace({
   ) => ReactNode;
   ownerId: string;
   orders: Order[];
+  products?: Product[];
   loading: boolean;
   query: string;
   onQueryChange: (value: string) => void;
@@ -191,9 +194,10 @@ export function OrdersWorkspace({
           .map((order) => ({
             ...generalOrderEntry(order),
             detail: (
-              <OrderTable
+              <GeneralOrderDetail
+                order={order}
+                products={products}
                 onChanged={onChanged}
-                orders={[order]}
                 onPack={onPack}
                 onEditAmount={onEditAmount}
                 onDelete={onDelete}

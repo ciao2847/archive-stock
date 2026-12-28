@@ -87,10 +87,10 @@ export function OrderTable({
   return (
     <ResponsiveTable
       columns={ORDER_COLUMNS}
-      wrapperClassName="!overflow-visible max-md:!mx-0 max-md:!rounded-[8px]"
-      tableClassName="max-md:!min-w-0"
-      theadClassName="max-md:hidden"
-      tbodyClassName="max-md:[&>tr:first-child]:!border-t-0"
+      wrapperClassName="@container !overflow-visible max-md:!mx-0 max-md:!rounded-[8px]"
+      tableClassName="@max-3xl:!min-w-0"
+      theadClassName="@max-3xl:hidden"
+      tbodyClassName="@max-3xl:[&>tr:first-child]:!border-t-0"
       empty={
         orders.length === 0 ? (
           <div className="empty">目前沒有正式訂單</div>
@@ -99,18 +99,18 @@ export function OrderTable({
     >
       {orders?.map((order) => (
         <tr
-          className="hover:!bg-transparent max-md:relative max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto_auto_44px] max-md:gap-x-2 max-md:gap-y-3 max-md:border-t max-md:border-line max-md:px-4 max-md:py-4"
+          className="hover:!bg-transparent @max-3xl:relative @max-3xl:grid @max-3xl:grid-cols-[minmax(0,1fr)_auto_auto_44px] @max-3xl:gap-x-2 @max-3xl:gap-y-3 @max-3xl:border-t @max-3xl:border-line @max-3xl:px-4 @max-3xl:py-4"
           key={order.dbId}
         >
-          <td className="max-md:hidden">
+          <td className="@max-3xl:hidden">
             <code>{order.id}</code>
             <span className="mt-2 block text-[11px] text-muted">
               {order.source === "stall" ? "攤位訂單" : "一般訂單"}
             </span>
           </td>
-          <td className="max-md:col-start-1 max-md:col-end-4 max-md:row-start-1 max-md:min-w-0 max-md:self-center max-md:!border-0 max-md:!p-0">
+          <td className="@max-3xl:col-start-1 @max-3xl:col-end-4 @max-3xl:row-start-1 @max-3xl:min-w-0 @max-3xl:self-center @max-3xl:!border-0 @max-3xl:!p-0">
             <div className="flex min-w-0 items-center gap-2">
-              <b className="min-w-0 max-md:truncate max-md:text-[15px]">
+              <b className="min-w-0 @max-3xl:truncate @max-3xl:text-[15px]">
                 {order.customer}
               </b>
               {onChanged && (
@@ -134,17 +134,17 @@ export function OrderTable({
                 />
               )}
             </div>
-            <code className="mt-1 hidden text-[10px] text-muted max-md:block">
+            <code className="mt-1 hidden text-[10px] text-muted @max-3xl:block">
               {order.id}
             </code>
-            <span className="mt-1 hidden text-[11px] text-muted max-md:block">
+            <span className="mt-1 hidden text-[11px] text-muted @max-3xl:block">
               {order.source === "stall" ? "攤位訂單" : "一般訂單"}
             </span>
           </td>
-          <td className="max-md:hidden">{order.createdAt}</td>
-          <td className="hidden max-md:col-start-1 max-md:col-end-5 max-md:row-start-2 max-md:flex max-md:min-w-0 max-md:items-center max-md:gap-2 max-md:!border-0 max-md:!p-0">
+          <td className="@max-3xl:hidden">{order.createdAt}</td>
+          <td className="hidden @max-3xl:col-start-1 @max-3xl:col-end-5 @max-3xl:row-start-2 @max-3xl:flex @max-3xl:min-w-0 @max-3xl:items-center @max-3xl:gap-2 @max-3xl:!border-0 @max-3xl:!p-0">
             <span className="inline-flex items-center gap-1 rounded-[8px] bg-light px-2 py-1 text-[11px] text-default">
-              <Boxes className="hidden max-md:block" size={13} />
+              <Boxes className="hidden @max-3xl:block" size={13} />
               {order.itemIds.length} 件
             </span>
             <span
@@ -160,17 +160,17 @@ export function OrderTable({
               {orderStatus(order)}
             </span>
           </td>
-          <td className="max-md:hidden">{order.itemIds.length} 件</td>
-          <td className="max-md:hidden">
+          <td className="@max-3xl:hidden">{order.itemIds.length} 件</td>
+          <td className="@max-3xl:hidden">
             <span
               className={`pill ${order.payment === "已付款" ? "green" : "amber"}`}
             >
               {order.payment}
             </span>
           </td>
-          <td className="max-md:hidden">{orderStatus(order)}</td>
+          <td className="@max-3xl:hidden">{orderStatus(order)}</td>
           <td
-            className={`${openMenuId === order.dbId ? "z-30" : "z-10"} relative w-[132px] bg-white text-center max-md:col-start-4 max-md:row-start-1 max-md:w-auto max-md:self-start max-md:text-right max-md:!border-0 max-md:!p-0`}
+            className={`${openMenuId === order.dbId ? "z-30" : "z-10"} relative w-[132px] bg-white text-center @max-3xl:col-start-4 @max-3xl:row-start-1 @max-3xl:w-auto @max-3xl:self-start @max-3xl:text-right @max-3xl:!border-0 @max-3xl:!p-0`}
           >
             <div
               className="relative"
@@ -180,7 +180,7 @@ export function OrderTable({
               <button
                 type="button"
                 aria-label={`訂單 ${order.id} 操作`}
-                className="outline min-h-10 px-3 py-2 max-md:min-h-11"
+                className="outline min-h-10 px-3 py-2 @max-3xl:min-h-11"
                 onClick={(event) => {
                   event.stopPropagation();
                   setOpenMenuId((current) =>
