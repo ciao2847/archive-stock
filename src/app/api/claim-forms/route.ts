@@ -740,6 +740,14 @@ export async function PATCH(request: Request) {
   });
 }
 
+// A foreign-key violation only means "has payments" when the payment ledger is
+// the referencing table; other references (e.g. packing add-ons) differ.
+function isPaymentReference(error: { message?: string; details?: string }) {
+  return `${error.message ?? ""} ${error.details ?? ""}`.includes(
+    "claim_submission_payments",
+  );
+}
+
 export async function DELETE(request: Request) {
   return withApiErrorHandling("DELETE /api/claim-forms", async () => {
     const auth = await requireApiUser();
@@ -770,7 +778,9 @@ export async function DELETE(request: Request) {
         }
         if (error.code === "23503") {
           return apiFailure(
-            "這筆訂購已有匯款紀錄，請先刪除匯款紀錄後再刪除訂購。",
+            isPaymentReference(error)
+              ? "這筆訂購已有匯款紀錄，請先刪除匯款紀錄後再刪除訂購。"
+              : "這筆訂購仍被其他資料引用，暫時無法刪除，請聯絡管理員。",
             409,
             error.code,
           );
@@ -823,7 +833,9 @@ export async function DELETE(request: Request) {
       }
       if (error.code === "23503") {
         return apiFailure(
-          "這個 IP 仍有匯款紀錄，請先刪除相關匯款紀錄後再移除。",
+          isPaymentReference(error)
+            ? "這個 IP 仍有匯款紀錄，請先刪除相關匯款紀錄後再移除。"
+            : "這個 IP 的訂購仍被其他資料引用，暫時無法移除，請聯絡管理員。",
           409,
           error.code,
         );
